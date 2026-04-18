@@ -61,10 +61,6 @@ export type BookingForCalEventBuilder = NonNullable<
 >;
 export type BookingMetaOptions = {
   conferenceCredentialId?: number;
-  platformClientId?: string;
-  platformRescheduleUrl?: string;
-  platformCancelUrl?: string;
-  platformBookingUrl?: string;
 };
 
 export class CalendarEventBuilder {
@@ -106,13 +102,7 @@ export class CalendarEventBuilder {
       assignmentReason,
     } = booking;
 
-    const {
-      conferenceCredentialId,
-      platformRescheduleUrl = "",
-      platformClientId = "",
-      platformCancelUrl = "",
-      platformBookingUrl = "",
-    } = meta;
+    const { conferenceCredentialId } = meta;
 
     const organizerPerson = await _buildPersonFromUser(user);
     const attendeesList = await Promise.all(attendees.map(_buildPersonFromAttendee));
@@ -182,12 +172,7 @@ export class CalendarEventBuilder {
         requiresConfirmation: !!eventType.requiresConfirmation,
         isConfirmedByDefault: !eventType.requiresConfirmation,
       })
-      .withPlatformVariables({
-        platformClientId,
-        platformRescheduleUrl,
-        platformCancelUrl,
-        platformBookingUrl,
-      })
+
       .withRecurring(recurring)
       .withUid(uid)
       .withOneTimePassword(oneTimePassword)
@@ -366,27 +351,6 @@ export class CalendarEventBuilder {
       ...this.event,
       requiresConfirmation,
       oneTimePassword: isConfirmedByDefault ? null : undefined,
-    };
-    return this;
-  }
-
-  withPlatformVariables({
-    platformClientId,
-    platformRescheduleUrl,
-    platformCancelUrl,
-    platformBookingUrl,
-  }: {
-    platformClientId?: string | null;
-    platformRescheduleUrl?: string | null;
-    platformCancelUrl?: string | null;
-    platformBookingUrl?: string | null;
-  }) {
-    this.event = {
-      ...this.event,
-      platformClientId,
-      platformRescheduleUrl,
-      platformCancelUrl,
-      platformBookingUrl,
     };
     return this;
   }

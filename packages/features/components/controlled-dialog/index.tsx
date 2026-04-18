@@ -2,7 +2,6 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import { useCompatSearchParams } from "@calcom/lib/hooks/useCompatSearchParams";
 import { Dialog as BaseDialog } from "@calcom/ui/components/dialog";
 
@@ -21,11 +20,6 @@ const enum DIALOG_STATE {
 }
 
 export function Dialog(props: DialogProps) {
-  const isPlatform = useIsPlatform();
-  return !isPlatform ? <ControlledDialog {...props} /> : <DialogPrimitive.Dialog {...props} />;
-}
-
-function ControlledDialog(props: DialogProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useCompatSearchParams();

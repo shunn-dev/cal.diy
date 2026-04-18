@@ -1,4 +1,4 @@
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Badge } from "../badge/Badge";
 import { Button } from "../button/Button";
@@ -74,7 +74,7 @@ export function FilterSelect({
                     }}
                     data-testId={`${testId}-group-option-${index}`}>
                     <div
-                      className={classNames(
+                      className={cn(
                         "border-subtle mr-2 flex h-4 w-4 items-center justify-center rounded-sm border",
                         isSelected ? "text-emphasis" : "opacity-50 [&_svg]:invisible"
                       )}>

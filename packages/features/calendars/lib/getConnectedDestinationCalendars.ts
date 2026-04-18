@@ -436,6 +436,3 @@ export async function getConnectedDestinationCalendarsAndEnsureDefaultsInDb({
     },
   };
 }
-
-// Legacy export for @calcom/platform-libraries
-export const getConnectedDestinationCalendars = getConnectedDestinationCalendarsAndEnsureDefaultsInDb;

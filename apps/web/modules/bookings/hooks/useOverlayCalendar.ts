@@ -6,17 +6,14 @@ import { useOverlayCalendarStore } from "@calcom/features/bookings/Booker/compon
 import type { ToggledConnectedCalendars } from "@calcom/features/bookings/Booker/types";
 import { useTimePreferences } from "@calcom/features/bookings/lib";
 
-import type { WrappedBookerPropsMain } from "../types";
+import type { WrappedBookerProps } from "../types";
 import { useLocalSet } from "@calcom/features/bookings/Booker/hooks/useLocalSet";
 
 export const useOverlayCalendar = ({
   connectedCalendars,
   overlayBusyDates,
   onToggleCalendar,
-}: Pick<
-  WrappedBookerPropsMain["calendars"],
-  "overlayBusyDates" | "onToggleCalendar" | "connectedCalendars"
->): {
+}: Pick<WrappedBookerProps["calendars"], "overlayBusyDates" | "onToggleCalendar" | "connectedCalendars">): {
   isOpenOverlayContinueModal: boolean;
   isOpenOverlaySettingsModal: boolean;
   handleCloseContinueModal: (val: boolean) => void;

@@ -37,8 +37,6 @@
     "@calcom/dayjs": "workspace:*",
     "@calcom/features": "workspace:*",
     "@calcom/lib": "workspace:*",
-    "@calcom/platform-enums": "workspace:*",
-    "@calcom/platform-types": "workspace:*",
     "@calcom/prisma": "workspace:*",
     "@calcom/trpc": "workspace:*",
     "@calcom/tsconfig": "workspace:*",

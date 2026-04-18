@@ -22,7 +22,6 @@ interface VerifyEmailType {
   language?: string;
   secondaryEmailId?: number;
   isVerifyingEmail?: boolean;
-  isPlatform?: boolean;
   extraParams?: Record<string, string>;
   hideBranding?: boolean;
 }
@@ -32,7 +31,6 @@ export const sendEmailVerification = async ({
   language,
   username,
   secondaryEmailId,
-  isPlatform = false,
   extraParams,
 }: VerifyEmailType) => {
   const token = randomBytes(32).toString("hex");
@@ -42,11 +40,6 @@ export const sendEmailVerification = async ({
 
   if (!emailVerification) {
     log.warn("Email verification is disabled - Skipping");
-    return { ok: true, skipped: true };
-  }
-
-  if (isPlatform) {
-    log.warn("Skipping Email verification");
     return { ok: true, skipped: true };
   }
 

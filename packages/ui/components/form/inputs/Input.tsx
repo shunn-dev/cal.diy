@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 import { EyeIcon, EyeOffIcon, SearchIcon } from "@coss/ui/icons";
 import type React from "react";
 import type { ReactNode } from "react";
@@ -29,7 +29,7 @@ export const PasswordField = forwardRef<HTMLInputElement, InputFieldProps>(
         placeholder={props.placeholder || "•••••••••••••"}
         ref={ref}
         {...props}
-        className={classNames(
+        className={cn(
           "addon-wrapper mb-0 ltr:border-r-0 ltr:pr-10 rtl:border-l-0 rtl:pl-10",
           props.className
         )}
@@ -86,11 +86,7 @@ type TextAreaProps = JSX.IntrinsicElements["textarea"];
 
 export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAreaInput(props, ref) {
   return (
-    <textarea
-      {...props}
-      ref={ref}
-      className={classNames(inputStyles(), "min-h-[80px] w-full", props.className)}
-    />
+    <textarea {...props} ref={ref} className={cn(inputStyles(), "min-h-[80px] w-full", props.className)} />
   );
 });
 

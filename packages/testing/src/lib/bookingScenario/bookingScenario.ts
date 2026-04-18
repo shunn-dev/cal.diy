@@ -11,14 +11,7 @@ import { type WeekDays, weekdayToWeekIndex } from "@calcom/lib/dayjs";
 import type { IntervalLimit } from "@calcom/lib/intervalLimits/intervalLimitSchema";
 import logger from "@calcom/lib/logger";
 import { safeStringify } from "@calcom/lib/safeStringify";
-import type {
-  Attendee,
-  Booking,
-  BookingReference,
-  Membership,
-  Prisma,
-  WebhookTriggerEvents,
-} from "@calcom/prisma/client";
+import type { Attendee, Booking, BookingReference, Membership, Prisma } from "@calcom/prisma/client";
 import type {
   BookingStatus,
   PaymentOption,
@@ -101,19 +94,6 @@ type Fields = z.infer<typeof eventTypeBookingFields>;
 logger.settings.minLevel = 1;
 const log = logger.getSubLogger({ prefix: ["[bookingScenario]"] });
 
-type InputWebhook = {
-  id?: string;
-  appId: string | null;
-  userId?: number | null;
-  teamId?: number | null;
-  eventTypeId?: number;
-  active: boolean;
-  eventTriggers: WebhookTriggerEvents[];
-  subscriberUrl: string;
-  time?: number | null;
-  timeUnit?: TimeUnit | null;
-};
-
 type InputPayment = {
   id?: number;
   uid: string;
@@ -172,7 +152,6 @@ export type ScenarioData = {
    */
   apps?: Partial<AppMeta>[];
   bookings?: InputBooking[];
-  webhooks?: InputWebhook[];
   payment?: InputPayment[];
   selectedSlots?: InputSelectedSlot[];
 };
@@ -675,22 +654,10 @@ export async function addBookings(bookings: InputBooking[]) {
   );
 }
 
-async function addWebhooksToDb(webhooks: any[]) {
-  await prismock.webhook.createMany({
-    data: webhooks,
-  });
-}
-
 async function addPaymentToDb(payment: InputPayment[]) {
   await prismock.payment.createMany({
     data: payment,
   });
-}
-
-async function addWebhooks(webhooks: InputWebhook[]) {
-  log.silly("TestData: Creating Webhooks", safeStringify(webhooks));
-
-  await addWebhooksToDb(webhooks);
 }
 
 export async function addUsersToDb(users: InputUser[]) {
@@ -911,7 +878,6 @@ export async function createBookingScenario(data: ScenarioData) {
   // allowSuccessfulBookingCreation();
   await addBookings(data.bookings);
   // mockBusyCalendarTimes([]);
-  await addWebhooks(data.webhooks || []);
   // addPaymentMock();
   await addPaymentToDb(data.payment || []);
 
@@ -1484,7 +1450,6 @@ export function getScenarioData(
     usersApartFromOrganizer = [],
     apps = [],
     users: _users,
-    webhooks,
     bookings,
     payment,
   }: {
@@ -1493,7 +1458,6 @@ export function getScenarioData(
     apps?: ScenarioData["apps"];
     users?: ScenarioData["users"];
     usersApartFromOrganizer?: ScenarioData["users"];
-    webhooks?: ScenarioData["webhooks"];
     bookings?: ScenarioData["bookings"];
     payment?: ScenarioData["payment"];
   },
@@ -1555,7 +1519,6 @@ export function getScenarioData(
       return newUser;
     }),
     apps: [...apps],
-    webhooks,
     bookings: bookings || [],
     payment,
   } satisfies ScenarioData;

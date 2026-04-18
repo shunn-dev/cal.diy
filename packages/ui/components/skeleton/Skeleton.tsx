@@ -1,7 +1,7 @@
 import React from "react";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 type SkeletonBaseProps = {
   className?: string;
@@ -18,7 +18,7 @@ type SkeletonLoaderProps = {
 };
 
 const SkeletonAvatar: React.FC<SkeletonBaseProps> = ({ className }) => {
-  return <div className={classNames(`bg-emphasis me-3 mt-1 rounded-full`, className)} />;
+  return <div className={cn(`bg-emphasis me-3 mt-1 rounded-full`, className)} />;
 };
 
 type SkeletonProps<T> = {
@@ -54,9 +54,9 @@ const Skeleton = <T extends keyof JSX.IntrinsicElements | React.FC>({
   const Component = as;
   return (
     <Component
-      className={classNames(
+      className={cn(
         loading
-          ? classNames("font-size-0 bg-emphasis animate-pulse rounded-md text-transparent", loadingClassName)
+          ? cn("font-size-0 bg-emphasis animate-pulse rounded-md text-transparent", loadingClassName)
           : "",
         className
       )}
@@ -74,7 +74,7 @@ const SkeletonText: React.FC<SkeletonBaseProps & { invisible?: boolean; style?: 
   return (
     <span
       style={style}
-      className={classNames(
+      className={cn(
         `font-size-0 bg-emphasis inline-block animate-pulse rounded-md empty:before:inline-block empty:before:content-['']`,
         className,
         invisible ? "invisible" : ""
@@ -86,20 +86,20 @@ const SkeletonText: React.FC<SkeletonBaseProps & { invisible?: boolean; style?: 
 const SkeletonButton: React.FC<SkeletonBaseProps> = ({ className }) => {
   return (
     <SkeletonContainer>
-      <div className={classNames(`bg-emphasis rounded-md`, className)} />
+      <div className={cn(`bg-emphasis rounded-md`, className)} />
     </SkeletonContainer>
   );
 };
 
 const SkeletonContainer: React.FC<SkeletonContainer> = ({ children, as, className }) => {
   const Component = as || "div";
-  return <Component className={classNames("animate-pulse", className)}>{children}</Component>;
+  return <Component className={cn("animate-pulse", className)}>{children}</Component>;
 };
 
 const SelectSkeletonLoader: React.FC<SkeletonLoaderProps> = ({ className }) => {
   return (
     <li
-      className={classNames(
+      className={cn(
         "border-subtle group flex w-full items-center justify-between rounded-sm border px-[10px] py-3",
         className
       )}>

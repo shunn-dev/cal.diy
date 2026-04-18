@@ -30,16 +30,6 @@ export const deleteEventTypeByTitle = async (title: string) => {
   await prisma.eventType.delete({ where: { id: event?.id } });
 };
 
-export const deleteAllWebhooksByEmail = async (email: string) => {
-  await prisma.webhook.deleteMany({
-    where: {
-      user: {
-        email,
-      },
-    },
-  });
-};
-
 export const deleteAllPaymentsByEmail = async (email: string) => {
   await prisma.payment.deleteMany({
     where: {

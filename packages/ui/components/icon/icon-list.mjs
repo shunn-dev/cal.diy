@@ -143,7 +143,6 @@ export const lucideIconList = new Set([
   "users",
   "venetian-mask",
   "video",
-  "webhook",
   "x",
   "zap",
   "waypoints",

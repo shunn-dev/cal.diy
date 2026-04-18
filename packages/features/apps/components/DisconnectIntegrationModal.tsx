@@ -16,7 +16,6 @@ interface DisconnectIntegrationModalProps {
   teamId?: number;
   handleRemoveApp: (params: RemoveAppParams) => void;
   app?: App["slug"] | null;
-  isPlatform?: boolean;
 }
 
 export default function DisconnectIntegrationModal({
@@ -26,7 +25,6 @@ export default function DisconnectIntegrationModal({
   handleModelClose,
   teamId,
   handleRemoveApp,
-  isPlatform = false,
 }: DisconnectIntegrationModalProps) {
   const { t } = useLocale();
   return (
@@ -36,9 +34,7 @@ export default function DisconnectIntegrationModal({
         title={t("remove_app")}
         confirmBtnText={t("yes_remove_app")}
         onConfirm={() => {
-          if (isPlatform && app && credentialId) {
-            handleRemoveApp({ credentialId, app, teamId, callback: () => handleModelClose() });
-          } else if (credentialId) {
+          if (credentialId) {
             handleRemoveApp({ credentialId, teamId, callback: () => handleModelClose() });
           }
         }}>

@@ -12,7 +12,6 @@ import {
 } from "@calcom/testing/lib/bookingScenario/bookingScenario";
 import { createMockNextJsRequest } from "@calcom/testing/lib/bookingScenario/createMockNextJsRequest";
 import {
-  expectBookingCreatedWebhookToHaveBeenFired,
   expectBookingToBeInDatabase,
   expectSuccessfulBookingCreationEmails,
   expectSuccessfulCalendarEventCreationInCalendar,
@@ -47,7 +46,6 @@ describe("handleNewBooking", () => {
           1. Should create the same number of bookings as requested slots in the database
           2. Should send emails for the first booking only to the booker as well as organizer
           3. Should create a calendar event for every booking in the destination calendar
-          3. Should trigger BOOKING_CREATED webhook for every booking
       `,
         async ({ emails }) => {
           const handleRecurringEventBooking = (await import("@calcom/web/pages/api/book/recurring-event"))
@@ -77,16 +75,6 @@ describe("handleNewBooking", () => {
           const plus1DateString = getDate({ dateIncrement: 1 }).dateString;
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -196,15 +184,6 @@ describe("handleNewBooking", () => {
                 },
               ],
             });
-
-            expectBookingCreatedWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: "integrations:daily",
-              subscriberUrl: "http://my-webhook.example.com",
-              //FIXME: All recurring bookings seem to have the same URL. https://github.com/calcom/cal.diy/issues/11955
-              videoCallUrl: `${WEBAPP_URL}/video/${createdBookings[0].uid}`,
-            });
           }
 
           expectSuccessfulBookingCreationEmails({
@@ -284,16 +263,6 @@ describe("handleNewBooking", () => {
           const plus2DateString = getDate({ dateIncrement: 2 }).dateString;
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -382,9 +351,7 @@ describe("handleNewBooking", () => {
         `should create successful bookings for the number of slots requested even if the third slot is already booked as long as first two slots are free
           1. Should create the same number of bookings as requested slots in the database
           2. Should send emails for the first booking only to the booker as well as organizer
-          3. Should create a calendar event for every booking in the destination calendar
-          3. Should trigger BOOKING_CREATED webhook for every booking
-      `,
+          3. Should create a calendar event for every booking in the destination calendar`,
         async ({ emails }) => {
           const recurringCountInRequest = 4;
 
@@ -416,16 +383,6 @@ describe("handleNewBooking", () => {
           const plus3DateString = getDate({ dateIncrement: 3 }).dateString;
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -543,15 +500,6 @@ describe("handleNewBooking", () => {
                 },
               ],
             });
-
-            expectBookingCreatedWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: "integrations:daily",
-              subscriberUrl: "http://my-webhook.example.com",
-              //FIXME: File a bug - All recurring bookings seem to have the same URL. They should have same CalVideo URL which could mean that future recurring meetings would have already expired by the time they are needed.
-              videoCallUrl: `${WEBAPP_URL}/video/${createdBookings[0].uid}`,
-            });
           }
 
           expectSuccessfulBookingCreationEmails({
@@ -598,9 +546,7 @@ describe("handleNewBooking", () => {
         `should create successful bookings for the number of slots requested even if the last slot is already booked as long as first two slots are free
           1. Should create the same number of bookings as requested slots in the database
           2. Should send emails for the first booking only to the booker as well as organizer
-          3. Should create a calendar event for every booking in the destination calendar
-          3. Should trigger BOOKING_CREATED webhook for every booking
-      `,
+          3. Should create a calendar event for every booking in the destination calendar`,
         async ({ emails }) => {
           const recurringCountInRequest = 4;
 
@@ -632,16 +578,6 @@ describe("handleNewBooking", () => {
           const plus4DateString = getDate({ dateIncrement: 4 }).dateString;
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -759,15 +695,6 @@ describe("handleNewBooking", () => {
                 },
               ],
             });
-
-            expectBookingCreatedWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: "integrations:daily",
-              subscriberUrl: "http://my-webhook.example.com",
-              //FIXME: File a bug - All recurring bookings seem to have the same URL. They should have same CalVideo URL which could mean that future recurring meetings would have already expired by the time they are needed.
-              videoCallUrl: `${WEBAPP_URL}/video/${createdBookings[0].uid}`,
-            });
           }
 
           expectSuccessfulBookingCreationEmails({
@@ -876,16 +803,6 @@ describe("handleNewBooking", () => {
 
         await createBookingScenario(
           getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -1047,16 +964,6 @@ describe("handleNewBooking", () => {
         const plus1DateString = getDate({ dateIncrement: 1 }).dateString;
         await createBookingScenario(
           getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -1241,16 +1148,6 @@ describe("handleNewBooking", () => {
 
         await createBookingScenario(
           getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,

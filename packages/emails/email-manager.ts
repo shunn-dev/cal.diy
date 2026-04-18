@@ -5,11 +5,9 @@ import dayjs from "@calcom/dayjs";
 import type BaseEmail from "@calcom/emails/templates/_base-email";
 import type { EventNameObjectType } from "@calcom/features/eventtypes/lib/eventNaming";
 import { getEventName } from "@calcom/features/eventtypes/lib/eventNaming";
-import { formatCalEvent } from "@calcom/lib/formatCalendarEvent";
 import logger from "@calcom/lib/logger";
 import { safeStringify } from "@calcom/lib/safeStringify";
 import { withReporting } from "@calcom/lib/sentryWrapper";
-import { prisma } from "@calcom/prisma";
 import type { EventTypeMetaDataSchema } from "@calcom/prisma/zod-utils";
 import type { CalendarEvent, Person } from "@calcom/types/Calendar";
 
@@ -83,18 +81,15 @@ const _sendScheduledEmailsAndSMS = async (
   attendeeEmailDisabled?: boolean,
   eventTypeMetadata?: EventTypeMetadata
 ) => {
-  const formattedCalEvent = formatCalEvent(calEvent);
   const emailsToSend: Promise<unknown>[] = [];
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
 
   if (!hostEmailDisabled && !eventTypeDisableHostEmail(eventTypeMetadata)) {
-    emailsToSend.push(sendEmail(() => new OrganizerScheduledEmail({ calEvent: formattedCalEvent })));
+    emailsToSend.push(sendEmail(() => new OrganizerScheduledEmail({ calEvent: calEvent })));
 
-    if (formattedCalEvent.team) {
-      for (const teamMember of formattedCalEvent.team.members) {
-        emailsToSend.push(
-          sendEmail(() => new OrganizerScheduledEmail({ calEvent: formattedCalEvent, teamMember }))
-        );
+    if (calEvent.team) {
+      for (const teamMember of calEvent.team.members) {
+        emailsToSend.push(sendEmail(() => new OrganizerScheduledEmail({ calEvent: calEvent, teamMember })));
       }
     }
   }
@@ -104,13 +99,13 @@ const _sendScheduledEmailsAndSMS = async (
     !shouldSkipAttendeeEmailWithSettings(eventTypeMetadata, organizationSettings, EmailType.CONFIRMATION)
   ) {
     emailsToSend.push(
-      ...formattedCalEvent.attendees.map((attendee) => {
+      ...calEvent.attendees.map((attendee) => {
         return sendEmail(
           () =>
             new AttendeeScheduledEmail(
               {
-                ...formattedCalEvent,
-                ...(formattedCalEvent.hideCalendarNotes && { additionalNotes: undefined }),
+                ...calEvent,
+                ...(calEvent.hideCalendarNotes && { additionalNotes: undefined }),
                 ...(eventNameObject && {
                   title: getEventName({ ...eventNameObject, t: attendee.language.translate }),
                 }),
@@ -146,13 +141,12 @@ export const sendReassignedScheduledEmailsAndSMS = async ({
   reassigned?: { name: string | null; email: string; reason?: string; byUser?: string };
 }) => {
   if (eventTypeDisableHostEmail(eventTypeMetadata)) return;
-  const formattedCalEvent = formatCalEvent(calEvent);
   const emailsAndSMSToSend: Promise<unknown>[] = [];
   const eventScheduledSMS = new EventSuccessfullyScheduledSMS(calEvent);
 
   for (const teamMember of members) {
     emailsAndSMSToSend.push(
-      sendEmail(() => new OrganizerScheduledEmail({ calEvent: formattedCalEvent, teamMember, reassigned }))
+      sendEmail(() => new OrganizerScheduledEmail({ calEvent: calEvent, teamMember, reassigned }))
     );
     if (teamMember.phoneNumber) {
       emailsAndSMSToSend.push(eventScheduledSMS.sendSMSToAttendee(teamMember));
@@ -167,14 +161,13 @@ export const sendRoundRobinRescheduledEmailsAndSMS = async (
   teamMembersAndAttendees: Person[],
   eventTypeMetadata?: EventTypeMetadata
 ) => {
-  const calendarEvent = formatCalEvent(calEvent);
   const emailsAndSMSToSend: Promise<unknown>[] = [];
   const successfullyReScheduledSMS = new EventSuccessfullyReScheduledSMS(calEvent);
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
 
   for (const person of teamMembersAndAttendees) {
-    const isAttendee = calendarEvent.attendees.some((attendee) => attendee.email === person.email);
-    const isTeamMember = !!calendarEvent.team?.members.some((member) => member.email === person.email);
+    const isAttendee = calEvent.attendees.some((attendee) => attendee.email === person.email);
+    const isTeamMember = !!calEvent.team?.members.some((member) => member.email === person.email);
 
     if (isAttendee && !isTeamMember) {
       if (
@@ -185,8 +178,8 @@ export const sendRoundRobinRescheduledEmailsAndSMS = async (
             () =>
               new AttendeeRescheduledEmail(
                 {
-                  ...calendarEvent,
-                  ...(calendarEvent.hideCalendarNotes && { additionalNotes: undefined }),
+                  ...calEvent,
+                  ...(calEvent.hideCalendarNotes && { additionalNotes: undefined }),
                 },
                 person
               )
@@ -198,7 +191,7 @@ export const sendRoundRobinRescheduledEmailsAndSMS = async (
       }
     } else if (!eventTypeDisableHostEmail(eventTypeMetadata)) {
       emailsAndSMSToSend.push(
-        sendEmail(() => new OrganizerRescheduledEmail({ calEvent: calendarEvent, teamMember: person }))
+        sendEmail(() => new OrganizerRescheduledEmail({ calEvent: calEvent, teamMember: person }))
       );
       if (person.phoneNumber) {
         emailsAndSMSToSend.push(successfullyReScheduledSMS.sendSMSToAttendee(person));
@@ -236,13 +229,12 @@ export const sendRoundRobinCancelledEmailsAndSMS = async (
   reassignedTo?: { name: string | null; email: string; reason?: string }
 ) => {
   if (eventTypeDisableHostEmail(eventTypeMetadata)) return;
-  const calendarEvent = formatCalEvent(calEvent);
   const emailsAndSMSToSend: Promise<unknown>[] = [];
   const successfullyReScheduledSMS = new EventCancelledSMS(calEvent);
   for (const teamMember of members) {
     emailsAndSMSToSend.push(
       sendEmail(
-        () => new OrganizerCancelledEmail({ calEvent: calendarEvent, teamMember, reassigned: reassignedTo })
+        () => new OrganizerCancelledEmail({ calEvent: calEvent, teamMember, reassigned: reassignedTo })
       )
     );
 
@@ -262,13 +254,12 @@ export const sendReassignedEmailsAndSMS = async (args: {
 }) => {
   const { calEvent, members, reassignedTo, eventTypeMetadata } = args;
   if (eventTypeDisableHostEmail(eventTypeMetadata)) return;
-  const calendarEvent = formatCalEvent(calEvent);
   const emailsAndSMSToSend: Promise<unknown>[] = [];
   const successfullyReScheduledSMS = new EventCancelledSMS(calEvent);
   for (const teamMember of members) {
     emailsAndSMSToSend.push(
       sendEmail(
-        () => new OrganizerReassignedEmail({ calEvent: calendarEvent, teamMember, reassigned: reassignedTo })
+        () => new OrganizerReassignedEmail({ calEvent: calEvent, teamMember, reassigned: reassignedTo })
       )
     );
 
@@ -284,31 +275,28 @@ const _sendRescheduledEmailsAndSMS = async (
   calEvent: CalendarEvent,
   eventTypeMetadata?: EventTypeMetadata
 ) => {
-  const calendarEvent = formatCalEvent(calEvent);
   const emailsToSend: Promise<unknown>[] = [];
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
 
   if (!eventTypeDisableHostEmail(eventTypeMetadata)) {
-    emailsToSend.push(sendEmail(() => new OrganizerRescheduledEmail({ calEvent: calendarEvent })));
+    emailsToSend.push(sendEmail(() => new OrganizerRescheduledEmail({ calEvent: calEvent })));
 
-    if (calendarEvent.team) {
-      for (const teamMember of calendarEvent.team.members) {
-        emailsToSend.push(
-          sendEmail(() => new OrganizerRescheduledEmail({ calEvent: calendarEvent, teamMember }))
-        );
+    if (calEvent.team) {
+      for (const teamMember of calEvent.team.members) {
+        emailsToSend.push(sendEmail(() => new OrganizerRescheduledEmail({ calEvent: calEvent, teamMember })));
       }
     }
   }
 
   if (!shouldSkipAttendeeEmailWithSettings(eventTypeMetadata, organizationSettings, EmailType.RESCHEDULED)) {
     emailsToSend.push(
-      ...calendarEvent.attendees.map((attendee) => {
+      ...calEvent.attendees.map((attendee) => {
         return sendEmail(
           () =>
             new AttendeeRescheduledEmail(
               {
-                ...calendarEvent,
-                ...(calendarEvent.hideCalendarNotes && { additionalNotes: undefined }),
+                ...calEvent,
+                ...(calEvent.hideCalendarNotes && { additionalNotes: undefined }),
               },
               attendee
             )
@@ -331,22 +319,19 @@ export const sendRescheduledSeatEmailAndSMS = async (
   attendee: Person,
   eventTypeMetadata?: EventTypeMetadata
 ) => {
-  const calendarEvent = formatCalEvent(calEvent);
-
-  const clonedCalEvent = cloneDeep(calendarEvent);
   const emailsToSend: Promise<unknown>[] = [];
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
 
   if (!eventTypeDisableHostEmail(eventTypeMetadata))
-    emailsToSend.push(sendEmail(() => new OrganizerRescheduledEmail({ calEvent: calendarEvent })));
+    emailsToSend.push(sendEmail(() => new OrganizerRescheduledEmail({ calEvent: calEvent })));
   if (!shouldSkipAttendeeEmailWithSettings(eventTypeMetadata, organizationSettings, EmailType.RESCHEDULED))
     emailsToSend.push(
       sendEmail(
         () =>
           new AttendeeRescheduledEmail(
             {
-              ...clonedCalEvent,
-              ...(clonedCalEvent.hideCalendarNotes && { additionalNotes: undefined }),
+              ...calEvent,
+              ...(calEvent.hideCalendarNotes && { additionalNotes: undefined }),
             },
             attendee
           )
@@ -368,18 +353,16 @@ export const sendScheduledSeatsEmailsAndSMS = async (
   attendeeEmailDisabled?: boolean,
   eventTypeMetadata?: EventTypeMetadata
 ) => {
-  const calendarEvent = formatCalEvent(calEvent);
-
   const emailsToSend: Promise<unknown>[] = [];
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
 
   if (!hostEmailDisabled && !eventTypeDisableHostEmail(eventTypeMetadata)) {
-    emailsToSend.push(sendEmail(() => new OrganizerScheduledEmail({ calEvent: calendarEvent, newSeat })));
+    emailsToSend.push(sendEmail(() => new OrganizerScheduledEmail({ calEvent: calEvent, newSeat })));
 
-    if (calendarEvent.team) {
-      for (const teamMember of calendarEvent.team.members) {
+    if (calEvent.team) {
+      for (const teamMember of calEvent.team.members) {
         emailsToSend.push(
-          sendEmail(() => new OrganizerScheduledEmail({ calEvent: calendarEvent, newSeat, teamMember }))
+          sendEmail(() => new OrganizerScheduledEmail({ calEvent: calEvent, newSeat, teamMember }))
         );
       }
     }
@@ -394,8 +377,8 @@ export const sendScheduledSeatsEmailsAndSMS = async (
         () =>
           new AttendeeScheduledEmail(
             {
-              ...calendarEvent,
-              ...(calendarEvent.hideCalendarNotes && { additionalNotes: undefined }),
+              ...calEvent,
+              ...(calEvent.hideCalendarNotes && { additionalNotes: undefined }),
             },
             invitee,
             showAttendees
@@ -404,7 +387,7 @@ export const sendScheduledSeatsEmailsAndSMS = async (
     );
   }
   await Promise.all(emailsToSend);
-  const eventScheduledSMS = new EventSuccessfullyScheduledSMS(calendarEvent);
+  const eventScheduledSMS = new EventSuccessfullyScheduledSMS(calEvent);
   await eventScheduledSMS.sendSMSToAttendee(invitee);
 };
 
@@ -413,40 +396,36 @@ export const sendCancelledSeatEmailsAndSMS = async (
   cancelledAttendee: Person,
   eventTypeMetadata?: EventTypeMetadata
 ) => {
-  const formattedCalEvent = formatCalEvent(calEvent);
-  const clonedCalEvent = cloneDeep(formattedCalEvent);
   const emailsToSend: Promise<unknown>[] = [];
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
 
   if (!shouldSkipAttendeeEmailWithSettings(eventTypeMetadata, organizationSettings, EmailType.CANCELLATION))
-    emailsToSend.push(sendEmail(() => new AttendeeCancelledSeatEmail(clonedCalEvent, cancelledAttendee)));
+    emailsToSend.push(sendEmail(() => new AttendeeCancelledSeatEmail(calEvent, cancelledAttendee)));
   if (!eventTypeDisableHostEmail(eventTypeMetadata))
     emailsToSend.push(
       sendEmail(
         () =>
           new OrganizerAttendeeCancelledSeatEmail({
-            calEvent: formattedCalEvent,
+            calEvent: calEvent,
             attendee: cancelledAttendee,
           })
       )
     );
 
   await Promise.all(emailsToSend);
-  const cancelledSeatSMS = new CancelledSeatSMS(clonedCalEvent);
+  const cancelledSeatSMS = new CancelledSeatSMS(calEvent);
   await cancelledSeatSMS.sendSMSToAttendee(cancelledAttendee);
 };
 
 const _sendOrganizerRequestEmail = async (calEvent: CalendarEvent, eventTypeMetadata?: EventTypeMetadata) => {
   if (eventTypeDisableHostEmail(eventTypeMetadata)) return;
-  const calendarEvent = formatCalEvent(calEvent);
-
   const emailsToSend: Promise<unknown>[] = [];
 
-  emailsToSend.push(sendEmail(() => new OrganizerRequestEmail({ calEvent: calendarEvent })));
+  emailsToSend.push(sendEmail(() => new OrganizerRequestEmail({ calEvent: calEvent })));
 
-  if (calendarEvent.team?.members) {
-    for (const teamMember of calendarEvent.team.members) {
-      emailsToSend.push(sendEmail(() => new OrganizerRequestEmail({ calEvent: calendarEvent, teamMember })));
+  if (calEvent.team?.members) {
+    for (const teamMember of calEvent.team.members) {
+      emailsToSend.push(sendEmail(() => new OrganizerRequestEmail({ calEvent: calEvent, teamMember })));
     }
   }
 
@@ -466,9 +445,8 @@ const _sendAttendeeRequestEmailAndSMS = async (
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
   if (shouldSkipAttendeeEmailWithSettings(eventTypeMetadata, organizationSettings, EmailType.REQUEST)) return;
 
-  const calendarEvent = formatCalEvent(calEvent);
-  await sendEmail(() => new AttendeeRequestEmail(calendarEvent, attendee));
-  const eventRequestSms = new EventRequestSMS(calendarEvent);
+  await sendEmail(() => new AttendeeRequestEmail(calEvent, attendee));
+  const eventRequestSms = new EventRequestSMS(calEvent);
   await eventRequestSms.sendSMSToAttendee(attendee);
 };
 
@@ -484,12 +462,11 @@ export const sendDeclinedEmailsAndSMS = async (
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
   if (shouldSkipAttendeeEmailWithSettings(eventTypeMetadata, organizationSettings, EmailType.REQUEST)) return;
 
-  const calendarEvent = formatCalEvent(calEvent);
   const emailsToSend: Promise<unknown>[] = [];
 
   emailsToSend.push(
-    ...calendarEvent.attendees.map((attendee) => {
-      return sendEmail(() => new AttendeeDeclinedEmail(calendarEvent, attendee));
+    ...calEvent.attendees.map((attendee) => {
+      return sendEmail(() => new AttendeeDeclinedEmail(calEvent, attendee));
     })
   );
 
@@ -503,9 +480,8 @@ export const sendCancelledEmailsAndSMS = async (
   eventNameObject: Pick<EventNameObjectType, "eventName">,
   eventTypeMetadata?: EventTypeMetadata
 ) => {
-  const calendarEvent = formatCalEvent(calEvent);
   const emailsToSend: Promise<unknown>[] = [];
-  const calEventLength = calendarEvent.length;
+  const calEventLength = calEvent.length;
   const eventDuration = dayjs(calEvent.endTime).diff(calEvent.startTime, "minutes");
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
 
@@ -517,34 +493,32 @@ export const sendCancelledEmailsAndSMS = async (
   }
 
   if (!eventTypeDisableHostEmail(eventTypeMetadata)) {
-    emailsToSend.push(sendEmail(() => new OrganizerCancelledEmail({ calEvent: calendarEvent })));
+    emailsToSend.push(sendEmail(() => new OrganizerCancelledEmail({ calEvent: calEvent })));
 
-    if (calendarEvent.team?.members) {
-      for (const teamMember of calendarEvent.team.members) {
-        emailsToSend.push(
-          sendEmail(() => new OrganizerCancelledEmail({ calEvent: calendarEvent, teamMember }))
-        );
+    if (calEvent.team?.members) {
+      for (const teamMember of calEvent.team.members) {
+        emailsToSend.push(sendEmail(() => new OrganizerCancelledEmail({ calEvent: calEvent, teamMember })));
       }
     }
   }
 
   if (!shouldSkipAttendeeEmailWithSettings(eventTypeMetadata, organizationSettings, EmailType.CANCELLATION)) {
     emailsToSend.push(
-      ...calendarEvent.attendees.map((attendee) => {
+      ...calEvent.attendees.map((attendee) => {
         return sendEmail(
           () =>
             new AttendeeCancelledEmail(
               {
-                ...calendarEvent,
+                ...calEvent,
                 title: getEventName({
                   ...eventNameObject,
                   t: attendee.language.translate,
                   attendeeName: attendee.name,
-                  host: calendarEvent.organizer.name,
-                  eventType: calendarEvent.title,
+                  host: calEvent.organizer.name,
+                  eventType: calEvent.title,
                   eventDuration,
-                  ...(calendarEvent.responses && { bookingFields: calendarEvent.responses }),
-                  ...(calendarEvent.location && { location: calendarEvent.location }),
+                  ...(calEvent.responses && { bookingFields: calEvent.responses }),
+                  ...(calEvent.location && { location: calEvent.location }),
                 }),
               },
               attendee
@@ -564,16 +538,15 @@ export const sendOrganizerRequestReminderEmail = async (
   eventTypeMetadata?: EventTypeMetadata
 ) => {
   if (eventTypeDisableHostEmail(eventTypeMetadata)) return;
-  const calendarEvent = formatCalEvent(calEvent);
 
   const emailsToSend: Promise<unknown>[] = [];
 
-  emailsToSend.push(sendEmail(() => new OrganizerRequestReminderEmail({ calEvent: calendarEvent })));
+  emailsToSend.push(sendEmail(() => new OrganizerRequestReminderEmail({ calEvent: calEvent })));
 
-  if (calendarEvent.team?.members) {
-    for (const teamMember of calendarEvent.team.members) {
+  if (calEvent.team?.members) {
+    for (const teamMember of calEvent.team.members) {
       emailsToSend.push(
-        sendEmail(() => new OrganizerRequestReminderEmail({ calEvent: calendarEvent, teamMember }))
+        sendEmail(() => new OrganizerRequestReminderEmail({ calEvent: calEvent, teamMember }))
       );
     }
   }
@@ -607,11 +580,10 @@ export const sendRequestRescheduleEmailAndSMS = async (
   eventTypeMetadata?: EventTypeMetadata
 ) => {
   const emailsToSend: Promise<unknown>[] = [];
-  const calendarEvent = formatCalEvent(calEvent);
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
 
   if (!eventTypeDisableHostEmail(eventTypeMetadata)) {
-    emailsToSend.push(sendEmail(() => new OrganizerRequestedToRescheduleEmail(calendarEvent, metadata)));
+    emailsToSend.push(sendEmail(() => new OrganizerRequestedToRescheduleEmail(calEvent, metadata)));
   }
   if (
     !shouldSkipAttendeeEmailWithSettings(
@@ -620,11 +592,11 @@ export const sendRequestRescheduleEmailAndSMS = async (
       EmailType.RESCHEDULE_REQUEST
     )
   ) {
-    emailsToSend.push(sendEmail(() => new AttendeeWasRequestedToRescheduleEmail(calendarEvent, metadata)));
+    emailsToSend.push(sendEmail(() => new AttendeeWasRequestedToRescheduleEmail(calEvent, metadata)));
   }
 
   await Promise.all(emailsToSend);
-  const eventRequestToReschedule = new EventRequestToRescheduleSMS(calendarEvent);
+  const eventRequestToReschedule = new EventRequestToRescheduleSMS(calEvent);
   await eventRequestToReschedule.sendSMSToAttendees();
 };
 
@@ -632,18 +604,16 @@ export const sendLocationChangeEmailsAndSMS = async (
   calEvent: CalendarEvent,
   eventTypeMetadata?: EventTypeMetadata
 ) => {
-  const calendarEvent = formatCalEvent(calEvent);
-
   const emailsToSend: Promise<unknown>[] = [];
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
 
   if (!eventTypeDisableHostEmail(eventTypeMetadata)) {
-    emailsToSend.push(sendEmail(() => new OrganizerLocationChangeEmail({ calEvent: calendarEvent })));
+    emailsToSend.push(sendEmail(() => new OrganizerLocationChangeEmail({ calEvent: calEvent })));
 
-    if (calendarEvent.team?.members) {
-      for (const teamMember of calendarEvent.team.members) {
+    if (calEvent.team?.members) {
+      for (const teamMember of calEvent.team.members) {
         emailsToSend.push(
-          sendEmail(() => new OrganizerLocationChangeEmail({ calEvent: calendarEvent, teamMember }))
+          sendEmail(() => new OrganizerLocationChangeEmail({ calEvent: calEvent, teamMember }))
         );
       }
     }
@@ -653,36 +623,32 @@ export const sendLocationChangeEmailsAndSMS = async (
     !shouldSkipAttendeeEmailWithSettings(eventTypeMetadata, organizationSettings, EmailType.LOCATION_CHANGE)
   ) {
     emailsToSend.push(
-      ...calendarEvent.attendees.map((attendee) => {
-        return sendEmail(() => new AttendeeLocationChangeEmail(calendarEvent, attendee));
+      ...calEvent.attendees.map((attendee) => {
+        return sendEmail(() => new AttendeeLocationChangeEmail(calEvent, attendee));
       })
     );
   }
 
   await Promise.all(emailsToSend);
-  const eventLocationChangedSMS = new EventLocationChangedSMS(calendarEvent);
+  const eventLocationChangedSMS = new EventLocationChangedSMS(calEvent);
   await eventLocationChangedSMS.sendSMSToAttendees();
 };
 export const sendAddGuestsEmails = async (calEvent: CalendarEvent, newGuests: string[]) => {
-  const calendarEvent = formatCalEvent(calEvent);
-
   const emailsToSend: Promise<unknown>[] = [];
-  emailsToSend.push(sendEmail(() => new OrganizerAddGuestsEmail({ calEvent: calendarEvent })));
+  emailsToSend.push(sendEmail(() => new OrganizerAddGuestsEmail({ calEvent: calEvent })));
 
-  if (calendarEvent.team?.members) {
-    for (const teamMember of calendarEvent.team.members) {
-      emailsToSend.push(
-        sendEmail(() => new OrganizerAddGuestsEmail({ calEvent: calendarEvent, teamMember }))
-      );
+  if (calEvent.team?.members) {
+    for (const teamMember of calEvent.team.members) {
+      emailsToSend.push(sendEmail(() => new OrganizerAddGuestsEmail({ calEvent: calEvent, teamMember })));
     }
   }
 
   emailsToSend.push(
-    ...calendarEvent.attendees.map((attendee) => {
+    ...calEvent.attendees.map((attendee) => {
       if (newGuests.includes(attendee.email)) {
-        return sendEmail(() => new AttendeeScheduledEmail(calendarEvent, attendee));
+        return sendEmail(() => new AttendeeScheduledEmail(calEvent, attendee));
       } else {
-        return sendEmail(() => new AttendeeAddGuestsEmail(calendarEvent, attendee));
+        return sendEmail(() => new AttendeeAddGuestsEmail(calEvent, attendee));
       }
     })
   );
@@ -696,17 +662,16 @@ export const sendAddGuestsEmailsAndSMS = async (args: {
   eventTypeMetadata?: EventTypeMetadata;
 }) => {
   const { calEvent, newGuests, eventTypeMetadata } = args;
-  const calendarEvent = formatCalEvent(calEvent);
 
   const emailsAndSMSToSend: Promise<unknown>[] = [];
 
   if (!eventTypeDisableHostEmail(eventTypeMetadata)) {
-    emailsAndSMSToSend.push(sendEmail(() => new OrganizerAddGuestsEmail({ calEvent: calendarEvent })));
+    emailsAndSMSToSend.push(sendEmail(() => new OrganizerAddGuestsEmail({ calEvent: calEvent })));
 
-    if (calendarEvent.team?.members) {
-      for (const teamMember of calendarEvent.team.members) {
+    if (calEvent.team?.members) {
+      for (const teamMember of calEvent.team.members) {
         emailsAndSMSToSend.push(
-          sendEmail(() => new OrganizerAddGuestsEmail({ calEvent: calendarEvent, teamMember }))
+          sendEmail(() => new OrganizerAddGuestsEmail({ calEvent: calEvent, teamMember }))
         );
       }
     }
@@ -715,13 +680,13 @@ export const sendAddGuestsEmailsAndSMS = async (args: {
   const eventScheduledSMS = new EventSuccessfullyScheduledSMS(calEvent);
   const organizationSettings = await fetchOrganizationEmailSettings(calEvent.organizationId);
 
-  for (const attendee of calendarEvent.attendees) {
+  for (const attendee of calEvent.attendees) {
     if (newGuests.includes(attendee.email)) {
       // New guests get confirmation emails
       if (
         !shouldSkipAttendeeEmailWithSettings(eventTypeMetadata, organizationSettings, EmailType.CONFIRMATION)
       ) {
-        emailsAndSMSToSend.push(sendEmail(() => new AttendeeScheduledEmail(calendarEvent, attendee)));
+        emailsAndSMSToSend.push(sendEmail(() => new AttendeeScheduledEmail(calEvent, attendee)));
 
         if (attendee.phoneNumber) {
           emailsAndSMSToSend.push(eventScheduledSMS.sendSMSToAttendee(attendee));
@@ -731,7 +696,7 @@ export const sendAddGuestsEmailsAndSMS = async (args: {
       if (
         !shouldSkipAttendeeEmailWithSettings(eventTypeMetadata, organizationSettings, EmailType.NEW_EVENT)
       ) {
-        emailsAndSMSToSend.push(sendEmail(() => new AttendeeAddGuestsEmail(calendarEvent, attendee)));
+        emailsAndSMSToSend.push(sendEmail(() => new AttendeeAddGuestsEmail(calEvent, attendee)));
       }
     }
   }

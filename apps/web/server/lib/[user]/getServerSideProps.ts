@@ -216,16 +216,5 @@ export async function getUsersInOrgContext(usernameList: string[], orgSlug: stri
     usernameList,
     orgSlug,
   });
-
-  if (usersInOrgContext.length) {
-    return usersInOrgContext;
-  }
-
-  // note(Lauris): platform members (people who run platform) are part of platform organization while
-  // the platform organization does not have a domain. In this case there is no org domain but also platform member
-  // "User.organization" is not null so "UserRepository.findUsersByUsername" returns empty array and we do this as a last resort
-  // call to find platform member.
-  return await userRepo.findPlatformMembersByUsernames({
-    usernameList,
-  });
+  return usersInOrgContext;
 }

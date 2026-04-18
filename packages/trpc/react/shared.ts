@@ -3,7 +3,6 @@ export * from "@trpc/react-query/shared";
 export const ENDPOINTS = [
   "loggedInViewerRouter",
   "admin",
-  "apiKeys",
   "apps",
   "auth",
   "availability",
@@ -29,9 +28,7 @@ export const ENDPOINTS = [
   "travelSchedules",
   "users",
   "viewer",
-  "webhook",
   "googleWorkspace",
-  "oAuth",
   "delegationCredential",
   "credits",
   "filterSegments",

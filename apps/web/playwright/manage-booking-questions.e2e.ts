@@ -1,17 +1,12 @@
 import type { Locator, Page, PlaywrightTestArgs } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { createUsersFixture } from "playwright/fixtures/users";
-import { uuid } from "short-uuid";
 
 import { fieldTypesConfigMap } from "@calcom/features/form-builder/fieldTypes";
 import { md } from "@calcom/lib/markdownIt";
-import prisma from "@calcom/prisma";
-import { WebhookTriggerEvents } from "@calcom/prisma/enums";
-import type { CalendarEvent } from "@calcom/types/Calendar";
 
 import { test } from "./lib/fixtures";
 import {
-  createHttpServer,
   createNewUserEventType,
   selectFirstAvailableTimeSlotNextMonth,
   submitAndWaitForResponse,
@@ -42,8 +37,6 @@ test.describe("Manage Booking Questions", () => {
       test.setTimeout(testInfo.timeout * 3);
       const user = await createAndLoginUserWithEventTypes({ users, page });
 
-      const webhookReceiver = await addWebhook(user);
-
       await test.step("Go to EventType Page ", async () => {
         const $eventTypes = page.locator("[data-testid=event-types] > li a");
         const firstEventTypeElement = $eventTypes.first();
@@ -51,7 +44,7 @@ test.describe("Manage Booking Questions", () => {
         await firstEventTypeElement.click();
       });
 
-      await runTestStepsCommonForTeamAndUserEventType(page, context, webhookReceiver);
+      await runTestStepsCommonForTeamAndUserEventType(page, context);
     });
 
     test("Do a booking with Checkbox type question and verify a few thing in b/w", async ({
@@ -62,8 +55,6 @@ test.describe("Manage Booking Questions", () => {
       // Considering there are many steps in it, it would need more than default test timeout
       test.setTimeout(testInfo.timeout * 2);
       const user = await createAndLoginUserWithEventTypes({ users, page });
-
-      // const webhookReceiver = await addWebhook(user);
 
       await test.step("Go to EventType Advanced Page ", async () => {
         const $eventTypes = page.locator("[data-testid=event-types] > li a");
@@ -108,7 +99,6 @@ test.describe("Manage Booking Questions", () => {
       // Considering there are many steps in it, it would need more than default test timeout
       test.setTimeout(testInfo.timeout * 3);
       const user = await createAndLoginUserWithEventTypes({ page, users });
-      const webhookReceiver = await addWebhook(user);
       await test.step("Go to first EventType Page ", async () => {
         const $eventTypes = page.locator("[data-testid=event-types] > li a");
         const firstEventTypeElement = $eventTypes.first();
@@ -138,31 +128,6 @@ test.describe("Manage Booking Questions", () => {
           });
           await expect(page.locator("[data-testid=success-page]")).toBeVisible();
           await expect(page.locator('[data-testid="attendee-name-John Doe"]').first()).toHaveText("John Doe");
-          await expectWebhookToBeCalled(webhookReceiver, {
-            triggerEvent: WebhookTriggerEvents.BOOKING_CREATED,
-            payload: {
-              attendees: [
-                {
-                  // It would have full Name only
-                  name: "John Doe",
-                  email: "booker@example.com",
-                },
-              ],
-              responses: {
-                name: {
-                  label: "your_name",
-                  value: {
-                    firstName: "John",
-                    lastName: "Doe",
-                  },
-                },
-                email: {
-                  label: "email_address",
-                  value: "booker@example.com",
-                },
-              },
-            },
-          });
         });
       });
 
@@ -231,11 +196,7 @@ test.describe("Manage Booking Questions", () => {
   });
 });
 
-async function runTestStepsCommonForTeamAndUserEventType(
-  page: Page,
-  context: PlaywrightTestArgs["context"],
-  webhookReceiver: Awaited<ReturnType<typeof addWebhook>>
-) {
+async function runTestStepsCommonForTeamAndUserEventType(page: Page, context: PlaywrightTestArgs["context"]) {
   await page.click('[href$="tabName=advanced"]');
 
   await test.step("Check that all the system questions are shown in the list", async () => {
@@ -322,10 +283,6 @@ async function runTestStepsCommonForTeamAndUserEventType(
           expect(
             await page.locator('[data-testid="field-response"][data-fob-field="how-are-you"]').innerText()
           ).toBe("I am great!");
-
-          await webhookReceiver.waitForRequestCount(1);
-
-          const [request] = webhookReceiver.requestList;
 
           // @ts-expect-error body is unknown
           const payload = request.body.payload;
@@ -434,7 +391,6 @@ async function expectSystemFieldsToBeThereOnBookingPage({
 }
 
 //TODO: Add one question for each type and see they are rendering labels and only once and are showing appropriate native component
-// Verify webhook is sent with the correct data, DB is correct (including metadata)
 
 //TODO: Verify that prefill works
 async function bookTimeSlot({
@@ -640,56 +596,6 @@ async function saveEventType(page: Page) {
   await submitAndWaitForResponse(page, "/api/trpc/eventTypesHeavy/update?batch=1", {
     action: () => page.locator("[data-testid=update-eventtype]").click(),
   });
-}
-
-async function addWebhook(
-  user?: Awaited<ReturnType<typeof createAndLoginUserWithEventTypes>>,
-  teamId?: number | null
-) {
-  const webhookReceiver = createHttpServer();
-
-  const data: {
-    id: string;
-    subscriberUrl: string;
-    eventTriggers: WebhookTriggerEvents[];
-    userId?: number;
-    teamId?: number;
-  } = {
-    id: uuid(),
-    subscriberUrl: webhookReceiver.url,
-    eventTriggers: [
-      WebhookTriggerEvents.BOOKING_CREATED,
-      WebhookTriggerEvents.BOOKING_CANCELLED,
-      WebhookTriggerEvents.BOOKING_RESCHEDULED,
-    ],
-  };
-
-  if (teamId) {
-    data.teamId = teamId;
-  } else if (user) {
-    data.userId = user.id;
-  }
-
-  await prisma.webhook.create({ data });
-
-  return webhookReceiver;
-}
-
-async function expectWebhookToBeCalled(
-  webhookReceiver: Awaited<ReturnType<typeof addWebhook>>,
-  expectedBody: {
-    triggerEvent: WebhookTriggerEvents;
-    payload: Omit<Partial<CalendarEvent>, "attendees"> & {
-      attendees: Partial<CalendarEvent["attendees"][number]>[];
-    };
-  }
-) {
-  await webhookReceiver.waitForRequestCount(1);
-  const [request] = webhookReceiver.requestList;
-
-  const body = request.body;
-
-  expect(body).toMatchObject(expectedBody);
 }
 
 test.describe("Text area min and max characters text", () => {

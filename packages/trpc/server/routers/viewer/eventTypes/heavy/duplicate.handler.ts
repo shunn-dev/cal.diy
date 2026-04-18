@@ -1,11 +1,9 @@
+import { CalVideoSettingsRepository } from "@calcom/features/calVideoSettings/repositories/CalVideoSettingsRepository";
 import { EventTypeRepository } from "@calcom/features/eventtypes/repositories/eventTypeRepository";
 import { generateHashedLink } from "@calcom/lib/generateHashedLink";
-import { CalVideoSettingsRepository } from "@calcom/features/calVideoSettings/repositories/CalVideoSettingsRepository";
 import { prisma } from "@calcom/prisma";
 import { Prisma } from "@calcom/prisma/client";
-
 import { TRPCError } from "@trpc/server";
-
 import type { TrpcSessionUser } from "../../../../types";
 import { setDestinationCalendarHandler } from "../../../viewer/calendars/setDestinationCalendar.handler";
 import type { TDuplicateInputSchema } from "./duplicate.schema";
@@ -40,7 +38,6 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
         },
         hosts: true,
         team: true,
-        webhooks: true,
         hashedLink: true,
         destinationCalendar: true,
         calVideoSettings: {
@@ -95,8 +92,6 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
       destinationCalendar,
 
       id: _id,
-
-      webhooks: _webhooks,
 
       schedule: _schedule,
       // @ts-expect-error - descriptionAsSafeHTML is added on the fly using a prisma middleware it shouldn't be used to create event type. Such a property doesn't exist on schema

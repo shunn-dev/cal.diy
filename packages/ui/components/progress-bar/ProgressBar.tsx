@@ -1,7 +1,7 @@
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 const progressBarStyles = cva("h-2 rounded-full", {
   variants: {
@@ -28,7 +28,7 @@ export function ProgressBar({ color, percentageValue, label, className }: Progre
   const clampedPercentage = Math.min(100, Math.max(0, percentageValue));
 
   return (
-    <div className={classNames("flex w-full items-center gap-3", className)}>
+    <div className={cn("flex w-full items-center gap-3", className)}>
       <div className="bg-subtle h-2 flex-1 rounded-full">
         <div className={progressBarStyles({ color })} style={{ width: `${clampedPercentage}%` }} />
       </div>

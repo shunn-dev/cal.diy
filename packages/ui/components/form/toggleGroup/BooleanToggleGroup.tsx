@@ -5,7 +5,7 @@ import { Root as ToggleGroupPrimitive, Item as ToggleGroupItemPrimitive } from "
 import { useState } from "react";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Label } from "../../../components/form/inputs/Label";
 
@@ -55,17 +55,17 @@ export const BooleanToggleGroup = function BooleanToggleGroup({
     return null;
   }
 
-  const commonClass = classNames(
+  const commonClass = cn(
     getVariantStyles(variant).commonClass,
     "inline-flex items-center justify-center rounded-lg text-sm leading-none transition",
     disabled && "cursor-not-allowed"
   );
 
-  const selectedClass = classNames(
+  const selectedClass = cn(
     commonClass,
     "bg-default border-subtle text-emphasis shadow-[0px_2px_3px_0px_rgba(0,0,0,0.03),0px_2px_2px_-1px_rgba(0,0,0,0.03)]"
   );
-  const unselectedClass = classNames(
+  const unselectedClass = cn(
     commonClass,
     "text-default border-transparent [&[aria-checked='false']]:hover:text-emphasis"
   );
@@ -75,7 +75,7 @@ export const BooleanToggleGroup = function BooleanToggleGroup({
       value={yesNoValue}
       type="single"
       disabled={disabled}
-      className={classNames(
+      className={cn(
         "bg-subtle border-subtle inline-flex gap-0.5 rounded-[10px] border p-0.5 rtl:flex-row-reverse",
         getVariantStyles(variant).toggleGroupPrimitiveClass
       )}
@@ -85,7 +85,7 @@ export const BooleanToggleGroup = function BooleanToggleGroup({
       }}
       {...passThrough}>
       <ToggleGroupItemPrimitive
-        className={classNames(boolean(yesNoValue) ? selectedClass : unselectedClass)}
+        className={cn(boolean(yesNoValue) ? selectedClass : unselectedClass)}
         disabled={disabled}
         value="yes">
         Yes
@@ -93,7 +93,7 @@ export const BooleanToggleGroup = function BooleanToggleGroup({
 
       <ToggleGroupItemPrimitive
         disabled={disabled}
-        className={classNames(!boolean(yesNoValue) ? selectedClass : unselectedClass)}
+        className={cn(!boolean(yesNoValue) ? selectedClass : unselectedClass)}
         value="no">
         No
       </ToggleGroupItemPrimitive>
@@ -115,10 +115,10 @@ export const BooleanToggleGroupField = function BooleanToggleGroupField(
   const { label = t(props.name || ""), containerClassName, labelProps, className, ...passThrough } = props;
   const id = useId();
   return (
-    <div className={classNames(containerClassName)}>
+    <div className={cn(containerClassName)}>
       <div className={className}>
         {!!label && (
-          <Label htmlFor={id} {...labelProps} className={classNames(props.error && "text-error", "mt-4")}>
+          <Label htmlFor={id} {...labelProps} className={cn(props.error && "text-error", "mt-4")}>
             {label}
           </Label>
         )}

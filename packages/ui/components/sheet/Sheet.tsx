@@ -3,7 +3,7 @@
 import * as SheetPrimitives from "@radix-ui/react-dialog";
 import * as React from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Button } from "../button";
 
@@ -16,7 +16,7 @@ const SheetTrigger = React.forwardRef<
   React.ElementRef<typeof SheetPrimitives.Trigger>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitives.Trigger>
 >(({ className, ...props }, ref) => {
-  return <SheetPrimitives.Trigger ref={ref} className={classNames(className)} {...props} />;
+  return <SheetPrimitives.Trigger ref={ref} className={cn(className)} {...props} />;
 });
 SheetTrigger.displayName = "Sheet.Trigger";
 
@@ -24,7 +24,7 @@ const SheetClose = React.forwardRef<
   React.ElementRef<typeof SheetPrimitives.Close>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitives.Close>
 >(({ className, ...props }, ref) => {
-  return <SheetPrimitives.Close ref={ref} className={classNames(className)} {...props} />;
+  return <SheetPrimitives.Close ref={ref} className={cn(className)} {...props} />;
 });
 SheetClose.displayName = "Sheet.Close";
 
@@ -39,7 +39,7 @@ const SheetOverlay = React.forwardRef<
   return (
     <SheetPrimitives.Overlay
       ref={forwardedRef}
-      className={classNames(
+      className={cn(
         // base
         "fixed inset-0 z-50 overflow-y-auto",
         // background color
@@ -68,7 +68,7 @@ const SheetContent = React.forwardRef<
   const content = (
     <SheetPrimitives.Content
       ref={forwardedRef}
-      className={classNames(
+      className={cn(
         // base
         "fixed inset-x-0 inset-y-4 mx-auto flex w-[95vw] flex-1 flex-col overflow-y-auto rounded-xl border p-4 shadow-lg focus:outline-none sm:inset-x-auto sm:right-2 sm:max-w-lg sm:p-6",
         // "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm sm:p-6 p-4 shadow-lg rounded-xl border ",
@@ -97,7 +97,7 @@ const SheetHeader = React.forwardRef<
 >(({ children, className, showCloseButton = true, ...props }, ref) => {
   return (
     <div ref={ref} className="flex items-start justify-between gap-x-4 pb-2" {...props}>
-      <div className={classNames("mt-1 flex flex-col gap-y-1", className)}>{children}</div>
+      <div className={cn("mt-1 flex flex-col gap-y-1", className)}>{children}</div>
       {showCloseButton && (
         <SheetPrimitives.Close asChild>
           <Button variant="icon" StartIcon="x" color="minimal" className="aspect-square p-1" />
@@ -115,7 +115,7 @@ const SheetTitle = React.forwardRef<
 >(({ className, ...props }, forwardedRef) => (
   <SheetPrimitives.Title
     ref={forwardedRef}
-    className={classNames(
+    className={cn(
       // base
       "font-sans text-xl font-semibold",
       // text color
@@ -130,7 +130,7 @@ SheetTitle.displayName = "SheetTitle";
 
 const SheetBody = React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<"div">>(
   ({ className, ...props }, ref) => {
-    return <div ref={ref} className={classNames("flex-1 overflow-y-auto py-4", className)} {...props} />;
+    return <div ref={ref} className={cn("flex-1 overflow-y-auto py-4", className)} {...props} />;
   }
 );
 
@@ -143,7 +143,7 @@ const SheetDescription = React.forwardRef<
   return (
     <SheetPrimitives.Description
       ref={forwardedRef}
-      className={classNames("text-subtle text-sm leading-none", className)}
+      className={cn("text-subtle text-sm leading-none", className)}
       {...props}
     />
   );
@@ -154,7 +154,7 @@ SheetDescription.displayName = "SheetDescription";
 const SheetFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
   return (
     <div
-      className={classNames(
+      className={cn(
         "border-muted flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end",
         className
       )}

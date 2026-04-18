@@ -1,6 +1,5 @@
 // It's ensured that this file does not import any client-side code
 import type BaseEmail from "@calcom/emails/templates/_base-email";
-import { formatCalEvent } from "@calcom/lib/formatCalendarEvent";
 import type { CalendarEvent } from "@calcom/types/Calendar";
 
 import AttendeeDailyVideoDownloadRecordingEmail from "./templates/attendee-daily-video-download-recording-email";
@@ -33,16 +32,13 @@ export const sendDailyVideoTranscriptEmails = async (calEvent: CalendarEvent, tr
 };
 
 export const sendDailyVideoRecordingEmails = async (calEvent: CalendarEvent, downloadLink: string) => {
-  const calendarEvent = formatCalEvent(calEvent);
   const emailsToSend: Promise<unknown>[] = [];
 
-  emailsToSend.push(
-    sendEmail(() => new OrganizerDailyVideoDownloadRecordingEmail(calendarEvent, downloadLink))
-  );
+  emailsToSend.push(sendEmail(() => new OrganizerDailyVideoDownloadRecordingEmail(calEvent, downloadLink)));
 
-  for (const attendee of calendarEvent.attendees) {
+  for (const attendee of calEvent.attendees) {
     emailsToSend.push(
-      sendEmail(() => new AttendeeDailyVideoDownloadRecordingEmail(calendarEvent, attendee, downloadLink))
+      sendEmail(() => new AttendeeDailyVideoDownloadRecordingEmail(calEvent, attendee, downloadLink))
     );
   }
   await Promise.all(emailsToSend);

@@ -1,4 +1,4 @@
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 type StepWithNav = {
   maxSteps: number;
@@ -36,7 +36,7 @@ const Steps = (props: StepsProps) => {
             <div
               key={`step-${index}`}
               onClick={() => navigateToStep?.(index)}
-              className={classNames(
+              className={cn(
                 "bg-inverted h-1 w-full rounded-[1px]",
                 index < currentStep - 1 && !disableNavigation ? "cursor-pointer" : ""
               )}

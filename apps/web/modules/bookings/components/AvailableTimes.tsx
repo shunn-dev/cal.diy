@@ -1,7 +1,6 @@
 // We do not need to worry about importing framer-motion here as it is lazy imported in Booker.
 
 import { getPaymentAppData } from "@calcom/app-store/_utils/payments/getPaymentAppData";
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import dayjs from "@calcom/dayjs";
 import type { IOutOfOfficeData } from "@calcom/features/availability/lib/getUserAvailability";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
@@ -261,10 +260,8 @@ interface IOOOSlotProps {
 }
 
 const OOOSlot: React.FC<IOOOSlotProps> = (props) => {
-  const isPlatform = useIsPlatform();
   const { fromUser, toUser, reason, emoji, notes, showNotePublicly, time, className = "" } = props;
 
-  if (isPlatform) return <></>;
   return (
     <OutOfOfficeInSlots
       fromUser={fromUser}

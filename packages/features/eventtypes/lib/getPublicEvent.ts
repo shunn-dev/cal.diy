@@ -433,29 +433,6 @@ export const getPublicEvent = async (
     select: getPublicEventSelect(fetchAllUsers),
   });
 
-  // If no event was found, check for platform org user event
-  if (!event && !orgQuery) {
-    event = await prisma.eventType.findFirst({
-      where: {
-        slug: eventSlug,
-        users: {
-          some: {
-            username,
-            isPlatformManaged: false,
-            profiles: {
-              some: {
-                organization: {
-                  isPlatform: true,
-                },
-              },
-            },
-          },
-        },
-      },
-      select: getPublicEventSelect(fetchAllUsers),
-    });
-  }
-
   if (!event) return null;
 
   const eventMetaData = eventTypeMetaDataSchemaWithTypedApps.parse(event.metadata || {});

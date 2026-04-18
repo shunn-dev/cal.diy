@@ -291,28 +291,6 @@ describe("CalendarEventBuilder", () => {
     }
   });
 
-  it("should create an event with platform variables", () => {
-    const event = createBuilder()
-      .withEventType({
-        id: 123,
-      })
-      .withPlatformVariables({
-        platformClientId: "client-123",
-        platformRescheduleUrl: "https://platform.com/reschedule",
-        platformCancelUrl: "https://platform.com/cancel",
-        platformBookingUrl: "https://platform.com/booking",
-      })
-      .build();
-
-    expect(event).not.toBeNull();
-    if (event) {
-      expect(event.platformClientId).toBe("client-123");
-      expect(event.platformRescheduleUrl).toBe("https://platform.com/reschedule");
-      expect(event.platformCancelUrl).toBe("https://platform.com/cancel");
-      expect(event.platformBookingUrl).toBe("https://platform.com/booking");
-    }
-  });
-
   it("should create an event with apps status", () => {
     const appsStatus = [
       {
@@ -603,9 +581,6 @@ describe("CalendarEventBuilder", () => {
         requiresConfirmation: true,
         isConfirmedByDefault: false,
       })
-      .withPlatformVariables({
-        platformClientId: "client-123",
-      })
       .withAppsStatus([
         {
           appName: "google-calendar",
@@ -647,7 +622,6 @@ describe("CalendarEventBuilder", () => {
       expect(event.location).toBe("Conference Room A");
       expect(event.iCalUID).toBe("ical-123");
       expect(event.requiresConfirmation).toBe(true);
-      expect(event.platformClientId).toBe("client-123");
       expect(event.appsStatus).toHaveLength(1);
       expect(event.videoCallData?.url).toBe("https://meet.example.com/123");
       expect(event.team?.name).toBe("Engineering Team");

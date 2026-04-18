@@ -3,7 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useState } from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Button } from "../../button";
 import { Steps } from "../../form/step";
@@ -59,7 +59,7 @@ export function WizardForm({
 
   return (
     <div className="mx-auto mt-4 print:w-full" data-testid="wizard-form">
-      <div className={classNames("overflow-hidden md:mb-2 md:w-[700px]", containerClassname)}>
+      <div className={cn("overflow-hidden md:mb-2 md:w-[700px]", containerClassname)}>
         <div className="px-6 py-5">
           <h1 className="font-cal text-emphasis text-2xl" data-testid="step-title">
             {currentStepData.title}
@@ -78,9 +78,9 @@ export function WizardForm({
           )}
         </div>
       </div>
-      <div className={classNames("mb-8 overflow-hidden md:w-[700px]", containerClassname)}>
+      <div className={cn("mb-8 overflow-hidden md:w-[700px]", containerClassname)}>
         <div
-          className={classNames(
+          className={cn(
             "bg-default border-subtle max-w-3xl rounded-2xl border px-4 py-3 sm:p-4 ",
             currentStepData.contentClassname
           )}>

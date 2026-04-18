@@ -34,17 +34,6 @@ A comprehensive checklist for code reviewers to ensure consistent quality standa
 - Check if there are circular references introduced. We should never allow these.
 - Flag excessive Day.js use in performance-critical code. Functions like `.add`, `.diff`, `.isBefore`, and `.isAfter` are slow, especially in timezone mode. Prefer `.utc()` for better performance. Where possible, replace with native Date and direct `.valueOf()` comparisons for faster execution. Recommend using native methods or Day.js `.utc()` consistently in hot paths like loops.
 
-### API Documentation
-
-When docs changes are made in /docs/api-reference/v2/openapi.json, ensure the following:
-- "summary" fields are short and concise
-- "summary" fields do not end with a period
-- "summary" fields are written in proper American English
-
-### API Changes
-
-When changes to API v2 or v1 are made, ensure there are no breaking changes on existing endpoints. Instead, there needs to be a newly versioned endpoint with the updated functionality but the old one must remain functional.
-
 ### PR Size
 
 For large pull requests (>500 lines changed or >10 files touched), advise splitting into smaller, focused PRs:

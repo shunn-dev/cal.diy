@@ -51,4 +51,4 @@ import { trpc } from "@calcom/trpc/react";
 import { trpc } from "@calcom/trpc/react";
 ```
 
-This separation ensures that `packages/features` remains portable and can be used by other apps (like `apps/api/v2`) without pulling in web-specific dependencies.
+This separation ensures that `packages/features` remains portable and can be used by other apps without pulling in web-specific dependencies.

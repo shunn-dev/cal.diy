@@ -11,20 +11,12 @@ import type { NextApiRequest } from "next";
 
 // @TODO: Didn't look at the contents of this function in order to not break old booking page.
 
-type PlatformParams = {
-  platformClientId?: string;
-  platformCancelUrl?: string;
-  platformBookingUrl?: string;
-  platformRescheduleUrl?: string;
-  platformBookingLocation?: string;
-};
-
 type RequestMeta = {
   userId?: number;
   hostname?: string;
   forcedSlug?: string;
   noEmail?: boolean;
-} & PlatformParams;
+};
 
 async function handler(req: NextApiRequest & RequestMeta) {
   const userIp = getIP(req);
@@ -48,14 +40,8 @@ async function handler(req: NextApiRequest & RequestMeta) {
     bookingData: req.body,
     bookingMeta: {
       userId: session?.user?.id || -1,
-      platformClientId: req.platformClientId,
-      platformCancelUrl: req.platformCancelUrl,
-      platformBookingUrl: req.platformBookingUrl,
-      platformRescheduleUrl: req.platformRescheduleUrl,
-      platformBookingLocation: req.platformBookingLocation,
       noEmail: req.noEmail,
     },
-    creationSource: "WEBAPP",
   });
 
   return createdBookings;

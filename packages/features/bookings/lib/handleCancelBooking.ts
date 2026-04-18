@@ -13,14 +13,6 @@ import {
   getEventTypeService,
 } from "@calcom/features/eventtypes/di/EventTypeService.container";
 import { UserRepository } from "@calcom/features/users/repositories/UserRepository";
-import type { GetSubscriberOptions } from "@calcom/features/webhooks/lib/getWebhooks";
-import getWebhooks from "@calcom/features/webhooks/lib/getWebhooks";
-import {
-  cancelNoShowTasksForBooking,
-  deleteWebhookScheduledTriggers,
-} from "@calcom/features/webhooks/lib/scheduleTrigger";
-import sendPayload from "@calcom/features/webhooks/lib/sendOrSchedulePayload";
-import type { EventTypeInfo } from "@calcom/features/webhooks/lib/sendPayload";
 import { HttpError } from "@calcom/lib/http-error";
 import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
@@ -30,7 +22,6 @@ import { getTranslation } from "@calcom/i18n/server";
 import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 // TODO: Prisma import would be used from DI in a followup PR when we remove `handler` export
 import prisma from "@calcom/prisma";
-import type { WebhookTriggerEvents } from "@calcom/prisma/enums";
 import { BookingStatus } from "@calcom/prisma/enums";
 
 import { isCancellationReasonRequired } from "./cancellationReason";
@@ -51,14 +42,6 @@ import type { IBookingCancelService } from "./interfaces/IBookingCancelService";
 
 const log = logger.getSubLogger({ prefix: ["handleCancelBooking"] });
 
-type PlatformParams = {
-  platformClientId?: string;
-  platformRescheduleUrl?: string;
-  platformCancelUrl?: string;
-  platformBookingUrl?: string;
-  arePlatformEmailsEnabled?: boolean;
-};
-
 export type BookingToDelete = Awaited<ReturnType<typeof getBookingToDelete>>;
 
 export type CancelBookingInput = {
@@ -67,7 +50,7 @@ export type CancelBookingInput = {
   bookingData: z.infer<typeof bookingCancelInput>;
   actionSource?: string;
   actor?: unknown;
-} & PlatformParams;
+};
 
 type Dependencies = {
   userRepository: UserRepository;
@@ -97,14 +80,7 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
     skipCalendarSyncTaskCancellation = false,
   } = bookingCancelInput.parse(body);
   const bookingToDelete = await getBookingToDelete(id, uid);
-  const {
-    userId,
-    platformBookingUrl,
-    platformCancelUrl,
-    platformClientId,
-    platformRescheduleUrl,
-    arePlatformEmailsEnabled,
-  } = input;
+  const { userId } = input;
 
   /**
    * Important: We prevent cancelling an already cancelled booking.
@@ -138,12 +114,7 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
     isCancellationUserHost
   );
 
-  if (
-    !platformClientId &&
-    !cancellationReason?.trim() &&
-    isReasonRequired &&
-    !skipCancellationReasonValidation
-  ) {
+  if (!cancellationReason?.trim() && isReasonRequired && !skipCancellationReasonValidation) {
     throw new HttpError({
       statusCode: 400,
       message: "Cancellation reason is required",
@@ -156,29 +127,6 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
       message: "Cannot cancel a booking that has already ended",
     });
   }
-
-  // get webhooks
-  const eventTrigger: WebhookTriggerEvents = "BOOKING_CANCELLED";
-
-  const subscriberOptions: GetSubscriberOptions = {
-    userId: bookingToDelete.userId,
-    eventTypeId: bookingToDelete.eventTypeId as number,
-    triggerEvent: eventTrigger,
-    teamId: null,
-    orgId: undefined,
-    oAuthClientId: platformClientId,
-  };
-
-  const eventTypeInfo: EventTypeInfo = {
-    eventTitle: bookingToDelete?.eventType?.title || null,
-    eventDescription: bookingToDelete?.eventType?.description || null,
-    requiresConfirmation: bookingToDelete?.eventType?.requiresConfirmation || null,
-    price: bookingToDelete?.eventType?.price || null,
-    currency: bookingToDelete?.eventType?.currency || null,
-    length: bookingToDelete?.eventType?.length || null,
-  };
-
-  const webhooks = await getWebhooks(subscriberOptions);
 
   const organizer = await userRepository.findByIdOrThrow({
     id: bookingToDelete.userId,
@@ -244,11 +192,7 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
     cancellationReason: cancellationReason,
     iCalUID: bookingToDelete.iCalUID,
     iCalSequence: bookingToDelete.iCalSequence + 1,
-    platformClientId,
-    platformRescheduleUrl,
-    platformCancelUrl,
     hideOrganizerEmail: bookingToDelete.eventType?.hideOrganizerEmail,
-    platformBookingUrl,
     customReplyToEmail: bookingToDelete.eventType?.customReplyToEmail,
     schedulingType: bookingToDelete.eventType?.schedulingType,
     hideBranding: bookingToDelete.eventTypeId
@@ -269,23 +213,6 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
         } satisfies EventTypeBrandingData)
       : false,
   };
-
-  const promises = webhooks.map((webhook) =>
-    sendPayload(webhook.secret, eventTrigger, new Date().toISOString(), webhook, {
-      ...evt,
-      ...eventTypeInfo,
-      status: "CANCELLED",
-      smsReminderNumber: bookingToDelete.smsReminderNumber || undefined,
-      cancelledBy: cancelledBy,
-      requestReschedule: false,
-    }).catch((e) => {
-      logger.error(
-        `Error executing webhook for event: ${eventTrigger}, URL: ${webhook.subscriberUrl}, bookingId: ${evt.bookingId}, bookingUid: ${evt.uid}`,
-        safeStringify(e)
-      );
-    })
-  );
-  await Promise.all(promises);
 
   let updatedBookings: {
     id: number;
@@ -426,33 +353,12 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
   }
 
   try {
-    const webhookTriggerPromises = [];
-    for (const booking of updatedBookings) {
-      webhookTriggerPromises.push(deleteWebhookScheduledTriggers({ booking }));
-      webhookTriggerPromises.push(cancelNoShowTasksForBooking({ bookingUid: booking.uid }));
-    }
-
-    await Promise.allSettled(webhookTriggerPromises).then((results) => {
-      const rejectedReasons = results
-        .filter((result): result is PromiseRejectedResult => result.status === "rejected")
-        .map((result) => result.reason);
-
-      if (rejectedReasons.length > 0) {
-        log.error("An error occurred when deleting webhook triggers", rejectedReasons);
-      }
-    });
-  } catch (error) {
-    log.error("Error deleting scheduled webhooks", safeStringify({ error }));
-  }
-
-  try {
     // TODO: if emails fail try to requeue them
-    if (!platformClientId || (platformClientId && arePlatformEmailsEnabled))
-      await sendCancelledEmailsAndSMS(
-        evt,
-        { eventName: bookingToDelete?.eventType?.eventName },
-        bookingToDelete?.eventType?.metadata as EventTypeMetadata
-      );
+    await sendCancelledEmailsAndSMS(
+      evt,
+      { eventName: bookingToDelete?.eventType?.eventName },
+      bookingToDelete?.eventType?.metadata as EventTypeMetadata
+    );
   } catch (error) {
     log.error("Error deleting event", error);
   }
@@ -462,7 +368,6 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
     onlyRemovedAttendee: false,
     bookingId: bookingToDelete.id,
     bookingUid: bookingToDelete.uid,
-    isPlatformManagedUserBooking: bookingToDelete.user.isPlatformManaged,
   } satisfies HandleCancelBookingResponse;
 }
 

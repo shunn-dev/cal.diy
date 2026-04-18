@@ -24,10 +24,6 @@ const querySchema = z.object({
 const decryptedSchema = z.object({
   bookingUid: z.string(),
   userId: z.number().int(),
-  platformClientId: z.string().optional(),
-  platformRescheduleUrl: z.string().optional(),
-  platformCancelUrl: z.string().optional(),
-  platformBookingUrl: z.string().optional(),
 });
 
 async function handler(request: NextRequest) {
@@ -39,14 +35,7 @@ async function handler(request: NextRequest) {
     symmetricDecrypt(decodeURIComponent(token), process.env.CALENDSO_ENCRYPTION_KEY || "")
   );
 
-  const {
-    bookingUid,
-    userId,
-    platformClientId,
-    platformRescheduleUrl,
-    platformCancelUrl,
-    platformBookingUrl,
-  } = decryptedSchema.parse(decryptedData);
+  const { bookingUid, userId } = decryptedSchema.parse(decryptedData);
 
   const booking = await prisma.booking.findUniqueOrThrow({
     where: { uid: bookingUid },
@@ -83,14 +72,6 @@ async function handler(request: NextRequest) {
         confirmed: action === DirectAction.ACCEPT,
         reason,
         emailsEnabled: true,
-        platformClientParams: platformClientId
-          ? {
-              platformClientId,
-              platformRescheduleUrl,
-              platformCancelUrl,
-              platformBookingUrl,
-            }
-          : undefined,
       },
     });
   } catch (e) {

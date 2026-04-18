@@ -186,22 +186,6 @@ const KBAR_ACTION_CONFIGS: ActionConfig[] = [
     href: "/auth/setup?step=1",
   },
   {
-    id: "webhooks",
-    name: "Webhooks",
-    section: "developer",
-    shortcut: ["w", "h"],
-    keywords: "webhook automation",
-    href: "/settings/developer/webhooks",
-  },
-  {
-    id: "api-keys",
-    name: "api_keys",
-    section: "developer",
-    shortcut: ["a", "p", "i"],
-    keywords: "api keys",
-    href: "/settings/developer/api-keys",
-  },
-  {
     id: "billing",
     name: "manage_billing",
     section: "billing",

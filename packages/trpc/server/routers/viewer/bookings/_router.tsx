@@ -31,7 +31,6 @@ export const bookingsRouter = router({
     return requestRescheduleHandler({
       ctx,
       input,
-      source: "WEBAPP",
     });
   }),
 

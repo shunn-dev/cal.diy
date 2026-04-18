@@ -24,7 +24,6 @@ import { usernameHandler } from "@calcom/lib/server/username";
 import { getTrackingFromCookies } from "@calcom/lib/tracking";
 import prisma from "@calcom/prisma";
 import {
-  CreationSource,
   IdentityProvider,
 } from "@calcom/prisma/enums";
 import { signupSchema } from "@calcom/prisma/zod-utils";
@@ -263,7 +262,6 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
             stripeCustomerId: customer.stripeCustomerId,
             checkoutSessionId,
           },
-          creationSource: CreationSource.WEBAPP,
         },
       });
     } catch (error) {

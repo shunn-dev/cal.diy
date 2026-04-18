@@ -60,8 +60,6 @@ test.describe("Payment app", () => {
           key: {
             account_id: "random",
             account_email: "random@example.com",
-            webhook_endpoint_id: "ep_randomString",
-            webhook_endpoint_secret: "whsec_randomString",
             account_lightning_address: "random@getalby.com",
           },
         },
@@ -153,7 +151,6 @@ test.describe("Payment app", () => {
         key: {
           client_id: "randomString",
           secret_key: "randomString",
-          webhook_id: "randomString",
         },
       },
     });
@@ -297,7 +294,6 @@ test.describe("Payment app", () => {
           key: {
             client_id: "randomString",
             secret_key: "randomString",
-            webhook_id: "randomString",
           },
         },
         {

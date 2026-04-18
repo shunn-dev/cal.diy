@@ -1,6 +1,6 @@
 import React from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 type Props = { children: React.ReactNode; combined?: boolean; containerProps?: JSX.IntrinsicElements["div"] };
 
@@ -23,7 +23,7 @@ export function ButtonGroup({ children, combined = false, containerProps }: Prop
     <div
       {...containerProps}
       style={style}
-      className={classNames(
+      className={cn(
         "flex",
         !combined
           ? "space-x-2 rtl:space-x-reverse"

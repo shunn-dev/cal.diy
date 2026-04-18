@@ -2,7 +2,7 @@ import * as RadixToggleGroup from "@radix-ui/react-toggle-group";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Tooltip } from "../../tooltip/Tooltip";
 
@@ -68,7 +68,7 @@ export const ToggleGroup = ({
           "--toggle-group-shadow":
             "0px 2px 3px 0px rgba(0, 0, 0, 0.03), 0px 2px 2px -1px rgba(0, 0, 0, 0.03)",
         }}
-        className={classNames(
+        className={cn(
           `bg-muted rounded-[10px] p-0.5`,
           orientation === "horizontal" && "inline-flex gap-0.5 rtl:flex-row-reverse",
           orientation === "vertical" && "flex w-fit flex-col gap-0.5",
@@ -83,7 +83,7 @@ export const ToggleGroup = ({
               onClick={option?.onClick}
               value={option.value}
               data-testid={option.dataTestId ?? `toggle-group-item-${option.value}`}
-              className={classNames(
+              className={cn(
                 "aria-checked:bg-default aria-checked:border-subtle rounded-lg border border-transparent p-1.5 text-sm leading-none transition aria-checked:shadow-[0px_2px_3px_0px_rgba(0,0,0,0.03),0px_2px_2px_-1px_rgba(0,0,0,0.03)]",
                 option.disabled
                   ? "text-gray-400 hover:cursor-not-allowed"
@@ -91,7 +91,7 @@ export const ToggleGroup = ({
                 isFullWidth && "w-full"
               )}>
               <div
-                className={classNames(
+                className={cn(
                   "flex items-center gap-1",
                   orientation === "horizontal" && "justify-center",
                   orientation === "vertical" && "justify-start"

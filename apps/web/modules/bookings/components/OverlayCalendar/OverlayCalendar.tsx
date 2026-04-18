@@ -1,13 +1,12 @@
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import { useOverlayCalendar } from "@calcom/web/modules/bookings/hooks/useOverlayCalendar";
-import type { WrappedBookerPropsMain } from "../../types";
+import type { WrappedBookerProps } from "../../types";
 import { useEffect } from "react";
 import { OverlayCalendarContinueModal } from "./OverlayCalendarContinueModal";
 import { OverlayCalendarSettingsModal } from "./OverlayCalendarSettingsModal";
 import { OverlayCalendarSwitch } from "./OverlayCalendarSwitch";
 
 type OverlayCalendarProps = Pick<
-  WrappedBookerPropsMain["calendars"],
+  WrappedBookerProps["calendars"],
   "connectedCalendars" | "overlayBusyDates" | "onToggleCalendar" | "isOverlayCalendarEnabled"
 > & {
   handleClickNoCalendar: () => void;
@@ -26,7 +25,6 @@ export const OverlayCalendar = ({
   handleClickContinue,
   hasSession,
 }: OverlayCalendarProps): JSX.Element | null => {
-  const isPlatform = useIsPlatform();
   const {
     handleCloseContinueModal,
     handleCloseSettingsModal,
@@ -43,11 +41,6 @@ export const OverlayCalendar = ({
     }
   }, [isOverlayCalendarEnabled, handleCloseContinueModal]);
 
-  // on platform we don't handle connecting to third party calendar via booker yet
-  if (isPlatform && connectedCalendars?.length === 0) {
-    return null;
-  }
-
   return (
     <>
       <OverlayCalendarSwitch
@@ -55,13 +48,11 @@ export const OverlayCalendar = ({
         hasSession={hasSession}
         onStateChange={handleSwitchStateChange}
       />
-      {!isPlatform && (
-        <OverlayCalendarContinueModal
-          open={isOpenOverlayContinueModal && !isOverlayCalendarEnabled}
-          onClose={handleCloseContinueModal}
-          onContinue={handleClickContinue}
-        />
-      )}
+      <OverlayCalendarContinueModal
+        open={isOpenOverlayContinueModal && !isOverlayCalendarEnabled}
+        onClose={handleCloseContinueModal}
+        onContinue={handleClickContinue}
+      />
       <OverlayCalendarSettingsModal
         open={isOpenOverlaySettingsModal}
         onClose={handleCloseSettingsModal}

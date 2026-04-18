@@ -1,13 +1,13 @@
 ---
 title: Trigger.dev Task Implementation
 impact: HIGH
-impactDescription: Consistent Trigger.dev patterns ensure reliable async task execution across web and API v2
+impactDescription: Consistent Trigger.dev patterns ensure reliable async task execution across web
 tags: trigger.dev, async, tasker, concurrency, cron, scheduled-tasks
 ---
 
 # Trigger.dev Task Implementation
 
-Trigger.dev is the async task runner used in both `apps/web` and `apps/api/v2`. Tasks can be disabled via the `ENABLE_ASYNC_TASKER` env var (set to `"false"` to fall back to synchronous execution).
+Trigger.dev is the async task runner used in `apps/web`. Tasks can be disabled via the `ENABLE_ASYNC_TASKER` env var (set to `"false"` to fall back to synchronous execution).
 
 ## Tasker Architecture
 
@@ -124,16 +124,16 @@ Reference: [Trigger.dev Scheduled Tasks](https://trigger.dev/docs/tasks/schedule
 Concurrency limits control how many task runs execute in parallel within a queue. Getting this right is critical for production stability.
 
 **How to estimate concurrency:**
-1. Analyze production logs for the number of requests per minute that will trigger the task (from both `apps/web` and `apps/api/v2`)
+1. Analyze production logs for the number of requests per minute that will trigger the task (from both `apps/web`)
 2. Measure the average execution time of the task
 3. Factor in burst patterns (e.g., peak booking hours)
 
 **Guidelines:**
-- Time-sensitive tasks (emails, webhooks) need higher concurrency
+- Time-sensitive tasks (emails) need higher concurrency
 - Background jobs that are not time-sensitive can use lower concurrency
 - Start conservative and increase based on production metrics
 
-See `packages/features/calendars/lib/tasker/trigger/config.ts` (`concurrencyLimit: 10`) and `packages/features/webhooks/lib/tasker/trigger/config.ts` (`concurrencyLimit: 20`) for real examples of how concurrency is tuned per domain.
+See `packages/features/calendars/lib/tasker/trigger/config.ts` (`concurrencyLimit: 10`) (`concurrencyLimit: 20`) for real examples of how concurrency is tuned per domain.
 
 Reference: [Trigger.dev Concurrency & Queues](https://trigger.dev/docs/queue-concurrency)
 
@@ -236,5 +236,3 @@ export const myTask = schemaTask({
 - Trigger.dev docs: [Concurrency & Queues](https://trigger.dev/docs/queue-concurrency), [Scheduled Tasks](https://trigger.dev/docs/tasks/scheduled), [schemaTask](https://trigger.dev/docs/tasks/schemaTask)
 - Example taskers in the codebase:
   - `packages/features/calendars/lib/tasker/` (standard pattern)
-  - `packages/features/webhooks/lib/tasker/` (webhook delivery)
-  - `packages/features/ee/billing/service/proration/tasker/` (scheduled cron task)

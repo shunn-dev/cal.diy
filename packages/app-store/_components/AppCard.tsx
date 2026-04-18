@@ -3,7 +3,6 @@ import Link from "next/link";
 import posthog from "posthog-js";
 
 import { useAppContextWithSchema } from "@calcom/app-store/EventTypeAppContext";
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import classNames from "@calcom/ui/classNames";
 import { Button } from "@calcom/ui/components/button";
@@ -43,7 +42,6 @@ export default function AppCard({
   const { t } = useLocale();
   const [animationRef] = useAutoAnimate<HTMLDivElement>();
   const { setAppData, LockedIcon, disabled: managedDisabled } = useAppContextWithSchema();
-  const isPlatform = useIsPlatform();
 
   return (
     <Section className={classNames(!app?.isInstalled && "rounded-xl")}>
@@ -124,7 +122,7 @@ export default function AppCard({
             <div ref={animationRef}>
               {app.isSetupAlready === undefined || app.isSetupAlready ? (
                 <div className="relative text-sm [&_input]:mb-0 [&_input]:leading-4">
-                  {!hideSettingsIcon && !isPlatform && (
+                  {!hideSettingsIcon && (
                     <Link href={`/apps/${app.slug}/setup`} className="absolute right-0 top-0 ">
                       <Icon name="settings" className="text-default h-4 w-4" aria-hidden="true" />
                     </Link>

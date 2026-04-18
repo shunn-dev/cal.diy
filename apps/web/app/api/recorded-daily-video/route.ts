@@ -30,10 +30,6 @@ import {
   batchProcessorJobFinishedSchema,
   testRequestSchema,
 } from "@calcom/web/lib/daily-webhook/schema";
-import {
-  triggerRecordingReadyWebhook,
-  triggerTranscriptionGeneratedWebhook,
-} from "@calcom/web/lib/daily-webhook/triggerWebhooks";
 
 const log = logger.getSubLogger({ prefix: ["daily-video-webhook-handler"] });
 
@@ -101,35 +97,16 @@ export async function postHandler(request: NextRequest) {
 
       const bookingRepository = new BookingRepository(prisma);
 
-      const [evt, updateRecordStatus, downloadLink, teamId] = await Promise.all([
+      const [evt, updateRecordStatus, downloadLink] = await Promise.all([
         getCalendarEvent(booking),
         bookingRepository.updateRecordedStatus({
           bookingUid: booking.uid,
           isRecorded: true,
         }),
         getProxyDownloadLinkOfCalVideo(recording_id),
-        getTeamIdFromEventType({
-          eventType: {
-            team: { id: booking?.eventType?.teamId ?? null },
-            parentId: booking?.eventType?.parentId ?? null,
-          },
-        }),
       ]);
 
       const tasks = [
-        {
-          fn: triggerRecordingReadyWebhook({
-            evt,
-            downloadLink,
-            booking: {
-              userId: booking?.user?.id,
-              eventTypeId: booking.eventTypeId,
-              eventTypeParentId: booking.eventType?.parentId,
-              teamId,
-            },
-          }),
-          errorMsg: "trigger recording ready webhook",
-        },
         {
           fn: submitBatchProcessorTranscriptionJob(recording_id),
           errorMsg: "submit transcription batch processor job",
@@ -183,40 +160,6 @@ export async function postHandler(request: NextRequest) {
       if (!batchProcessorJobFinishedResponse.success) {
         return NextResponse.json({ message: "Invalid Payload" }, { status: 400 });
       }
-
-      const { id, input } = batchProcessorJobFinishedResponse.data.payload;
-      const roomName = await getRoomNameFromRecordingId(input.recordingId);
-
-      const bookingReference = await getBookingReference(roomName);
-
-      const booking = await getBooking(bookingReference.bookingId as number);
-
-      const teamId = await getTeamIdFromEventType({
-        eventType: {
-          team: { id: booking?.eventType?.teamId ?? null },
-          parentId: booking?.eventType?.parentId ?? null,
-        },
-      });
-
-      const [evt, recording, batchProcessorJobAccessLink] = await Promise.all([
-        getCalendarEvent(booking),
-        getProxyDownloadLinkOfCalVideo(input.recordingId),
-        getBatchProcessorJobAccessLink(id),
-      ]);
-
-      await triggerTranscriptionGeneratedWebhook({
-        evt,
-        downloadLinks: {
-          transcription: batchProcessorJobAccessLink.transcription,
-          recording,
-        },
-        booking: {
-          userId: booking?.user?.id,
-          eventTypeId: booking.eventTypeId,
-          eventTypeParentId: booking.eventType?.parentId,
-          teamId,
-        },
-      });
 
       return NextResponse.json({ message: "Success" });
     } else {

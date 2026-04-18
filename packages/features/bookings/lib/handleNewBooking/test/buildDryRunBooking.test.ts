@@ -67,7 +67,6 @@ describe("buildDryRunBooking", () => {
       username: baseOrganizerUser.username,
       email: baseOrganizerUser.email,
       timeZone: baseOrganizerUser.timeZone,
-      isPlatformManaged: false,
     });
 
     expect(bookingExceptUser).toEqual({

@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import React from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Button } from "../button";
 
@@ -164,7 +164,7 @@ export function Card({
   const LinkComponent = learnMore?.href?.startsWith("https") ? "a" : Link;
   return (
     <div
-      className={classNames(
+      className={cn(
         containerProps?.className,
         "border-subtle text-default bg-default flex flex-col justify-between rounded-md border",
         cvaCardTypeByVariant({ variant, structure: "card" })
@@ -178,16 +178,13 @@ export function Card({
             src={image}
             // Stops eslint complaining - not smart enough to realise it comes from ...imageProps
             alt={imageProps?.alt}
-            className={classNames(
-              imageProps?.className,
-              cvaCardTypeByVariant({ variant, structure: "image" })
-            )}
+            className={cn(imageProps?.className, cvaCardTypeByVariant({ variant, structure: "image" }))}
             {...imageProps}
           />
         )}
         <h5
           title={title}
-          className={classNames(
+          className={cn(
             "text-emphasis line-clamp-1 font-bold leading-5",
             cvaCardTypeByVariant({ variant, structure: "title" })
           )}>
@@ -196,7 +193,7 @@ export function Card({
         {description && (
           <p
             title={description.toString()}
-            className={classNames(cvaCardTypeByVariant({ variant, structure: "description" }), "pt-1")}>
+            className={cn(cvaCardTypeByVariant({ variant, structure: "description" }), "pt-1")}>
             {description}
           </p>
         )}
@@ -259,7 +256,7 @@ export function Card({
                   target="_blank"
                   rel="noreferrer"
                   onClick={learnMore.onClick}
-                  className={classNames("text-default text-xs font-medium cursor-pointer", buttonClassName)}>
+                  className={cn("text-default text-xs font-medium cursor-pointer", buttonClassName)}>
                   {learnMore.text}
                 </LinkComponent>
               ) : learnMore.onClick ? (
@@ -267,7 +264,7 @@ export function Card({
                   type="button"
                   color="minimal"
                   onClick={learnMore.onClick}
-                  className={classNames("cursor-pointer text-default text-xs font-medium", buttonClassName)}>
+                  className={cn("cursor-pointer text-default text-xs font-medium", buttonClassName)}>
                   {learnMore.text}
                 </button>
               ) : undefined}
@@ -275,7 +272,7 @@ export function Card({
           )}
           {actionButton?.child && (
             <button
-              className={classNames(
+              className={cn(
                 "text-default hover:text-emphasis p-0 text-xs font-normal cursor-pointer",
                 buttonClassName
               )}

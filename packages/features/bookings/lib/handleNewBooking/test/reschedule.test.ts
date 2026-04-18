@@ -1,50 +1,45 @@
 import prismaMock from "@calcom/testing/lib/__mocks__/prisma";
-
 import {
+  BookingLocations,
   createBookingScenario,
+  getBooker,
   getDate,
+  getDefaultBookingFields,
   getGoogleCalendarCredential,
   getGoogleMeetCredential,
-  getStripeAppCredential,
-  TestData,
-  getOrganizer,
-  getBooker,
-  getScenarioData,
-  mockSuccessfulVideoMeetingCreation,
-  mockCalendarToHaveNoBusySlots,
-  mockCalendarToCrashOnUpdateEvent,
-  BookingLocations,
-  getMockBookingReference,
   getMockBookingAttendee,
+  getMockBookingReference,
   getMockFailingAppStatus,
   getMockPassingAppStatus,
-  getDefaultBookingFields,
+  getOrganizer,
+  getScenarioData,
+  getStripeAppCredential,
+  mockCalendarToCrashOnUpdateEvent,
+  mockCalendarToHaveNoBusySlots,
+  mockSuccessfulVideoMeetingCreation,
+  TestData,
 } from "@calcom/testing/lib/bookingScenario/bookingScenario";
-import {
-  expectBookingToBeInDatabase,
-  expectBookingRescheduledWebhookToHaveBeenFired,
-  expectSuccessfulBookingRescheduledEmails,
-  expectSuccessfulCalendarEventUpdationInCalendar,
-  expectSuccessfulVideoMeetingUpdationInCalendar,
-  expectBookingInDBToBeRescheduledFromTo,
-  expectBookingRequestedEmails,
-  expectBookingRequestedWebhookToHaveBeenFired,
-  expectSuccessfulCalendarEventDeletionInCalendar,
-  expectSuccessfulVideoMeetingDeletionInCalendar,
-  expectSuccessfulRoundRobinReschedulingEmails,
-} from "@calcom/testing/lib/bookingScenario/expects";
-import { getMockRequestDataForBooking } from "@calcom/testing/lib/bookingScenario/getMockRequestDataForBooking";
-import { setupAndTeardown } from "@calcom/testing/lib/bookingScenario/setupAndTeardown";
-
-import { describe, expect, beforeEach } from "vitest";
-
+import process from "node:process";
 import { appStoreMetadata } from "@calcom/app-store/apps.metadata.generated";
 import { WEBAPP_URL } from "@calcom/lib/constants";
 import logger from "@calcom/lib/logger";
 import { resetTestSMS } from "@calcom/lib/testSMS";
 import { BookingStatus, SchedulingType } from "@calcom/prisma/enums";
+import {
+  expectBookingInDBToBeRescheduledFromTo,
+  expectBookingRequestedEmails,
+  expectBookingToBeInDatabase,
+  expectSuccessfulBookingRescheduledEmails,
+  expectSuccessfulCalendarEventDeletionInCalendar,
+  expectSuccessfulCalendarEventUpdationInCalendar,
+  expectSuccessfulRoundRobinReschedulingEmails,
+  expectSuccessfulVideoMeetingDeletionInCalendar,
+  expectSuccessfulVideoMeetingUpdationInCalendar,
+} from "@calcom/testing/lib/bookingScenario/expects";
+import { getMockRequestDataForBooking } from "@calcom/testing/lib/bookingScenario/getMockRequestDataForBooking";
+import { setupAndTeardown } from "@calcom/testing/lib/bookingScenario/setupAndTeardown";
 import { test } from "@calcom/testing/lib/fixtures/fixtures";
-
+import { beforeEach, describe, expect } from "vitest";
 import { getNewBookingHandler } from "./getNewBookingHandler";
 
 // Local test runs sometime gets too slow
@@ -64,7 +59,6 @@ describe("handleNewBooking", () => {
           1. Should cancel the existing booking
           2. Should create a new booking in the database
           3. Should send emails to the booker as well as organizer
-          4. Should trigger BOOKING_RESCHEDULED webhook
     `,
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
@@ -87,16 +81,6 @@ describe("handleNewBooking", () => {
           const iCalUID = `${uidOfBookingToBeRescheduled}@Cal.diy`;
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -273,17 +257,6 @@ describe("handleNewBooking", () => {
               getMockPassingAppStatus({ slug: appStoreMetadata.googlecalendar.slug }),
             ],
           });
-
-          expectBookingRescheduledWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl: "http://my-webhook.example.com",
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-            payload: {
-              rescheduledBy: organizer.email,
-            },
-          });
         },
         timeout
       );
@@ -293,7 +266,6 @@ describe("handleNewBooking", () => {
           1. Should cancel the existing booking
           2. Should create a new booking in the database
           3. Should send emails to the booker as well as organizer
-          4. Should trigger BOOKING_RESCHEDULED webhook
     `,
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
@@ -316,16 +288,6 @@ describe("handleNewBooking", () => {
           const iCalUID = `${uidOfBookingToBeRescheduled}@Cal.diy`;
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -477,13 +439,6 @@ describe("handleNewBooking", () => {
             emails,
             iCalUID,
           });
-          expectBookingRescheduledWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl: "http://my-webhook.example.com",
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-          });
         },
         timeout
       );
@@ -514,16 +469,6 @@ describe("handleNewBooking", () => {
 
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -636,23 +581,6 @@ describe("handleNewBooking", () => {
             organizer,
             emails,
           });
-
-          expectBookingRescheduledWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: "integrations:daily",
-            subscriberUrl: "http://my-webhook.example.com",
-            payload: {
-              uid: createdBooking.uid,
-              appsStatus: [
-                expect.objectContaining(getMockPassingAppStatus({ slug: appStoreMetadata.dailyvideo.slug })),
-                expect.objectContaining(
-                  getMockFailingAppStatus({ slug: appStoreMetadata.googlecalendar.slug })
-                ),
-              ],
-            },
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking?.uid}`,
-          });
         },
         timeout
       );
@@ -662,13 +590,11 @@ describe("handleNewBooking", () => {
           `should reschedule a booking that requires confirmation in PENDING state - When a booker(who is not the organizer himself) is doing the reschedule
           1. Should cancel the existing booking
           2. Should delete existing calendar invite and Video meeting
-          2. Should create a new booking in the database in PENDING state
-          3. Should send BOOKING Requested scenario emails to the booker as well as organizer
-          4. Should trigger BOOKING_REQUESTED webhook instead of BOOKING_RESCHEDULED
+          3. Should create a new booking in the database in PENDING state
+          4. Should send BOOKING Requested scenario emails to the booker as well as organizer
     `,
           async ({ emails }) => {
             const handleNewBooking = getNewBookingHandler();
-            const subscriberUrl = "http://my-webhook.example.com";
             const booker = getBooker({
               email: "booker@example.com",
               name: "Booker",
@@ -686,16 +612,6 @@ describe("handleNewBooking", () => {
             const uidOfBookingToBeRescheduled = "n5Wv3eHgconAED2j4gcVhP";
 
             const scenarioData = getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl,
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -822,14 +738,6 @@ describe("handleNewBooking", () => {
               emails,
             });
 
-            expectBookingRequestedWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: BookingLocations.CalVideo,
-              subscriberUrl,
-              eventType: scenarioData.eventTypes[0],
-            });
-
             expectSuccessfulVideoMeetingDeletionInCalendar(videoMock, {
               bookingRef: {
                 type: appStoreMetadata.dailyvideo.type,
@@ -857,9 +765,8 @@ describe("handleNewBooking", () => {
           `should rechedule a booking, that requires confirmation, without confirmation - When booker is the organizer of the existing booking as well as the event-type
           1. Should cancel the existing booking
           2. Should delete existing calendar invite and Video meeting
-          2. Should create a new booking in the database in ACCEPTED state
-          3. Should send rescheduled emails to the booker as well as organizer
-          4. Should trigger BOOKING_RESCHEDULED webhook
+          3. Should create a new booking in the database in ACCEPTED state
+          4. Should send rescheduled emails to the booker as well as organizer
     `,
           async ({ emails }) => {
             const handleNewBooking = getNewBookingHandler();
@@ -881,16 +788,6 @@ describe("handleNewBooking", () => {
             const uidOfBookingToBeRescheduled = "n5Wv3eHgconAED2j4gcVhP";
             await createBookingScenario(
               getScenarioData({
-                webhooks: [
-                  {
-                    userId: organizer.id,
-                    eventTriggers: ["BOOKING_CREATED"],
-                    subscriberUrl: "http://my-webhook.example.com",
-                    active: true,
-                    eventTypeId: 1,
-                    appId: null,
-                  },
-                ],
                 eventTypes: [
                   {
                     id: 1,
@@ -1076,13 +973,6 @@ describe("handleNewBooking", () => {
               emails,
               iCalUID: "MOCKED_GOOGLE_CALENDAR_ICS_ID",
             });
-            expectBookingRescheduledWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: BookingLocations.CalVideo,
-              subscriberUrl: "http://my-webhook.example.com",
-              videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-            });
           },
           timeout
         );
@@ -1092,7 +982,6 @@ describe("handleNewBooking", () => {
           2. Should delete existing calendar invite and Video meeting
           2. Should create a new booking in the database in ACCEPTED state
           3. Should send rescheduled emails to the booker as well as organizer
-          4. Should trigger BOOKING_RESCHEDULED webhook
     `,
           async ({ emails }) => {
             const handleNewBooking = getNewBookingHandler();
@@ -1114,16 +1003,6 @@ describe("handleNewBooking", () => {
             const uidOfBookingToBeRescheduled = "n5Wv3eHgconAED2j4gcVhP";
             await createBookingScenario(
               getScenarioData({
-                webhooks: [
-                  {
-                    userId: organizer.id,
-                    eventTriggers: ["BOOKING_CREATED"],
-                    subscriberUrl: "http://my-webhook.example.com",
-                    active: true,
-                    eventTypeId: 1,
-                    appId: null,
-                  },
-                ],
                 eventTypes: [
                   {
                     id: 1,
@@ -1305,13 +1184,6 @@ describe("handleNewBooking", () => {
                 }),
               ],
             });
-            expectBookingRescheduledWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: BookingLocations.GoogleMeet,
-              subscriberUrl: "http://my-webhook.example.com",
-              videoCallUrl: "https://UNUSED_URL",
-            });
           },
           timeout
         );
@@ -1322,11 +1194,9 @@ describe("handleNewBooking", () => {
         2. Should delete existing calendar invite and Video meeting
         2. Should create a new booking in the database in PENDING state
         3. Should send booking requested emails to the booker as well as organizer
-        4. Should trigger BOOKING_REQUESTED webhook
       `,
           async ({ emails }) => {
             const handleNewBooking = getNewBookingHandler();
-            const subscriberUrl = "http://my-webhook.example.com";
             const booker = getBooker({
               email: "booker@example.com",
               name: "Booker",
@@ -1345,16 +1215,6 @@ describe("handleNewBooking", () => {
             const iCalUID = `${uidOfBookingToBeRescheduled}@Cal.diy`;
 
             const scenarioData = getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl,
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -1484,14 +1344,6 @@ describe("handleNewBooking", () => {
               emails,
             });
 
-            expectBookingRequestedWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: BookingLocations.CalVideo,
-              subscriberUrl,
-              eventType: scenarioData.eventTypes[0],
-            });
-
             expectSuccessfulVideoMeetingDeletionInCalendar(videoMock, {
               bookingRef: {
                 type: appStoreMetadata.dailyvideo.type,
@@ -1521,7 +1373,6 @@ describe("handleNewBooking", () => {
           2. Should delete existing calendar invite and Video meeting
           2. Should create a new booking in the database in ACCEPTED state
           3. Should send rescheduled emails to the booker as well as organizer
-          4. Should trigger BOOKING_RESCHEDULED webhook
     `,
           async ({ emails }) => {
             const handleNewBooking = getNewBookingHandler();
@@ -1544,16 +1395,6 @@ describe("handleNewBooking", () => {
             const previousOrganizerIdForTheBooking = 1001;
             await createBookingScenario(
               getScenarioData({
-                webhooks: [
-                  {
-                    userId: organizer.id,
-                    eventTriggers: ["BOOKING_CREATED"],
-                    subscriberUrl: "http://my-webhook.example.com",
-                    active: true,
-                    eventTypeId: 1,
-                    appId: null,
-                  },
-                ],
                 eventTypes: [
                   {
                     id: 1,
@@ -1751,14 +1592,6 @@ describe("handleNewBooking", () => {
               emails,
               iCalUID: "MOCKED_GOOGLE_CALENDAR_ICS_ID",
             });
-
-            expectBookingRescheduledWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: BookingLocations.CalVideo,
-              subscriberUrl: "http://my-webhook.example.com",
-              videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-            });
           },
           timeout
         );
@@ -1769,7 +1602,7 @@ describe("handleNewBooking", () => {
           `when event type does NOT require confirmation, attendee reschedule of paid event creates a PENDING booking (payment handling removed)
           1. Should cancel the existing booking
           2. Should create a new booking in PENDING state (no payment processing available)
-          3. Should send rescheduled emails and trigger BOOKING_RESCHEDULED webhook
+          3. Should send rescheduled emails
         `,
           async ({ emails }) => {
             const handleNewBooking = getNewBookingHandler();
@@ -1791,18 +1624,7 @@ describe("handleNewBooking", () => {
             const uidOfBookingToBeRescheduled = "n5Wv3eHgconAED2j4gcVhP";
             const iCalUID = `${uidOfBookingToBeRescheduled}@Cal.diy`;
 
-            const subscriberUrl = "http://my-webhook.example.com";
             const scenarioData = getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl,
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -1926,15 +1748,8 @@ describe("handleNewBooking", () => {
             });
 
             // With payment handling removed, booking stays PENDING
-            // System sends booking-requested emails/webhooks instead of rescheduled ones
+            // System sends booking-requested emails instead of rescheduled ones
             expectBookingRequestedEmails({ booker, organizer, emails });
-            expectBookingRequestedWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: BookingLocations.CalVideo,
-              subscriberUrl,
-              eventType: scenarioData.eventTypes[0],
-            });
           },
           timeout
         );
@@ -1943,11 +1758,10 @@ describe("handleNewBooking", () => {
           `when event type DOES require confirmation, attendee reschedule of paid event needs host confirmation
           1. Should cancel the existing booking and delete video/calendar events
           2. Should create a new booking in PENDING state (host must confirm)
-          3. Should send BOOKING_REQUESTED emails and trigger BOOKING_REQUESTED webhook
+          3. Should send BOOKING_REQUESTED emails
         `,
           async ({ emails }) => {
             const handleNewBooking = getNewBookingHandler();
-            const subscriberUrl = "http://my-webhook.example.com";
             const booker = getBooker({
               email: "booker@example.com",
               name: "Booker",
@@ -1966,16 +1780,6 @@ describe("handleNewBooking", () => {
             const uidOfBookingToBeRescheduled = "n5Wv3eHgconAED2j4gcVhP";
 
             const scenarioData = getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl,
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -2100,13 +1904,6 @@ describe("handleNewBooking", () => {
             });
 
             expectBookingRequestedEmails({ booker, organizer, emails });
-            expectBookingRequestedWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: BookingLocations.CalVideo,
-              subscriberUrl,
-              eventType: scenarioData.eventTypes[0],
-            });
             expectSuccessfulVideoMeetingDeletionInCalendar(videoMock, {
               bookingRef: {
                 type: appStoreMetadata.dailyvideo.type,
@@ -2160,16 +1957,6 @@ describe("handleNewBooking", () => {
           // Original booking has a different location (Google Meet)
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED", "BOOKING_RESCHEDULED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -3253,16 +3040,6 @@ describe("handleNewBooking", () => {
 
         await createBookingScenario(
           getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_RESCHEDULED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,

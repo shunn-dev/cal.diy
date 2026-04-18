@@ -2,7 +2,7 @@ import { getPlaceholderAvatar } from "@calcom/lib/defaultAvatarImage";
 import { getUserAvatarUrl } from "@calcom/lib/getAvatarUrl";
 import type { User } from "@calcom/prisma/client";
 import type { UserProfile } from "@calcom/types/UserProfile";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Avatar } from "./Avatar";
 
@@ -43,7 +43,7 @@ function OrganizationIndicator({
 }: Pick<UserAvatarProps, "size" | "user"> & { organization: Organization }) {
   const indicatorSize = size && indicatorBySize[size];
   return (
-    <div className={classNames("absolute bottom-0 right-0 z-10", indicatorSize)}>
+    <div className={cn("absolute bottom-0 right-0 z-10", indicatorSize)}>
       <img
         data-testid="organization-logo"
         src={getPlaceholderAvatar(organization.logoUrl, organization.slug)}

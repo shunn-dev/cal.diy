@@ -363,13 +363,6 @@ const nextConfig = (phase: string): NextConfig => {
         },
       ];
 
-      if (process.env.NEXT_PUBLIC_API_V2_URL) {
-        afterFiles.push({
-          source: "/api/v2/:path*",
-          destination: `${process.env.NEXT_PUBLIC_API_V2_URL}/:path*`,
-        });
-      }
-
       return {
         beforeFiles,
         afterFiles,
@@ -614,11 +607,6 @@ const nextConfig = (phase: string): NextConfig => {
         {
           source: "/apps/installed",
           destination: "/apps/installed/calendar",
-          permanent: true,
-        },
-        {
-          source: "/settings/organizations/platform/:path*",
-          destination: "/settings/platform",
           permanent: true,
         },
         {

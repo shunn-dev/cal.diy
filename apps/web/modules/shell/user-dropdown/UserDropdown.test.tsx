@@ -29,12 +29,6 @@ vi.mock("@calcom/trpc/react/hooks/useMeQuery", () => ({
   default: () => mockUseMeQuery(),
 }));
 
-vi.mock("@calcom/web/components/settings/platform/hooks/useGetUserAttributes", () => ({
-  useGetUserAttributes: () => ({
-    isPlatformUser: false,
-  }),
-}));
-
 vi.mock("@calcom/web/modules/api-keys/support/lib/freshchat/FreshChatProvider", () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));

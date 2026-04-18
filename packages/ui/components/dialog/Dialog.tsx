@@ -6,7 +6,7 @@ import type { ForwardRefExoticComponent, ReactNode } from "react";
 import React from "react";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import type { ButtonProps } from "../button";
 import { Button } from "../button";
@@ -82,7 +82,7 @@ export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps
             }
           }}
           onClick={(e) => e.stopPropagation()}
-          className={classNames(
+          className={cn(
             dialogClasses({ size: props.size }),
             "max-h-[95vh]",
             enableOverflow ? "overflow-y-auto" : "overflow-visible",
@@ -151,13 +151,13 @@ type DialogFooterProps = {
 export function DialogFooter(props: DialogFooterProps) {
   return (
     <div
-      className={classNames(
+      className={cn(
         "bg-cal-muted border-muted bottom-0 -mx-8 mt-10 rounded-b-2xl border",
         props?.noSticky ? "" : "sticky",
         props.className
       )}>
       {props.showDivider && <div data-testid="divider" className="border-subtle border-t" />}
-      <div className={classNames("flex justify-end space-x-2 px-8 py-4 font-sans rtl:space-x-reverse")}>
+      <div className={cn("flex justify-end space-x-2 px-8 py-4 font-sans rtl:space-x-reverse")}>
         {props.children}
       </div>
     </div>
@@ -192,7 +192,7 @@ export function DialogClose(
       <Button
         data-testid={props["data-testid"] || "dialog-rejection"}
         color={props.color || "minimal"}
-        className={classNames(props.color === "destructive" && "destructive", className)}
+        className={cn(props.color === "destructive" && "destructive", className)}
         {...buttonProps}>
         {props.children ? props.children : t("close")}
       </Button>

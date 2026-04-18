@@ -11,7 +11,6 @@ import { defaultResponder } from "@calcom/lib/server/defaultResponder";
 import { piiHasher } from "@calcom/lib/server/PiiHasher";
 import type { TraceContext } from "@calcom/lib/tracing";
 import { prisma } from "@calcom/prisma";
-import { CreationSource } from "@calcom/prisma/enums";
 import type { NextApiRequest } from "next";
 
 async function handler(req: NextApiRequest & { userId?: number; traceContext: TraceContext }) {
@@ -40,11 +39,6 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
   });
 
   const session = await getServerSession({ req });
-  /* To mimic API behavior and comply with types */
-  req.body = {
-    ...req.body,
-    creationSource: CreationSource.WEBAPP,
-  };
 
   const regularBookingService = getRegularBookingService();
   const booking = await regularBookingService.createBooking({

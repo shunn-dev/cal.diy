@@ -1,6 +1,5 @@
 import process from "node:process";
 import BookingPageTagManager from "@calcom/app-store/BookingPageTagManager";
-import { useIsPlatformBookerEmbed } from "@calcom/atoms/hooks/useIsPlatformBookerEmbed";
 import dayjs from "@calcom/dayjs";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import {
@@ -70,7 +69,6 @@ const BookerComponent = ({
   bookerLayout,
   schedule,
   verifyCode,
-  isPlatform,
   orgBannerUrl,
   customClassNames,
   userLocale,
@@ -86,7 +84,6 @@ const BookerComponent = ({
   showNoAvailabilityDialog,
 }: BookerProps & WrappedBookerProps): JSX.Element | null => {
   const searchParams = useCompatSearchParams();
-  const isPlatformBookerEmbed = useIsPlatformBookerEmbed();
   const [bookerState, setBookerState] = useBookerStoreContext(
     (state) => [state.state, state.setState],
     shallow
@@ -256,7 +253,6 @@ const BookerComponent = ({
           confirmButton: customClassNames?.confirmStep?.confirmButton,
           backButton: customClassNames?.confirmStep?.backButton,
         }}
-        isPlatform={isPlatform}
       />
     );
   }, [
@@ -273,7 +269,6 @@ const BookerComponent = ({
     loadingStates,
     renderConfirmNotVerifyEmailButtonCond,
     setSelectedTimeslot,
-    isPlatform,
     shouldRenderCaptcha,
     isVerificationCodeSending,
     unavailableTimeSlots,
@@ -300,7 +295,7 @@ const BookerComponent = ({
 
   return (
     <>
-      {event.data && !isPlatform ? <BookingPageTagManager eventType={event.data} /> : <></>}
+      {event.data ? <BookingPageTagManager eventType={event.data} /> : <></>}
       {(isBookingDryRunProp || isBookingDryRun(searchParams)) && <DryRunMessage />}
       <div
         className={classNames(
@@ -329,32 +324,28 @@ const BookerComponent = ({
                 (layout === BookerLayouts.COLUMN_VIEW || layout === BookerLayouts.WEEK_VIEW) &&
                   "bg-default dark:bg-cal-muted sticky top-0 z-10"
               )}>
-              {isPlatform && layout === BookerLayouts.MONTH_VIEW ? (
-                <></>
-              ) : (
-                <Header
-                  isMyLink={Boolean(username === sessionUsername)}
-                  eventSlug={eventSlug}
-                  enabledLayouts={bookerLayouts.enabledLayouts}
-                  extraDays={layout === BookerLayouts.COLUMN_VIEW ? columnViewExtraDays.current : extraDays}
-                  isMobile={isMobile}
-                  nextSlots={nextSlots}
-                  renderOverlay={() => (
-                    <OverlayCalendar
-                      isOverlayCalendarEnabled={isOverlayCalendarEnabled}
-                      connectedCalendars={connectedCalendars}
-                      overlayBusyDates={overlayBusyDates}
-                      onToggleCalendar={onToggleCalendar}
-                      hasSession={hasSession}
-                      handleClickContinue={onClickOverlayContinue}
-                      handleSwitchStateChange={onOverlaySwitchStateChange}
-                      handleClickNoCalendar={() => {
-                        onOverlayClickNoCalendar();
-                      }}
-                    />
-                  )}
-                />
-              )}
+              <Header
+                isMyLink={Boolean(username === sessionUsername)}
+                eventSlug={eventSlug}
+                enabledLayouts={bookerLayouts.enabledLayouts}
+                extraDays={layout === BookerLayouts.COLUMN_VIEW ? columnViewExtraDays.current : extraDays}
+                isMobile={isMobile}
+                nextSlots={nextSlots}
+                renderOverlay={() => (
+                  <OverlayCalendar
+                    isOverlayCalendarEnabled={isOverlayCalendarEnabled}
+                    connectedCalendars={connectedCalendars}
+                    overlayBusyDates={overlayBusyDates}
+                    onToggleCalendar={onToggleCalendar}
+                    hasSession={hasSession}
+                    handleClickContinue={onClickOverlayContinue}
+                    handleSwitchStateChange={onOverlaySwitchStateChange}
+                    handleClickNoCalendar={() => {
+                      onOverlayClickNoCalendar();
+                    }}
+                  />
+                )}
+              />
             </BookerSection>
             <StickyOnDesktop key="meta" className={classNames("relative z-10 flex [grid-area:meta]")}>
               <BookerSection
@@ -379,7 +370,6 @@ const BookerComponent = ({
                     }}
                     event={event.data}
                     isPending={event.isPending}
-                    isPlatform={isPlatform}
                     isPrivateLink={!!hashedLink}
                     locale={userLocale}
                     timeZones={timeZones}
@@ -505,7 +495,7 @@ const BookerComponent = ({
           </div>
         )}
 
-        {!hideBranding && (!isPlatform || isPlatformBookerEmbed) && !shouldRenderCaptcha && (
+        {!hideBranding && !shouldRenderCaptcha && (
           <m.span
             key="logo"
             className={classNames(
@@ -547,7 +537,6 @@ const BookerComponent = ({
           <SlotSelectionModalHeader
             onClick={() => setIsSlotSelectionModalVisible(false)}
             event={event.data}
-            isPlatform={isPlatform}
             timeZones={timeZones}
             selectedDate={selectedDate}
           />

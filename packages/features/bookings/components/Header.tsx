@@ -1,10 +1,8 @@
 import { useCallback, useMemo } from "react";
 import { shallow } from "zustand/shallow";
 
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import dayjs from "@calcom/dayjs";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
-import { useInitializeWeekStart } from "@calcom/features/bookings/hooks/useInitializeWeekStart";
 import { WEBAPP_URL } from "@calcom/lib/constants";
 import { formatDateTime } from "@calcom/lib/dateTimeFormatter";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
@@ -38,7 +36,6 @@ export function Header({
   isCalendarView?: boolean;
 }) {
   const { t, i18n } = useLocale();
-  const isPlatform = useIsPlatform();
   const [layout, setLayout] = useBookerStoreContext((state) => [state.layout, state.setLayout], shallow);
   const selectedDateString = useBookerStoreContext((state) => state.selectedDate);
   const setSelectedDate = useBookerStoreContext((state) => state.setSelectedDate);
@@ -50,8 +47,6 @@ export function Header({
     const diff = today.diff(selectedDate, "days");
     return diff > 3 || diff < -3;
   }, [today, selectedDate]);
-
-  useInitializeWeekStart(isPlatform, isCalendarView ?? false);
 
   const onLayoutToggle = useCallback(
     (newLayout: string) => {
@@ -183,7 +178,6 @@ const LayoutToggle = ({
   layout: string;
   enabledLayouts?: BookerLayouts[];
 }) => {
-  const isPlatform = useIsPlatform();
   const { t } = useLocale();
 
   const layoutOptions = useMemo(() => {
@@ -220,10 +214,6 @@ const LayoutToggle = ({
       },
     ].filter((layout) => enabledLayouts?.includes(layout.value as BookerLayouts));
   }, [t, enabledLayouts]);
-
-  // just like embed the layout toggle doesn't look rightly placed in platform
-  // the layout can be toggled via props in the booker atom
-  if (isPlatform) return null;
 
   return (
     <ToggleGroup

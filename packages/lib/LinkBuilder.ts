@@ -1,7 +1,4 @@
-export interface PlatformLinkParams {
-  platformClientId?: string | null;
-  platformCancelUrl?: string | null;
-  platformRescheduleUrl?: string | null;
+export interface LinkParams {
   uid: string;
   bookerUrl: string;
   slug?: string;
@@ -11,86 +8,16 @@ export interface PlatformLinkParams {
   isRecurring?: boolean;
 }
 
-export interface CancelLinkParams extends PlatformLinkParams {
+export interface CancelLinkParams extends LinkParams {
   cancelledBy?: string | null;
 }
 
-export interface RescheduleLinkParams extends PlatformLinkParams {
+export interface RescheduleLinkParams extends LinkParams {
   rescheduledBy?: string | null;
   allowRescheduleForCancelledBooking?: boolean;
 }
 
-export function buildPlatformCancelLink({
-  platformCancelUrl,
-  uid,
-  slug,
-  username,
-  isRecurring,
-  teamId,
-}: {
-  platformCancelUrl: string;
-  uid: string | null | undefined;
-  slug?: string | null;
-  username?: string;
-  isRecurring?: boolean;
-  teamId?: number;
-}): string {
-  const platformCancelLink = new URL(`${platformCancelUrl}/${uid}`);
-
-  if (slug) {
-    platformCancelLink.searchParams.append("slug", slug);
-  }
-  if (username) {
-    platformCancelLink.searchParams.append("username", username);
-  }
-  platformCancelLink.searchParams.append("cancel", "true");
-  platformCancelLink.searchParams.append("allRemainingBookings", String(!!isRecurring));
-  if (teamId) {
-    platformCancelLink.searchParams.append("teamId", teamId.toString());
-  }
-
-  return platformCancelLink.toString();
-}
-
-/**
- * Builds a platform-specific reschedule link with all required query parameters.
- */
-export function buildPlatformRescheduleLink({
-  platformRescheduleUrl,
-  uid,
-  slug,
-  username,
-  seatReferenceUid,
-  teamId,
-}: {
-  platformRescheduleUrl: string;
-  uid: string | null | undefined;
-  slug?: string | null;
-  username?: string;
-  seatReferenceUid?: string;
-  teamId?: number;
-}): string {
-  const uidForReschedule = seatReferenceUid || uid;
-  const platformRescheduleLink = new URL(`${platformRescheduleUrl}/${uidForReschedule}`);
-
-  if (slug) {
-    platformRescheduleLink.searchParams.append("slug", slug);
-  }
-  if (username) {
-    platformRescheduleLink.searchParams.append("username", username);
-  }
-  platformRescheduleLink.searchParams.append("reschedule", "true");
-  if (teamId) {
-    platformRescheduleLink.searchParams.append("teamId", teamId.toString());
-  }
-
-  return platformRescheduleLink.toString();
-}
-
-/**
- * Builds a standard (non-platform) cancel link.
- */
-export function buildStandardCancelLink({
+export function buildCancelLink({
   bookerUrl,
   uid,
   cancelledBy,
@@ -110,10 +37,7 @@ export function buildStandardCancelLink({
   return cancelLink.toString();
 }
 
-/**
- * Builds a standard (non-platform) reschedule link.
- */
-export function buildStandardRescheduleLink({
+export function buildRescheduleLink({
   bookerUrl,
   uid,
   rescheduledBy,
@@ -134,76 +58,4 @@ export function buildStandardRescheduleLink({
   }
 
   return url.toString();
-}
-
-/**
- * Builds a cancel link, using platform URL if available, otherwise standard URL.
- */
-export function buildCancelLink(params: CancelLinkParams): string {
-  const {
-    platformClientId,
-    platformCancelUrl,
-    uid,
-    bookerUrl,
-    slug,
-    username,
-    teamId,
-    seatReferenceUid,
-    isRecurring,
-    cancelledBy,
-  } = params;
-
-  if (platformClientId && platformCancelUrl) {
-    return buildPlatformCancelLink({
-      platformCancelUrl,
-      uid,
-      slug,
-      username,
-      isRecurring,
-      teamId,
-    });
-  }
-
-  return buildStandardCancelLink({
-    bookerUrl,
-    uid,
-    cancelledBy,
-    isRecurring,
-  });
-}
-
-/**
- * Builds a reschedule link, using platform URL if available, otherwise standard URL.
- */
-export function buildRescheduleLink(params: RescheduleLinkParams): string {
-  const {
-    platformClientId,
-    platformRescheduleUrl,
-    uid,
-    bookerUrl,
-    slug,
-    username,
-    teamId,
-    seatReferenceUid,
-    rescheduledBy,
-    allowRescheduleForCancelledBooking,
-  } = params;
-
-  if (platformClientId && platformRescheduleUrl) {
-    return buildPlatformRescheduleLink({
-      platformRescheduleUrl,
-      uid,
-      slug,
-      username,
-      seatReferenceUid,
-      teamId,
-    });
-  }
-
-  return buildStandardRescheduleLink({
-    bookerUrl,
-    uid,
-    rescheduledBy,
-    allowRescheduleForCancelledBooking,
-  });
 }

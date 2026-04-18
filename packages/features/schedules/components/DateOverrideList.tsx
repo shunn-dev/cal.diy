@@ -1,7 +1,6 @@
 import { noop } from "@tanstack/react-table";
 import { formatInTimeZone } from "date-fns-tz";
 
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import dayjs from "@calcom/dayjs";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import type { TimeRange, WorkingHours } from "@calcom/types/schedule";
@@ -48,7 +47,6 @@ const DateOverrideList = ({
   isDryRun?: boolean;
 }) => {
   const { t, i18n } = useLocale();
-  const isPlatform = useIsPlatform();
 
   const unsortedFieldArrayMap = fields.reduce(
     (map: { [id: string]: number }, { id }, index) => ({ ...map, [id]: index }),
@@ -60,10 +58,6 @@ const DateOverrideList = ({
   }
 
   const timeSpan = ({ start, end }: TimeRange) => {
-    if (isPlatform) {
-      return `${formatInTimeZone(start, "UTC", "h:mm a")} - ${formatInTimeZone(end, "UTC", "h:mm a")}`;
-    }
-
     return `${new Intl.DateTimeFormat(i18n.language, { hour: "numeric", minute: "numeric", hour12 }).format(
       new Date(start.toISOString().slice(0, -1))
     )} - ${new Intl.DateTimeFormat(i18n.language, { hour: "numeric", minute: "numeric", hour12 }).format(
@@ -77,14 +71,12 @@ const DateOverrideList = ({
         <li key={item.id} className="border-subtle flex justify-between border-b px-5 py-4 last:border-b-0">
           <div>
             <h3 className="text-emphasis text-sm">
-              {!isPlatform &&
-                new Intl.DateTimeFormat(i18n.language, {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                  timeZone: "UTC",
-                }).format(item.ranges[0].start)}
-              {isPlatform && formatInTimeZone(new Date(item.ranges[0].start), "UTC", "EEE MMM dd")}
+              {new Intl.DateTimeFormat(i18n.language, {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                timeZone: "UTC",
+              }).format(item.ranges[0].start)}
             </h3>
             {item.ranges[0].start.valueOf() - item.ranges[0].end.valueOf() === 0 ? (
               <p className="text-subtle text-xs">{t("unavailable")}</p>
@@ -141,14 +133,12 @@ const DateOverrideList = ({
                 className="text-default h-5"
                 data-testid="delete-button"
                 title={t("date_overrides_delete_on_date", {
-                  date: isPlatform
-                    ? formatInTimeZone(new Date(item.ranges[0].start), "UTC", "h:mm a")
-                    : new Intl.DateTimeFormat(i18n.language, {
-                        weekday: "long",
-                        month: "long",
-                        day: "numeric",
-                        timeZone: "UTC",
-                      }).format(item.ranges[0].start),
+                  date: new Intl.DateTimeFormat(i18n.language, {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    timeZone: "UTC",
+                  }).format(item.ranges[0].start),
                 })}
                 color="destructive"
                 variant="icon"

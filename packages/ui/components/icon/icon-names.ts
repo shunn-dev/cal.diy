@@ -154,6 +154,5 @@ export type IconName =
   | "venetian-mask"
   | "video"
   | "waypoints"
-  | "webhook"
   | "x"
   | "zap";

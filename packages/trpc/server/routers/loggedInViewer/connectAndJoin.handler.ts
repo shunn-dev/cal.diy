@@ -1,13 +1,11 @@
 import { sendScheduledEmailsAndSMS } from "@calcom/emails/email-manager";
 import { getCalEventResponses } from "@calcom/features/bookings/lib/getCalEventResponses";
-import { scheduleNoShowTriggers } from "@calcom/features/bookings/lib/handleNewBooking/scheduleNoShowTriggers";
 import {
   type EventTypeBrandingData,
   getEventTypeService,
 } from "@calcom/features/eventtypes/di/EventTypeService.container";
 import { getTranslation } from "@calcom/i18n/server";
 import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
-import logger from "@calcom/lib/logger";
 import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 import { prisma } from "@calcom/prisma";
 import { BookingStatus } from "@calcom/prisma/enums";
@@ -266,20 +264,6 @@ export const Handler = async ({ ctx, input }: Options) => {
     false,
     eventTypeMetadata
   );
-
-  await scheduleNoShowTriggers({
-    booking: {
-      startTime: updatedBooking.startTime,
-      id: updatedBooking.id,
-      location: updatedBooking.location,
-      uid: updatedBooking.uid,
-    },
-    triggerForUser: !eventType?.teamId || (eventType?.teamId && eventType?.parentId),
-    organizerUser: { id: user.id },
-    eventTypeId: eventType?.id ?? null,
-    teamId: eventType?.teamId,
-    orgId: user.organizationId,
-  });
 
   return { isBookingAlreadyAcceptedBySomeoneElse, meetingUrl: locationVideoCallUrl };
 };

@@ -98,14 +98,6 @@ const mockSchedule = {
   invalidate: vi.fn(),
 };
 
-vi.mock("@calcom/atoms/hooks/useIsPlatformBookerEmbed", () => ({
-  useIsPlatformBookerEmbed: () => false,
-}));
-
-vi.mock("@calcom/atoms/hooks/useIsPlatform", () => ({
-  useIsPlatform: () => false,
-}));
-
 // Update defaultProps to include missing required props
 const defaultProps = {
   username: "testuser",
@@ -161,7 +153,6 @@ const defaultProps = {
     hasDarkBackground: false,
   },
   verifyCode: null,
-  isPlatform: false,
   orgBannerUrl: null,
   customClassNames: {},
   userLocale: "en",

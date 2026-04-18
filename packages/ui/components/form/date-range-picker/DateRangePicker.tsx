@@ -1,6 +1,6 @@
 "use client";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 import * as Popover from "@radix-ui/react-popover";
 import { format, isBefore, isSameDay } from "date-fns";
 import { type HTMLAttributes, useMemo, useState } from "react";
@@ -99,7 +99,7 @@ export function DatePickerWithRange({
   }
 
   return (
-    <div className={classNames("grid gap-2", className)}>
+    <div className={cn("grid gap-2", className)}>
       {/* modal prop required for iOS compatibility when nested inside Dialog modals */}
       <Popover.Root modal={popoverModal} open={popoverOpen} onOpenChange={onPopoverOpenChange}>
         <Popover.Trigger asChild>
@@ -107,7 +107,7 @@ export function DatePickerWithRange({
             data-testid="date-range"
             color="secondary"
             EndIcon="calendar"
-            className={classNames("justify-between text-left font-normal", !dates && "text-subtle")}>
+            className={cn("justify-between text-left font-normal", !dates && "text-subtle")}>
             {dates?.startDate ? (
               dates?.endDate ? (
                 <>

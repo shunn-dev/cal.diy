@@ -31,7 +31,6 @@ export const platformMeHandler = async ({ ctx }: MeOptions) => {
     weekStart: sessionUser.weekStart,
     organizationId: mainProfile.organizationId,
     organization: {
-      isPlatform: mainProfile.organization?.isPlatform ?? false,
       id: mainProfile.organizationId ?? null,
     },
   };

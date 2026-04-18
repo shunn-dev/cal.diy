@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createElement } from "react";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Badge } from "../badge";
 
@@ -17,7 +17,7 @@ export function List(props: ListProps) {
     <ul
       data-testid="list"
       {...props}
-      className={classNames(
+      className={cn(
         "mx-0 rounded-sm sm:overflow-hidden ",
         // Add rounded top and bottom if roundContainer is true
         props.roundContainer && "[&>*:first-child]:rounded-t-md [&>*:last-child]:rounded-b-md ",
@@ -43,7 +43,7 @@ export function ListItem(props: ListItemProps) {
     elementType,
     {
       ...passThroughProps,
-      className: classNames(
+      className: cn(
         "items-center bg-default min-w-0 flex-1 flex border-neutral-200 p-4 sm:mx-0 md:border md:p-4 xl:mt-0 border-subtle",
         expanded ? "my-2 border" : "border -mb-px last:mb-0",
         // Pass rounded false to not round the corners -> Useful when used in list we can use roundedContainer to create the right design
@@ -86,7 +86,7 @@ export function ListLinkItem(props: ListLinkItemProps) {
   return (
     <li
       data-testid="list-link-item"
-      className={classNames(
+      className={cn(
         "group flex w-full items-center justify-between p-5 pb-4",
         className,
         disabled ? "hover:bg-cal-muted" : ""
@@ -94,7 +94,7 @@ export function ListLinkItem(props: ListLinkItemProps) {
       <Link
         passHref
         href={href}
-        className={classNames(
+        className={cn(
           "text-default grow truncate text-sm",
           disabled ? "pointer-events-none cursor-not-allowed opacity-30" : ""
         )}>
@@ -126,7 +126,7 @@ export function ListItemTitle<TComponent extends keyof JSX.IntrinsicElements = "
     component,
     {
       ...passThroughProps,
-      className: classNames("text-sm font-medium text-emphasis truncate", props.className),
+      className: cn("text-sm font-medium text-emphasis truncate", props.className),
       "data-testid": "list-item-title",
     },
     props.children
@@ -142,7 +142,7 @@ export function ListItemText<TComponent extends keyof JSX.IntrinsicElements = "s
     component,
     {
       ...passThroughProps,
-      className: classNames("text-sm text-subtle truncate prose", props.className),
+      className: cn("text-sm text-subtle truncate prose", props.className),
       "data-testid": "list-item-text",
     },
     props.children

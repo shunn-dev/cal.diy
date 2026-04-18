@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import React from "react";
 
-import { useEventTypeById } from "@calcom/atoms/hooks/event-types/private/useEventTypeById";
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import { Dialog } from "@calcom/features/components/controlled-dialog";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
@@ -18,21 +16,6 @@ const BookEventFormWrapper = ({ children, onCancel }: { onCancel: () => void; ch
   const { data } = useEvent();
 
   return <BookEventFormWrapperComponent child={children} eventLength={data?.length} onCancel={onCancel} />;
-};
-
-const PlatformBookEventFormWrapper = ({
-  children,
-  onCancel,
-}: {
-  onCancel: () => void;
-  children: ReactNode;
-}) => {
-  const eventId = useBookerStoreContext((state) => state.eventId);
-  const { data } = useEventTypeById(eventId);
-
-  return (
-    <BookEventFormWrapperComponent child={children} eventLength={data?.lengthInMinutes} onCancel={onCancel} />
-  );
 };
 
 export const BookEventFormWrapperComponent = ({
@@ -93,19 +76,13 @@ export const BookFormAsModal = ({
   onCancel: () => void;
   children: ReactNode;
 }) => {
-  const isPlatform = useIsPlatform();
-
   return (
     <Dialog open={visible} onOpenChange={onCancel}>
       <DialogContent
         type={undefined}
         enableOverflow
         className="[&_.modalsticky]:border-t-subtle [&_.modalsticky]:bg-default max-h-[80vh] pb-0 [&_.modalsticky]:sticky [&_.modalsticky]:bottom-0 [&_.modalsticky]:left-0 [&_.modalsticky]:right-0 [&_.modalsticky]:-mx-8 [&_.modalsticky]:border-t [&_.modalsticky]:px-8 [&_.modalsticky]:py-4">
-        {!isPlatform ? (
-          <BookEventFormWrapper onCancel={onCancel}>{children}</BookEventFormWrapper>
-        ) : (
-          <PlatformBookEventFormWrapper onCancel={onCancel}>{children}</PlatformBookEventFormWrapper>
-        )}
+        <BookEventFormWrapper onCancel={onCancel}>{children}</BookEventFormWrapper>
       </DialogContent>
     </Dialog>
   );

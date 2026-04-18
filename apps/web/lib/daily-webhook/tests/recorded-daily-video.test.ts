@@ -12,8 +12,7 @@ import { appStoreMetadata } from "@calcom/app-store/apps.metadata.generated";
 import { getBatchProcessorJobAccessLink, getRoomNameFromRecordingId } from "@calcom/app-store/dailyvideo/lib";
 import { WEBAPP_URL } from "@calcom/lib/constants";
 import prisma from "@calcom/prisma";
-import { BookingStatus, WebhookTriggerEvents } from "@calcom/prisma/enums";
-import { expectWebhookToHaveBeenCalledWith } from "@calcom/testing/lib/bookingScenario/expects";
+import { BookingStatus } from "@calcom/prisma/enums";
 import * as recordedDailyVideoRoute from "@calcom/web/app/api/recorded-daily-video/route";
 import { NextRequest } from "next/server";
 import { createMocks } from "node-mocks-http";
@@ -195,16 +194,6 @@ describe("Handler: /api/recorded-daily-video", () => {
 
       await createBookingScenario(
         getScenarioData({
-          webhooks: [
-            {
-              userId: organizer.id,
-              eventTriggers: [WebhookTriggerEvents.RECORDING_TRANSCRIPTION_GENERATED],
-              subscriberUrl,
-              active: true,
-              eventTypeId: 1,
-              appId: null,
-            },
-          ],
           eventTypes: [
             {
               id: 1,
@@ -276,25 +265,6 @@ describe("Handler: /api/recorded-daily-video", () => {
         console.error("Handler error:", error);
         throw error;
       }
-
-      await expectWebhookToHaveBeenCalledWith(subscriberUrl, {
-        triggerEvent: WebhookTriggerEvents.RECORDING_TRANSCRIPTION_GENERATED,
-        payload: {
-          type: "Test Booking Title",
-          uid: bookingUid,
-          downloadLinks: {
-            transcription: TRANSCRIPTION_ACCESS_LINK.transcription,
-            recording: `${WEBAPP_URL}/api/video/recording?token=MOCK_TOKEN`,
-          },
-          organizer: {
-            email: organizer.email,
-            name: organizer.name,
-            timeZone: organizer.timeZone,
-            language: { locale: "en" },
-            utcOffset: 330,
-          },
-        },
-      });
     },
     timeout
   );

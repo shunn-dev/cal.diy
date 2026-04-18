@@ -1,12 +1,12 @@
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 export function Divider({ className, ...props }: JSX.IntrinsicElements["hr"]) {
-  className = classNames("border-subtle my-1", className);
+  className = cn("border-subtle my-1", className);
   return <hr className={className} {...props} />;
 }
 
 export function VerticalDivider({ className, ...props }: JSX.IntrinsicElements["svg"]) {
-  className = classNames("mx-3 text-muted", className);
+  className = cn("mx-3 text-muted", className);
   return (
     <svg
       className={className}

@@ -22,7 +22,6 @@ const userSelect = {
   locale: true,
   defaultScheduleId: true,
   bufferTime: true,
-  isPlatformManaged: true,
 } satisfies Prisma.UserSelect;
 
 const membershipSelect = {
@@ -46,7 +45,6 @@ const organizationSelect = {
   metadata: true,
   logoUrl: true,
   bannerUrl: true,
-  isPlatform: true,
   hideBranding: true,
   brandColor: true,
   darkBrandColor: true,
@@ -570,7 +568,6 @@ export class ProfileRepository implements IProfileRepository {
               metadata: true,
               bannerUrl: true,
               isPrivate: true,
-              isPlatform: true,
               hideBranding: true,
               brandColor: true,
               darkBrandColor: true,
@@ -627,12 +624,6 @@ export class ProfileRepository implements IProfileRepository {
     const profile = normalizeProfile(rawProfile);
     const user = rawProfile.user;
 
-    if (profile.organization?.isPlatform && !user.isPlatformManaged) {
-      return {
-        ...ProfileRepository.buildPersonalProfileFromUser({ user }),
-        ...ProfileRepository.getInheritedDataFromUser({ user }),
-      };
-    }
     return {
       ...profile,
       ...ProfileRepository.getInheritedDataFromUser({ user }),
@@ -753,7 +744,6 @@ export class ProfileRepository implements IProfileRepository {
             metadata: true,
             bannerUrl: true,
             isPrivate: true,
-            isPlatform: true,
             hideBranding: true,
             brandColor: true,
             darkBrandColor: true,

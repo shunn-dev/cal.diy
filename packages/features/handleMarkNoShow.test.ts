@@ -364,9 +364,6 @@ describe("handleMarkNoShow", () => {
     );
 
     mockDoesUserIdHaveAccessToBooking.mockResolvedValue(true);
-
-    mockWebhookServiceInit.mockResolvedValue({ sendPayload: mockSendPayload });
-    mockSendPayload.mockResolvedValue(undefined);
   });
 
   describe("Core Functionality", () => {
@@ -519,23 +516,6 @@ describe("handleMarkNoShow", () => {
           attendees: [{ email: "attendee@example.com", noShow: true }],
         })
       ).rejects.toThrow();
-    });
-  });
-
-  describe("Integrations", () => {
-    it("should call WebhookService.sendPayload for attendee updates", async () => {
-      const bookingUid = "test-booking-webhook";
-      createMockBooking({ uid: bookingUid });
-      createMockAttendee({ bookingUid, email: "attendee@example.com" });
-
-      await handleMarkNoShow({
-        bookingUid,
-        attendees: [{ email: "attendee@example.com", noShow: true }],
-        userId: 123,
-      });
-
-      expect(mockWebhookServiceInit).toHaveBeenCalled();
-      expect(mockSendPayload).toHaveBeenCalledWith(expect.objectContaining({ bookingUid }));
     });
   });
 

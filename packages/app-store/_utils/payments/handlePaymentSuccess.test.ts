@@ -2,14 +2,12 @@
  * @vitest-environment node
  */
 
-import { BookingStatus, WebhookTriggerEvents } from "@calcom/prisma/enums";
+import { BookingStatus } from "@calcom/prisma/enums";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { handlePaymentSuccess } from "./handlePaymentSuccess";
 
 // Mock dependencies
 vi.mock("@calcom/features/bookings/lib/payment/getBooking");
-vi.mock("@calcom/features/webhooks/lib/getWebhooks");
-vi.mock("@calcom/features/webhooks/lib/sendOrSchedulePayload");
 vi.mock("@calcom/features/tasker");
 vi.mock("@calcom/features/bookings/lib/getAllCredentialsForUsersOnEvent/getAllCredentials", () => ({
   getAllCredentialsIncludeServiceAccountKey: vi.fn().mockResolvedValue([]),
@@ -81,9 +79,6 @@ vi.mock("@calcom/features/calendars/lib/CalendarManager", () => ({
 }));
 
 import { getBooking } from "@calcom/features/bookings/lib/payment/getBooking";
-import getWebhooks from "@calcom/features/webhooks/lib/getWebhooks";
-import { WebhookVersion } from "@calcom/features/webhooks/lib/interface/IWebhookRepository";
-import sendPayload from "@calcom/features/webhooks/lib/sendOrSchedulePayload";
 import { getTeamIdFromEventType } from "@calcom/lib/getTeamIdFromEventType";
 import type { TraceContext } from "@calcom/lib/tracing";
 import prisma from "@calcom/prisma";
@@ -175,18 +170,6 @@ describe("handlePaymentSuccess", () => {
     metadata: {},
   };
 
-  const mockWebhookSubscriber = {
-    id: "webhook-1",
-    subscriberUrl: "https://example.com/webhook",
-    secret: "webhook-secret",
-    appId: "app-id",
-    payloadTemplate: null,
-    eventTriggers: [WebhookTriggerEvents.BOOKING_PAID],
-    timeUnit: null,
-    time: null,
-    version: WebhookVersion.V_2021_10_20,
-  };
-
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -204,99 +187,7 @@ describe("handlePaymentSuccess", () => {
       { status: BookingStatus.ACCEPTED },
     ]);
 
-    // Mock webhook functions
-    vi.mocked(getWebhooks).mockResolvedValue([mockWebhookSubscriber]);
-    vi.mocked(sendPayload).mockResolvedValue({ ok: true, status: 200 });
-
     // Mock utility functions
     vi.mocked(getTeamIdFromEventType).mockResolvedValue(null);
-  });
-
-  it("should trigger BOOKING_PAID webhooks with correct payload", async () => {
-    await expect(
-      handlePaymentSuccess({
-        paymentId: mockPaymentId,
-        appSlug: "stripe",
-        bookingId: mockBookingId,
-        traceContext: mockTraceContext,
-      })
-    ).rejects.toThrow(); // Function throws HttpCode 200 at the end
-
-    // Verify webhooks were fetched
-    expect(getWebhooks).toHaveBeenCalledWith({
-      userId: mockBooking.userId,
-      eventTypeId: mockBooking.eventTypeId,
-      triggerEvent: WebhookTriggerEvents.BOOKING_PAID,
-      teamId: null,
-      oAuthClientId: undefined,
-    });
-
-    // Verify webhook payload was sent
-    expect(sendPayload).toHaveBeenCalledWith(
-      mockWebhookSubscriber.secret,
-      WebhookTriggerEvents.BOOKING_PAID,
-      expect.any(String),
-      mockWebhookSubscriber,
-      expect.objectContaining({
-        bookingId: mockBookingId,
-        eventTypeId: mockBooking.eventType.id,
-        status: BookingStatus.ACCEPTED,
-        paymentId: mockPaymentId,
-        metadata: expect.objectContaining({
-          identifier: "cal.com",
-          bookingId: mockBookingId,
-          eventTypeId: mockBooking.eventType.id,
-          bookerEmail: mockEvt.attendees[0].email,
-          eventTitle: mockBooking.eventType.title,
-          externalId: "ext-123",
-        }),
-      })
-    );
-  });
-
-  it("should handle webhook errors gracefully without blocking", async () => {
-    const webhookError = new Error("Webhook failed");
-    vi.mocked(sendPayload).mockRejectedValueOnce(webhookError);
-
-    // Should not throw (webhook errors are caught)
-    await expect(
-      handlePaymentSuccess({
-        paymentId: mockPaymentId,
-        appSlug: "stripe",
-        bookingId: mockBookingId,
-        traceContext: mockTraceContext,
-      })
-    ).rejects.toThrow(); // Throws HttpCode 200 at the end
-
-    // Verify webhook was still attempted
-    expect(sendPayload).toHaveBeenCalled();
-  });
-
-  it("should include payment metadata in webhook payload", async () => {
-    await expect(
-      handlePaymentSuccess({
-        paymentId: mockPaymentId,
-        appSlug: "stripe",
-        bookingId: mockBookingId,
-        traceContext: mockTraceContext,
-      })
-    ).rejects.toThrow(); // Function throws HttpCode 200 at the end
-
-    expect(sendPayload).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.any(String),
-      expect.any(String),
-      expect.any(Object),
-      expect.objectContaining({
-        metadata: expect.objectContaining({
-          identifier: "cal.com",
-          bookingId: mockBookingId,
-          eventTypeId: mockBooking.eventType.id,
-          bookerEmail: mockEvt.attendees[0].email,
-          eventTitle: mockBooking.eventType.title,
-          externalId: "ext-123",
-        }),
-      })
-    );
   });
 });

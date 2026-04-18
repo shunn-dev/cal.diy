@@ -11,7 +11,7 @@ import { components } from "react-select";
 import type { Props } from "react-select";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Select } from "../select";
 
@@ -129,7 +129,7 @@ export default function MultiSelectCheckboxes({
       innerClassNames={{ valueContainer: "font-medium", option: "font-medium" }}
       isMulti
       isDisabled={isDisabled}
-      className={classNames(className ? className : "w-64 text-sm")}
+      className={cn(className ? className : "w-64 text-sm")}
       isSearchable={true}
       closeMenuOnSelect={false}
       hideSelectedOptions={false}

@@ -1,5 +1,4 @@
 import { getPaymentAppData } from "@calcom/app-store/_utils/payments/getPaymentAppData";
-import { useIsPlatformBookerEmbed } from "@calcom/atoms/hooks/useIsPlatformBookerEmbed";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import { useBookerTime } from "@calcom/features/bookings/Booker/hooks/useBookerTime";
 import type { UseBookingFormReturnType } from "@calcom/features/bookings/Booker/hooks/useBookingForm";
@@ -31,7 +30,6 @@ type BookEventFormProps = {
   bookingForm: UseBookingFormReturnType["bookingForm"];
   renderConfirmNotVerifyEmailButtonCond: boolean;
   extraOptions: Record<string, string | string[]>;
-  isPlatform?: boolean;
   isVerificationCodeSending: boolean;
   isTimeslotUnavailable: boolean;
   shouldRenderCaptcha?: boolean;
@@ -54,7 +52,6 @@ export const BookEventForm = ({
   bookingForm,
   extraOptions,
   isVerificationCodeSending,
-  isPlatform = false,
   isTimeslotUnavailable,
   shouldRenderCaptcha,
   confirmButtonDisabled,
@@ -72,7 +69,6 @@ export const BookEventForm = ({
   const bookingData = useBookerStoreContext((state) => state.bookingData);
   const rescheduleUid = useBookerStoreContext((state) => state.rescheduleUid);
   const username = useBookerStoreContext((state) => state.username);
-  const isPlatformBookerEmbed = useIsPlatformBookerEmbed();
   const { timeFormat, timezone } = useBookerTime();
 
   const [responseVercelIdHeader] = useState<string | null>(null);
@@ -174,53 +170,29 @@ export const BookEventForm = ({
           </div>
         ) : null}
 
-        {!isPlatform && (
-          <div className="my-3 w-full text-xs text-subtle">
-            <ServerTrans
-              t={t}
-              i18nKey="signing_up_terms"
-              values={{ appName: APP_NAME }}
-              components={[
-                <Link
-                  className="text-emphasis hover:underline"
-                  key="terms"
-                  href={`${WEBSITE_TERMS_URL}`}
-                  target="_blank">
-                  Terms
-                </Link>,
-                <Link
-                  className="text-emphasis hover:underline"
-                  key="privacy"
-                  href={`${WEBSITE_PRIVACY_POLICY_URL}`}
-                  target="_blank">
-                  Privacy Policy.
-                </Link>,
-              ]}
-            />
-          </div>
-        )}
-
-        {isPlatformBookerEmbed && (
-          <div className="my-3 w-full text-xs text-subtle">
-            {t("proceeding_agreement")}{" "}
-            <Link
-              className="text-emphasis hover:underline"
-              key="terms"
-              href={`${WEBSITE_TERMS_URL}`}
-              target="_blank">
-              {t("terms")}
-            </Link>{" "}
-            {t("and")}{" "}
-            <Link
-              className="text-emphasis hover:underline"
-              key="privacy"
-              href={`${WEBSITE_PRIVACY_POLICY_URL}`}
-              target="_blank">
-              {t("privacy_policy")}
-            </Link>
-            .
-          </div>
-        )}
+        <div className="my-3 w-full text-xs text-subtle">
+          <ServerTrans
+            t={t}
+            i18nKey="signing_up_terms"
+            values={{ appName: APP_NAME }}
+            components={[
+              <Link
+                className="text-emphasis hover:underline"
+                key="terms"
+                href={`${WEBSITE_TERMS_URL}`}
+                target="_blank">
+                Terms
+              </Link>,
+              <Link
+                className="text-emphasis hover:underline"
+                key="privacy"
+                href={`${WEBSITE_PRIVACY_POLICY_URL}`}
+                target="_blank">
+                Privacy Policy.
+              </Link>,
+            ]}
+          />
+        </div>
         <div className="flex justify-end mt-auto space-x-2 modalsticky rtl:space-x-reverse">
           {!!onCancel && (
             <Button

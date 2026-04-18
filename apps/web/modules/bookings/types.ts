@@ -43,7 +43,7 @@ export type { UseSlotsReturnType } from "./hooks/useSlots";
 export type { UseVerifyCodeReturnType } from "./hooks/useVerifyCode";
 export type { UseVerifyEmailReturnType } from "./hooks/useVerifyEmail";
 
-export type WrappedBookerPropsMain = {
+export type WrappedBookerProps = {
   sessionUsername?: string | null;
   rescheduleUid: string | null;
   rescheduledBy: string | null;
@@ -95,23 +95,8 @@ export type WrappedBookerPropsMain = {
   isBookingDryRun?: boolean;
   renderCaptcha?: boolean;
   confirmButtonDisabled?: boolean;
-};
-
-export type WrappedBookerPropsForPlatform = WrappedBookerPropsMain & {
-  isPlatform: true;
-  verifyCode: undefined;
-  customClassNames?: CustomClassNames;
-  timeZones?: import("@calcom/features/bookings/Booker/types").Timezone[];
-  roundRobinHideOrgAndTeam?: boolean;
-  hideOrgTeamAvatar?: boolean;
-};
-
-export type WrappedBookerPropsForWeb = WrappedBookerPropsMain & {
-  isPlatform: false;
   verifyCode: UseVerifyCodeReturnType;
   timeZones?: import("@calcom/features/bookings/Booker/types").Timezone[];
   roundRobinHideOrgAndTeam?: boolean;
   hideOrgTeamAvatar?: boolean;
 };
-
-export type WrappedBookerProps = WrappedBookerPropsForPlatform | WrappedBookerPropsForWeb;

@@ -3,7 +3,7 @@
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import React from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 export function Tooltip({
   children,
@@ -26,7 +26,7 @@ export function Tooltip({
   const Content = (
     <TooltipPrimitive.Content
       {...props}
-      className={classNames(
+      className={cn(
         "calcom-tooltip",
         side === "top" && "-mt-7",
         side === "left" && "mr-2",

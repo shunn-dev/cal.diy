@@ -1,7 +1,7 @@
 import type { GroupBase, InputProps, Props } from "react-select";
 import ReactSelect, { components } from "react-select";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 export type SelectProps<
   Option,
@@ -16,7 +16,7 @@ export const InputComponent = <Option, IsMulti extends boolean, Group extends Gr
   return (
     <components.Input
       // disables our default form focus highlight on the react-select input element
-      inputClassName={classNames("focus:ring-0 focus:ring-offset-0", inputClassName)}
+      inputClassName={cn("focus:ring-0 focus:ring-offset-0", inputClassName)}
       {...props}
     />
   );

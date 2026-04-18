@@ -3,7 +3,7 @@ import { useMemo, useState, useRef, useEffect } from "react";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import useMediaQuery from "@calcom/lib/hooks/useMediaQuery";
 
-import classNames from "../../../classNames";
+import cn from "../../../classNames";
 import { Dropdown, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../dropdown";
 import { Input } from "../../form";
 import { ChevronDownIcon, ChevronUpIcon } from "@coss/ui/icons";
@@ -174,10 +174,7 @@ export const AddVariablesDropdown = (props: IAddVariablesDropdown) => {
                     }}>
                     <div className="flex flex-col">
                       <div
-                        className={classNames(
-                          "text-default font-mono text-sm",
-                          isMobile ? "break-all" : "truncate"
-                        )}>
+                        className={cn("text-default font-mono text-sm", isMobile ? "break-all" : "truncate")}>
                         {`{${t(`${variable}_variable`).toUpperCase().replace(/ /g, "_")}}`}
                       </div>
                       <div className="text-muted hidden text-xs sm:block">{t(`${variable}_info`)}</div>

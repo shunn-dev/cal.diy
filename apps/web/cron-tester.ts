@@ -22,11 +22,7 @@ try {
     // Each 5 seconds
     "*/5 * * * * *",
     async function () {
-      await Promise.allSettled([
-        fetchCron("/cron/calendar-subscriptions"),
-        // fetchCron("/cron/calVideoNoShowWebhookTriggers"),
-        fetchCron("/tasks/cron"),
-      ]);
+      await Promise.allSettled([fetchCron("/cron/calendar-subscriptions"), fetchCron("/tasks/cron")]);
     },
     null,
     true,

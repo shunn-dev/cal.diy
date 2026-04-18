@@ -278,48 +278,6 @@ describe("ProfileRepository.findByUpIdWithAuth - IDOR Security Fix", () => {
       expect(result).not.toBeNull();
       expect(result?.id).toBe(profile1.id);
     });
-
-    it("should handle profile with platform organization correctly", async () => {
-      // Create a platform organization
-      const platformOrg = await prismock.team.create({
-        data: {
-          name: "Platform Org",
-          slug: "platform",
-          isOrganization: true,
-          isPlatform: true,
-          metadata: {},
-        },
-      });
-
-      const platformUser = await prismock.user.create({
-        data: {
-          email: "platform@example.com",
-          username: "platform",
-          name: "Platform User",
-          isPlatformManaged: true,
-        },
-      });
-
-      const platformProfile = await prismock.profile.create({
-        data: {
-          uid: ProfileRepository.generateProfileUid(),
-          userId: platformUser.id,
-          organizationId: platformOrg.id,
-          username: "platform-user",
-        },
-        include: {
-          user: true,
-          organization: true,
-        },
-      });
-
-      const result = await ProfileRepository.findByUpIdWithAuth(
-        `prof-${platformProfile.uid}`,
-        platformUser.id
-      );
-
-      expect(result).not.toBeNull();
-    });
   });
 
   describe("getLookupTarget - format parsing", () => {
@@ -369,7 +327,6 @@ describe("ProfileRepository.findByUpIdWithAuth - IDOR Security Fix", () => {
               logoUrl: true,
               bannerUrl: true,
               isPrivate: true,
-              isPlatform: true,
               hideBranding: true,
               brandColor: true,
               darkBrandColor: true,

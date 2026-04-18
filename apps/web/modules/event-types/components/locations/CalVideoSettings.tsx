@@ -3,7 +3,6 @@ import { ErrorMessage } from "@hookform/error-message";
 import { useState } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import type { FormValues } from "@calcom/features/eventtypes/lib/types";
 import type { CalVideoSettings as CalVideoSettingsType } from "@calcom/features/eventtypes/lib/types";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
@@ -18,7 +17,6 @@ import { InfoBadge } from "@calcom/ui/components/badge";
 const CalVideoSettings = ({ calVideoSettings }: { calVideoSettings?: CalVideoSettingsType }) => {
   const { t } = useLocale();
   const formMethods = useFormContext<FormValues>();
-  const isPlatform = useIsPlatform();
   const [isExpanded, setIsExpanded] = useState(false);
   const [parent] = useAutoAnimate<HTMLDivElement>();
   const hasTeamPlan = false;
@@ -75,26 +73,22 @@ const CalVideoSettings = ({ calVideoSettings }: { calVideoSettings?: CalVideoSet
                 );
               }}
             />
-
-            {!isPlatform && (
-              <Controller
-                name="calVideoSettings.enableAutomaticRecordingForOrganizer"
-                defaultValue={!!calVideoSettings?.enableAutomaticRecordingForOrganizer}
-                render={({ field: { onChange, value } }) => {
-                  return (
-                    <SettingsToggle
-                      title={t("enable_automatic_recording")}
-                      labelClassName="text-sm"
-                      checked={value}
-                      disabled={!hasTeamPlan}
-                      onCheckedChange={onChange}
-                      Badge={undefined}
-                    />
-                  );
-                }}
-              />
-            )}
-
+            <Controller
+              name="calVideoSettings.enableAutomaticRecordingForOrganizer"
+              defaultValue={!!calVideoSettings?.enableAutomaticRecordingForOrganizer}
+              render={({ field: { onChange, value } }) => {
+                return (
+                  <SettingsToggle
+                    title={t("enable_automatic_recording")}
+                    labelClassName="text-sm"
+                    checked={value}
+                    disabled={!hasTeamPlan}
+                    onCheckedChange={onChange}
+                    Badge={undefined}
+                  />
+                );
+              }}
+            />
             <Controller
               name="calVideoSettings.enableAutomaticTranscription"
               defaultValue={!!calVideoSettings?.enableAutomaticTranscription}
@@ -112,42 +106,39 @@ const CalVideoSettings = ({ calVideoSettings }: { calVideoSettings?: CalVideoSet
               }}
             />
 
-            {!isPlatform && (
-              <Controller
-                name="calVideoSettings.disableTranscriptionForGuests"
-                defaultValue={!!calVideoSettings?.disableTranscriptionForGuests}
-                render={({ field: { onChange, value } }) => {
-                  return (
-                    <SettingsToggle
-                      title={t("disable_transcription_for_guests")}
-                      labelClassName="text-sm leading-6 whitespace-normal wrap-break-word"
-                      checked={value}
-                      disabled={!hasTeamPlan}
-                      onCheckedChange={onChange}
-                      Badge={undefined}
-                    />
-                  );
-                }}
-              />
-            )}
-            {!isPlatform && (
-              <Controller
-                name="calVideoSettings.disableTranscriptionForOrganizer"
-                defaultValue={!!calVideoSettings?.disableTranscriptionForOrganizer}
-                render={({ field: { onChange, value } }) => {
-                  return (
-                    <SettingsToggle
-                      title={t("disable_transcription_for_organizer")}
-                      labelClassName="text-sm leading-6 whitespace-normal wrap-break-word"
-                      checked={value}
-                      disabled={!hasTeamPlan}
-                      onCheckedChange={onChange}
-                      Badge={undefined}
-                    />
-                  );
-                }}
-              />
-            )}
+            <Controller
+              name="calVideoSettings.disableTranscriptionForGuests"
+              defaultValue={!!calVideoSettings?.disableTranscriptionForGuests}
+              render={({ field: { onChange, value } }) => {
+                return (
+                  <SettingsToggle
+                    title={t("disable_transcription_for_guests")}
+                    labelClassName="text-sm leading-6 whitespace-normal wrap-break-word"
+                    checked={value}
+                    disabled={!hasTeamPlan}
+                    onCheckedChange={onChange}
+                    Badge={undefined}
+                  />
+                );
+              }}
+            />
+
+            <Controller
+              name="calVideoSettings.disableTranscriptionForOrganizer"
+              defaultValue={!!calVideoSettings?.disableTranscriptionForOrganizer}
+              render={({ field: { onChange, value } }) => {
+                return (
+                  <SettingsToggle
+                    title={t("disable_transcription_for_organizer")}
+                    labelClassName="text-sm leading-6 whitespace-normal wrap-break-word"
+                    checked={value}
+                    disabled={!hasTeamPlan}
+                    onCheckedChange={onChange}
+                    Badge={undefined}
+                  />
+                );
+              }}
+            />
 
             <Controller
               name="calVideoSettings.requireEmailForGuests"

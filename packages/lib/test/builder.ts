@@ -172,28 +172,6 @@ export const buildEventType = (eventType?: Partial<EventType>): EventType => {
   };
 };
 
-export const buildWebhook = (webhook?: Partial<Webhook>): Webhook => {
-  return {
-    id: faker.datatype.uuid(),
-    eventTypeId: faker.datatype.number(),
-    subscriberUrl: "http://mockedURL.com",
-    payloadTemplate: null,
-    createdAt: faker.datatype.datetime(),
-    appId: null,
-    userId: null,
-    secret: faker.lorem.slug(),
-    active: true,
-    eventTriggers: [],
-    teamId: null,
-    platformOAuthClientId: null,
-    time: null,
-    timeUnit: null,
-    version: WebhookVersion.V_2021_10_20,
-    ...webhook,
-    platform: false,
-  };
-};
-
 export const buildSubscriberEvent = (booking?: Partial<Booking>) => {
   return {
     type: booking?.title || "",
@@ -286,7 +264,6 @@ type UserPayload = Prisma.UserGetPayload<{
     allowSEOIndexing: true;
     receiveMonthlyDigestEmail: true;
     movedToProfileId: true;
-    isPlatformManaged: true;
     smsLockState: true;
   };
 }>;
@@ -338,7 +315,6 @@ export const buildUser = <T extends Partial<UserPayload>>(
     movedToProfileId: null,
     priority: user?.priority ?? 2,
     weight: user?.weight ?? 100,
-    isPlatformManaged: false,
     ...user,
   };
 };

@@ -1,7 +1,7 @@
 import type { GroupBase, InputProps, OptionProps, ControlProps } from "react-select";
 import { components as reactSelectComponents } from "react-select";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Badge, CreditsBadge } from "../../badge";
 import { CheckIcon } from "@coss/ui/icons";
@@ -18,10 +18,7 @@ export const InputComponent = <
   return (
     <reactSelectComponents.Input
       // disables our default form focus highlight on the react-select input element
-      inputClassName={classNames(
-        "focus:ring-0 focus:ring-offset-0 !text-default dark:text-white!",
-        inputClassName
-      )}
+      inputClassName={cn("focus:ring-0 focus:ring-offset-0 !text-default dark:text-white!", inputClassName)}
       {...props}
     />
   );

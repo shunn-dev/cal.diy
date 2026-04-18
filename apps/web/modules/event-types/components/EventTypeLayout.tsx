@@ -20,11 +20,10 @@ import { HorizontalTabs, VerticalTabs } from "@calcom/ui/components/navigation";
 import { Skeleton } from "@calcom/ui/components/skeleton";
 import { showToast } from "@calcom/ui/components/toast";
 import { Tooltip } from "@calcom/ui/components/tooltip";
-import WebShell from "@calcom/web/modules/shell/Shell";
+import Shell from "@calcom/web/modules/shell/Shell";
 import { LoaderIcon } from "@coss/ui/icons";
 import { Suspense, useMemo, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { Shell as PlatformShell } from "../../../../../packages/platform/atoms/src/components/ui/shell";
 import { DeleteDialog } from "./dialogs/DeleteDialog";
 
 type Props = {
@@ -39,7 +38,6 @@ type Props = {
   bookerUrl: string;
   onDelete: (id: number) => void;
   isDeleting?: boolean;
-  isPlatform?: boolean;
   tabsNavigation: VerticalTabItemProps[];
   allowDelete?: boolean;
   saveButtonRef?: React.RefObject<HTMLButtonElement>;
@@ -57,7 +55,6 @@ function EventTypeSingleLayout({
   bookerUrl,
   onDelete,
   isDeleting,
-  isPlatform,
   tabsNavigation,
   allowDelete = true,
   saveButtonRef,
@@ -91,9 +88,6 @@ function EventTypeSingleLayout({
   }/${formMethods.getValues("slug")}`;
   const isManagedEvent = formMethods.getValues("schedulingType") === SchedulingType.MANAGED ? "_managed" : "";
 
-  const [Shell] = useMemo(() => {
-    return isPlatform ? [PlatformShell] : [WebShell];
-  }, [isPlatform]);
   const teamId = eventType.team?.id;
 
   return (
@@ -155,34 +149,29 @@ function EventTypeSingleLayout({
             {!isManagedEventType && (
               <>
                 {/* We have to warp this in tooltip as it has a href which disables the tooltip on buttons */}
-                {!isPlatform && (
-                  <Tooltip content={t("preview")} side="bottom" sideOffset={4}>
-                    <Button
-                      color="secondary"
-                      data-testid="preview-button"
-                      target="_blank"
-                      variant="icon"
-                      href={permalink}
-                      rel="noreferrer"
-                      StartIcon="external-link"
-                    />
-                  </Tooltip>
-                )}
-
-                {!isPlatform && (
+                <Tooltip content={t("preview")} side="bottom" sideOffset={4}>
                   <Button
                     color="secondary"
+                    data-testid="preview-button"
+                    target="_blank"
                     variant="icon"
-                    StartIcon="link"
-                    tooltip={t("copy_link")}
-                    tooltipSide="bottom"
-                    tooltipOffset={4}
-                    onClick={() => {
-                      navigator.clipboard.writeText(permalink);
-                      showToast("Link copied!", "success");
-                    }}
+                    href={permalink}
+                    rel="noreferrer"
+                    StartIcon="external-link"
                   />
-                )}
+                </Tooltip>
+                <Button
+                  color="secondary"
+                  variant="icon"
+                  StartIcon="link"
+                  tooltip={t("copy_link")}
+                  tooltipSide="bottom"
+                  tooltipOffset={4}
+                  onClick={() => {
+                    navigator.clipboard.writeText(permalink);
+                    showToast("Link copied!", "success");
+                  }}
+                />
               </>
             )}
             {!isChildrenManagedEventType && allowDelete && (
@@ -199,7 +188,7 @@ function EventTypeSingleLayout({
             )}
           </ButtonGroup>
 
-          {(!isPlatform || (isPlatform && allowDelete)) && <VerticalDivider className="hidden lg:block" />}
+          <VerticalDivider className="hidden lg:block" />
 
           <Dropdown>
             <DropdownMenuTrigger asChild>

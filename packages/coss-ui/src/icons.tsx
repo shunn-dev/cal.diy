@@ -151,7 +151,6 @@ import {
   VenetianMaskIcon as LucideVenetianMaskIcon,
   VideoIcon as LucideVideoIcon,
   WaypointsIcon as LucideWaypointsIcon,
-  WebhookIcon as LucideWebhookIcon,
   XIcon as LucideXIcon,
   ZapIcon as LucideZapIcon,
 } from "lucide-react";
@@ -319,6 +318,5 @@ export const UsersIcon = createIcon(LucideUsersIcon, "users-icon");
 export const VenetianMaskIcon = createIcon(LucideVenetianMaskIcon, "venetian-mask-icon");
 export const VideoIcon = createIcon(LucideVideoIcon, "video-icon");
 export const WaypointsIcon = createIcon(LucideWaypointsIcon, "waypoints-icon");
-export const WebhookIcon = createIcon(LucideWebhookIcon, "webhook-icon");
 export const XIcon = createIcon(LucideXIcon, "x-icon");
 export const ZapIcon = createIcon(LucideZapIcon, "zap-icon");

@@ -1,6 +1,6 @@
 "use client";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 import { ArrowLeftIcon, RotateCwIcon } from "@coss/ui/icons";
 import type { ReactNode } from "react";
 
@@ -38,7 +38,7 @@ export function CalendarSwitchComponent(
   } = props;
 
   return (
-    <div className={classNames("my-2 flex flex-row items-center")}>
+    <div className={cn("my-2 flex flex-row items-center")}>
       <div className="flex pl-2">{children}</div>
       <label className="ml-3 text-sm font-medium leading-5" htmlFor={externalId}>
         {name}

@@ -2,7 +2,6 @@ import type { GroupBase, Props, SingleValue } from "react-select";
 import { components } from "react-select";
 
 import type { EventLocationType } from "@calcom/app-store/locations";
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import invertLogoOnDark from "@calcom/lib/invertLogoOnDark";
 import { Select } from "@calcom/ui/components/form";
 import classNames from "@calcom/ui/classNames";
@@ -42,8 +41,6 @@ const OptionWithIcon = ({
   value: string;
   customClassNames?: LocationSelectCustomClassNames;
 }) => {
-  const isPlatform = useIsPlatform();
-
   const getIconFromValue = (value: string) => {
     switch (value) {
       case "phone":
@@ -63,15 +60,6 @@ const OptionWithIcon = ({
     }
   };
 
-  if (isPlatform) {
-    return (
-      <div className={classNames("flex items-center gap-3", customClassNames?.optionWrapper)}>
-        {getIconFromValue(value)}
-        <span className={classNames("text-sm font-medium", customClassNames?.optionLabel)}>{label}</span>
-      </div>
-    );
-  }
-
   return (
     <div className="flex items-center gap-3">
       {icon && <img src={icon} alt="cover" className={classNames("h-3.5 w-3.5", invertLogoOnDark(icon))} />}
@@ -84,7 +72,6 @@ export default function LocationSelect({
   customClassNames,
   ...props
 }: Props<LocationOption, false, GroupOptionType> & { customClassNames?: LocationSelectCustomClassNames }) {
-  const isPlatform = useIsPlatform();
   const { innerClassNames: propsInnerClassNames, ...restProps } = props as typeof props & {
     innerClassNames?: {
       option?: string;
@@ -131,7 +118,7 @@ export default function LocationSelect({
       }}
       formatOptionLabel={(e, d) => (
         <div className="flex items-center gap-3">
-          {e.icon && !isPlatform && (
+          {e.icon && (
             <img
               src={e.icon}
               alt="app-icon"

@@ -51,7 +51,6 @@ export const useInitializeBookerStoreContext = ({
   crmOwnerRecordType,
   crmAppSlug,
   crmRecordId,
-  isPlatform = false,
   allowUpdatingUrlParams = true,
 }: StoreInitializeType) => {
   const bookerStoreContext = useContext(BookerStoreContext);
@@ -81,7 +80,6 @@ export const useInitializeBookerStoreContext = ({
       crmOwnerRecordType,
       crmAppSlug,
       crmRecordId,
-      isPlatform,
       allowUpdatingUrlParams,
     });
   }, [
@@ -103,7 +101,6 @@ export const useInitializeBookerStoreContext = ({
     crmOwnerRecordType,
     crmAppSlug,
     crmRecordId,
-    isPlatform,
     allowUpdatingUrlParams,
   ]);
 };

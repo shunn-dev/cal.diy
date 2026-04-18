@@ -3,10 +3,6 @@ import { EmailsAndSmsSideEffectsPayload } from "@calcom/features/bookings/lib/Bo
 export type BookingEmailAndSmsTaskPayload = {
   bookingId: number;
   conferenceCredentialId?: number;
-  platformClientId?: string;
-  platformRescheduleUrl?: string;
-  platformCancelUrl?: string;
-  platformBookingUrl?: string;
   isRescheduledByBooker?: boolean;
 };
 

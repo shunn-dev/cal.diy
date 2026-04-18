@@ -62,7 +62,6 @@ const createMockStore = (initialState?: Partial<BookerStore>): StoreApi<BookerSt
     crmOwnerRecordType: null,
     crmAppSlug: null,
     crmRecordId: null,
-    isPlatform: false,
     allowUpdatingUrlParams: true,
     verificationCode: null,
     setVerificationCode: vi.fn(),

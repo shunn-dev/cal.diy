@@ -8,23 +8,15 @@ import { sendRequestRescheduleEmailAndSMS } from "@calcom/emails/email-manager";
 import { getCalEventResponses } from "@calcom/features/bookings/lib/getCalEventResponses";
 import { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
 import { deleteMeeting } from "@calcom/features/conferencing/lib/videoClient";
-import getWebhooks from "@calcom/features/webhooks/lib/getWebhooks";
-import {
-  cancelNoShowTasksForBooking,
-  deleteWebhookScheduledTriggers,
-} from "@calcom/features/webhooks/lib/scheduleTrigger";
-import sendPayload from "@calcom/features/webhooks/lib/sendOrSchedulePayload";
+import { getTranslation } from "@calcom/i18n/server";
 import { CalendarEventBuilder } from "@calcom/lib/builders/CalendarEvent/builder";
 import { CalendarEventDirector } from "@calcom/lib/builders/CalendarEvent/director";
 import getOrgIdFromMemberOrTeamId from "@calcom/lib/getOrgIdFromMemberOrTeamId";
 import { getTeamIdFromEventType } from "@calcom/lib/getTeamIdFromEventType";
 import logger from "@calcom/lib/logger";
 import { safeStringify } from "@calcom/lib/safeStringify";
-import { getTranslation } from "@calcom/i18n/server";
-import { BookingWebhookFactory } from "@calcom/lib/server/service/BookingWebhookFactory";
 import { prisma } from "@calcom/prisma";
 import type { BookingReference, EventType } from "@calcom/prisma/client";
-import type { WebhookTriggerEvents } from "@calcom/prisma/enums";
 import { BookingStatus } from "@calcom/prisma/enums";
 import type { EventTypeMetadata } from "@calcom/prisma/zod-utils";
 import type { Person } from "@calcom/types/Calendar";
@@ -41,10 +33,9 @@ type RequestRescheduleOptions = {
     user: NonNullable<TrpcSessionUser>;
   };
   input: TRequestRescheduleInputSchema;
-  source: ActionSource;
 };
 const log = logger.getSubLogger({ prefix: ["requestRescheduleHandler"] });
-export const requestRescheduleHandler = async ({ ctx, input, source }: RequestRescheduleOptions) => {
+export const requestRescheduleHandler = async ({ ctx, input }: RequestRescheduleOptions) => {
   const { user } = ctx;
   const { bookingUid, rescheduleReason: cancellationReason } = input;
   log.debug("Started", safeStringify({ bookingUid }));
@@ -83,15 +74,6 @@ export const requestRescheduleHandler = async ({ ctx, input, source }: RequestRe
     rescheduled: true,
     cancellationReason,
     cancelledBy: user.email,
-  });
-
-  // delete scheduled jobs of previous booking
-  const webhookPromises = [];
-  webhookPromises.push(deleteWebhookScheduledTriggers({ booking: bookingToReschedule }));
-  webhookPromises.push(cancelNoShowTasksForBooking({ bookingUid: bookingToReschedule.uid }));
-
-  await Promise.all(webhookPromises).catch((error) => {
-    log.error("Error while deleting scheduled webhook triggers", JSON.stringify({ error }));
   });
 
   const [mainAttendee] = bookingToReschedule.attendees;
@@ -209,76 +191,4 @@ export const requestRescheduleHandler = async ({ ctx, input, source }: RequestRe
     },
     eventType?.metadata as EventTypeMetadata
   );
-
-  const calEventResponses = getCalEventResponses({
-    booking: bookingToReschedule,
-    bookingFields: bookingToReschedule.eventType?.bookingFields ?? null,
-  });
-
-  const webhookFactory = new BookingWebhookFactory();
-  const payload = webhookFactory.createCancelledEventPayload({
-    bookingId: bookingToReschedule.id,
-    title: bookingToReschedule.title,
-    eventSlug: event.slug ?? null,
-    description: bookingToReschedule.description,
-    customInputs: bookingToReschedule.customInputs,
-    responses: calEventResponses.responses,
-    userFieldsResponses: calEventResponses.userFieldsResponses,
-    startTime: bookingToReschedule.startTime ? dayjs(bookingToReschedule.startTime).format() : "",
-    endTime: bookingToReschedule.endTime ? dayjs(bookingToReschedule.endTime).format() : "",
-    organizer,
-    attendees: usersToPeopleType(
-      // username field doesn't exists on attendee but could be in the future
-      bookingToReschedule.attendees as unknown as PersonAttendeeCommonFields[],
-      tAttendees
-    ),
-    uid: bookingToReschedule.uid,
-    location: bookingToReschedule.location,
-    destinationCalendar: bookingToReschedule.destinationCalendar,
-    cancellationReason: `Please reschedule. ${cancellationReason}`, // TODO::Add i18-next for this
-    iCalUID: bookingToReschedule.iCalUID,
-    ...(bookingToReschedule.smsReminderNumber && {
-      smsReminderNumber: bookingToReschedule.smsReminderNumber,
-    }),
-    cancelledBy: user.email,
-    eventTypeId: bookingToReschedule.eventTypeId,
-    length: bookingToReschedule.eventType?.length ?? null,
-    iCalSequence: builder.calendarEvent.iCalSequence,
-    eventTitle: bookingToReschedule.eventType?.title ?? null,
-    requestReschedule: true,
-  });
-
-  // Send webhook
-  const eventTrigger: WebhookTriggerEvents = "BOOKING_CANCELLED";
-
-  const teamId = await getTeamIdFromEventType({
-    eventType: {
-      team: { id: bookingToReschedule.eventType?.teamId ?? null },
-      parentId: bookingToReschedule.eventType?.parentId ?? null,
-    },
-  });
-
-  const triggerForUser = !teamId || (teamId && bookingToReschedule.eventType?.parentId);
-  const userId = triggerForUser ? bookingToReschedule.userId : null;
-  const orgId = await getOrgIdFromMemberOrTeamId({ memberId: userId, teamId });
-
-  // Send Webhook call if hooked to BOOKING.CANCELLED
-  const subscriberOptions = {
-    userId,
-    eventTypeId: bookingToReschedule.eventTypeId as number,
-    triggerEvent: eventTrigger,
-    teamId: teamId ? [teamId] : null,
-    orgId,
-  };
-  const webhooks = await getWebhooks(subscriberOptions);
-
-  const promises = webhooks.map((webhook) =>
-    sendPayload(webhook.secret, eventTrigger, new Date().toISOString(), webhook, payload).catch((e) => {
-      log.error(
-        `Error executing webhook for event: ${eventTrigger}, URL: ${webhook.subscriberUrl}, bookingId: ${payload.bookingId}, bookingUid: ${payload.uid}`,
-        safeStringify(e)
-      );
-    })
-  );
-  await Promise.all(promises);
 };

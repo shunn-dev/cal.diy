@@ -4,7 +4,7 @@ import posthog from "posthog-js";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { useUrlMatchesCurrentUrl } from "@calcom/lib/hooks/useUrlMatchesCurrentUrl";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Icon } from "../../icon";
 import type { IconName } from "../../icon";
@@ -67,7 +67,7 @@ const VerticalTabItem = ({
             scroll={linkScroll}
             aria-disabled={props.disabled ? "true" : undefined}
             target={props.isExternalLink ? "_blank" : "_self"}
-            className={classNames(
+            className={cn(
               props.textClassNames || "text-default text-sm font-medium leading-none",
               "hover:bg-subtle [&[aria-current='page']]:bg-subtle [&[aria-current='page']]:text-emphasis group-hover:text-default group flex w-full flex-row items-center rounded-md p-2 transition ",
               props.disabled && "pointer-events-none opacity-30!",
@@ -79,7 +79,7 @@ const VerticalTabItem = ({
             {props.icon && (
               <Icon
                 name={props.icon}
-                className={classNames("me-2 h-4 w-4", props.iconClassName)}
+                className={cn("me-2 h-4 w-4", props.iconClassName)}
                 data-testid="icon-component"
               />
             )}

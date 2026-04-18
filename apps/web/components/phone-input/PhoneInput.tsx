@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
 
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import { type CountryCode, useBookerStore } from "@calcom/features/bookings/Booker/store";
 import { trpc } from "@calcom/trpc/react";
 import classNames from "@calcom/ui/classNames";
@@ -34,7 +33,6 @@ function BasePhoneInput({
   defaultCountry = "us",
   ...rest
 }: PhoneInputProps) {
-  const isPlatform = useIsPlatform();
   const defaultPhoneCountryFromStore = useBookerStore((state) => state.defaultPhoneCountry);
   const effectiveDefaultCountry = defaultPhoneCountryFromStore || defaultCountry;
 
@@ -55,51 +53,7 @@ function BasePhoneInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!isPlatform) {
-    return (
-      <BasePhoneInputWeb name={name} className={className} onChange={onChange} value={value} {...rest} />
-    );
-  }
-
-  return (
-    <PhoneInput
-      {...rest}
-      value={value ? value.trim().replace(/^\+?/, "+") : undefined}
-      enableSearch
-      disableSearchIcon
-      country={effectiveDefaultCountry}
-      masks={CUSTOM_PHONE_MASKS}
-      inputProps={{
-        name,
-        required: rest.required,
-        placeholder: rest.placeholder,
-        autoComplete: "tel",
-      }}
-      onChange={(val: string) => {
-        onChange(val.startsWith("+") ? val : `+${val}`);
-      }}
-      containerClass={classNames(
-        "hover:border-emphasis focus-within:border-emphasis border-default !bg-default rounded-md border focus-within:outline-none focus-within:ring-0 focus-within:ring-brand-default disabled:cursor-not-allowed",
-        className
-      )}
-      inputClass="text-sm focus:ring-0 !bg-default text-default placeholder:text-muted"
-      buttonClass="text-emphasis !bg-default"
-      searchClass="!text-default !bg-default"
-      dropdownClass="!text-default !bg-default"
-      inputStyle={{ width: "inherit", border: 0 }}
-      searchStyle={{
-        display: "flex",
-        flexDirection: "row",
-        alignItems: "center",
-        padding: "6px 12px",
-        gap: "8px",
-        width: "296px",
-        height: "28px",
-        marginLeft: "-4px",
-      }}
-      dropdownStyle={{ width: "max-content" }}
-    />
-  );
+  return <BasePhoneInputWeb name={name} className={className} onChange={onChange} value={value} {...rest} />;
 }
 
 function BasePhoneInputWeb({

@@ -1,4 +1,4 @@
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 export type SegmentedControlData<T extends string> = T | { value: T; label: string };
 
@@ -27,7 +27,7 @@ const SegmentedControl = function <T extends string>({
   };
 
   return (
-    <div className={classNames("max-w-full", className)} data-testid={dataTestId} {...props}>
+    <div className={cn("max-w-full", className)} data-testid={dataTestId} {...props}>
       <div
         className="no-scrollbar flex space-x-0.5 overflow-x-scroll rounded-lg bg-subtle p-0.5"
         role="radiogroup">
@@ -41,7 +41,7 @@ const SegmentedControl = function <T extends string>({
             <label
               key={itemValue}
               htmlFor={inputId}
-              className={classNames(
+              className={cn(
                 "inline-flex h-fit w-full items-center justify-center whitespace-nowrap rounded-lg p-1 text-md font-medium leading-none transition md:mb-0",
                 "not-disabled:hover:shadow-outline-gray-hover not-disabled:active:shadow-outline-gray-active",
                 isActive

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import type { BadgeProps } from "../badge";
 import { Badge } from "../badge";
@@ -120,7 +120,7 @@ export default function FormCard({
   collapsible?: boolean;
   customActions?: React.ReactNode;
 } & JSX.IntrinsicElements["div"]) {
-  className = classNames(
+  className = cn(
     "flex items-center group relative w-full rounded-2xl p-1 border border-subtle bg-cal-muted mb-2",
     className
   );
@@ -167,10 +167,7 @@ export default function FormCard({
                 CustomStartIcon={
                   <Icon
                     name="chevron-up"
-                    className={classNames(
-                      "text-default h-4 w-4 transition-transform",
-                      isCollapsed && "rotate-180"
-                    )}
+                    className={cn("text-default h-4 w-4 transition-transform", isCollapsed && "rotate-180")}
                   />
                 }
                 onClick={() => {

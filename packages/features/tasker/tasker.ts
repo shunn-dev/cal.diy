@@ -4,14 +4,7 @@ type BookingAuditTaskConsumerPayload = string;
 
 export type TaskerTypes = "internal" | "redis";
 type TaskPayloads = {
-  sendWebhook: string;
   sendSms: string;
-  triggerHostNoShowWebhook: z.infer<
-    typeof import("./tasks/triggerNoShow/schema").ZSendNoShowWebhookPayloadSchema
-  >;
-  triggerGuestNoShowWebhook: z.infer<
-    typeof import("./tasks/triggerNoShow/schema").ZSendNoShowWebhookPayloadSchema
-  >;
   translateEventTypeData: z.infer<
     typeof import("./tasks/translateEventTypeData").ZTranslateEventDataPayloadSchema
   >;
@@ -19,9 +12,6 @@ type TaskPayloads = {
   sendAnalyticsEvent: z.infer<typeof import("./tasks/analytics/schema").sendAnalyticsEventSchema>;
   sendAwaitingPaymentEmail: z.infer<
     typeof import("./tasks/sendAwaitingPaymentEmail").sendAwaitingPaymentEmailPayloadSchema
-  >;
-  webhookDelivery: z.infer<
-    typeof import("@calcom/features/webhooks/lib/types/webhookTask").webhookTaskPayloadSchema
   >;
 };
 export type TaskTypes = keyof TaskPayloads;

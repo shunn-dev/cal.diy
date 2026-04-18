@@ -1,6 +1,6 @@
 import type { CreateBookingMeta, CreateRecurringBookingData } from "@calcom/features/bookings/lib/dto/types";
 import type { BookingResponse } from "@calcom/features/bookings/types";
-import { type CreationSource, SchedulingType } from "@calcom/prisma/enums";
+import { SchedulingType } from "@calcom/prisma/enums";
 import type { AppsStatus } from "@calcom/types/Calendar";
 import type { IBookingService } from "../interfaces/IBookingService";
 import type { RegularBookingService } from "./RegularBookingService";
@@ -13,11 +13,9 @@ export const handleNewRecurringBooking = async function (
   {
     input,
     deps,
-    creationSource,
   }: {
     input: BookingHandlerInput;
     deps: IRecurringBookingServiceDependencies;
-    creationSource: CreationSource;
   }
 ): Promise<BookingResponse[]> {
   const data = input.bookingData;
@@ -40,12 +38,6 @@ export const handleNewRecurringBooking = async function (
 
   const handleBookingMeta = {
     userId: input.userId,
-    platformClientId: input.platformClientId,
-    platformRescheduleUrl: input.platformRescheduleUrl,
-    platformCancelUrl: input.platformCancelUrl,
-    platformBookingUrl: input.platformBookingUrl,
-    platformBookingLocation: input.platformBookingLocation,
-    areCalendarEventsEnabled: input.areCalendarEventsEnabled,
   };
 
   if (isRoundRobin) {
@@ -144,7 +136,6 @@ export class RecurringBookingService implements IBookingService {
   async createBooking(input: {
     bookingData: CreateRecurringBookingData;
     bookingMeta?: CreateBookingMeta;
-    creationSource: CreationSource;
   }): Promise<BookingResponse[]> {
     const handlerInput = {
       bookingData: input.bookingData,
@@ -153,14 +144,12 @@ export class RecurringBookingService implements IBookingService {
     return handleNewRecurringBooking.bind(this)({
       input: handlerInput,
       deps: this.deps,
-      creationSource: input.creationSource,
     });
   }
 
   async rescheduleBooking(input: {
     bookingData: CreateRecurringBookingData;
     bookingMeta?: CreateBookingMeta;
-    creationSource: CreationSource;
   }): Promise<BookingResponse[]> {
     const handlerInput = {
       bookingData: input.bookingData,
@@ -169,7 +158,6 @@ export class RecurringBookingService implements IBookingService {
     return handleNewRecurringBooking.bind(this)({
       input: handlerInput,
       deps: this.deps,
-      creationSource: input.creationSource,
     });
   }
 }

@@ -1,8 +1,5 @@
 "use client";
 
-import { useEventTypeForm } from "@calcom/atoms/event-types/hooks/useEventTypeForm";
-import { useHandleRouteChange } from "@calcom/atoms/event-types/hooks/useHandleRouteChange";
-import { useTabsNavigations } from "@calcom/atoms/event-types/hooks/useTabsNavigations";
 import type { ChildrenEventType } from "@calcom/features/eventtypes/components/ChildrenEventTypeSelect";
 import type { EventTypeSetupProps } from "@calcom/features/eventtypes/lib/types";
 import { WEBSITE_URL } from "@calcom/lib/constants";
@@ -21,6 +18,9 @@ import { useRouter as useAppRouter, usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { EventType as EventTypeComponent } from "./EventType";
+import { useEventTypeForm } from "~/event-types/hooks/useEventTypeForm";
+import { useHandleRouteChange } from "~/event-types/hooks/useHandleRouteChange";
+import { useTabsNavigations } from "~/event-types/hooks/useTabsNavigation";
 
 type EventPermissions = {
   eventTypes: {
@@ -56,10 +56,6 @@ const EventRecurringTab = dynamic(() =>
 );
 
 const EventAppsTab = dynamic(() => import("./tabs/apps/EventAppsTab").then((mod) => mod.EventAppsTab));
-
-const EventWebhooksTab = dynamic(() =>
-  import("./tabs/webhooks/EventWebhooksTab").then((mod) => mod.EventWebhooksTab)
-);
 
 export type EventTypeWebWrapperProps = {
   id: number;
@@ -224,7 +220,6 @@ const EventTypeWeb = ({
         isPendingApps={isPendingApps}
       />
     ),
-    webhooks: <EventWebhooksTab eventType={eventType} />,
   } as const;
 
   useHandleRouteChange({
@@ -256,7 +251,6 @@ const EventTypeWeb = ({
         EventAdvancedTab,
         EventRecurringTab,
         EventAppsTab,
-        EventWebhooksTab,
       ];
 
       Components.forEach((C) => {
@@ -277,7 +271,7 @@ const EventTypeWeb = ({
 
   const querySchema = z.object({
     tabName: z
-      .enum(["setup", "availability", "team", "limits", "advanced", "recurring", "apps", "webhooks"])
+      .enum(["setup", "availability", "team", "limits", "advanced", "recurring", "apps"])
       .optional()
       .default("setup"),
   });
@@ -330,7 +324,6 @@ const EventTypeWeb = ({
       eventTypeApps={eventTypeApps}
       formMethods={form}
       isUpdating={updateMutation.isPending}
-      isPlatform={false}
       tabName={tabName}
       tabsNavigation={tabsNavigation}>
       {slugExistsChildrenDialogOpen.length ? (

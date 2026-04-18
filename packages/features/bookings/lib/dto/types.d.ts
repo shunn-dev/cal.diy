@@ -18,17 +18,6 @@ export type CreateRecurringBookingData = (ExtendedBookingCreateBody & {
   schedulingType?: SchedulingType;
 })[];
 
-export type PlatformParams = {
-  platformClientId?: string;
-  platformCancelUrl?: string;
-  platformBookingUrl?: string;
-  platformRescheduleUrl?: string;
-  platformBookingLocation?: string;
-  areCalendarEventsEnabled?: boolean;
-  skipAvailabilityCheck?: boolean;
-  skipEventLimitsCheck?: boolean;
-  skipCalendarSyncTaskCreation?: boolean;
-};
 
 export type CreateBookingMeta = {
   userId?: number;
@@ -38,7 +27,10 @@ export type CreateBookingMeta = {
   forcedSlug?: string;
   noEmail?: boolean;
   traceContext?: TraceContext;
-} & PlatformParams;
+  skipAvailabilityCheck?: boolean;
+  skipEventLimitsCheck?: boolean;
+  skipCalendarSyncTaskCreation?: boolean;
+};
 
 export type BookingHandlerInput = {
   bookingData: CreateRegularBookingData;

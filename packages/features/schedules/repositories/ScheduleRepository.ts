@@ -1,9 +1,9 @@
 import { hasReadPermissionsForUserId } from "@calcom/lib/hasEditPermissionForUser";
 import {
-  transformAvailabilityForAtom,
-  transformDateOverridesForAtom,
-  transformWorkingHoursForAtom,
-} from "@calcom/lib/schedules/transformers";
+  transformAvailabilityForClient,
+  transformDateOverridesForClient,
+  transformWorkingHoursForClient,
+} from "@calcom/lib/schedules/transformers/for-client";
 import type { PrismaClient } from "@calcom/prisma";
 import type { User } from "@calcom/prisma/client";
 
@@ -132,11 +132,11 @@ export class ScheduleRepository {
       id: schedule.id,
       name: schedule.name,
       isManaged: schedule.userId !== userId,
-      workingHours: transformWorkingHoursForAtom(schedule),
+      workingHours: transformWorkingHoursForClient(schedule),
       schedule: schedule.availability,
-      availability: transformAvailabilityForAtom(schedule),
+      availability: transformAvailabilityForClient(schedule),
       timeZone,
-      dateOverrides: transformDateOverridesForAtom(schedule, timeZone),
+      dateOverrides: transformDateOverridesForClient(schedule, timeZone),
       isDefault: !scheduleId || defaultScheduleId === schedule.id,
       isLastSchedule: schedulesCount <= 1,
       readOnly: schedule.userId !== userId && !isManagedEventType,
@@ -192,12 +192,12 @@ export class ScheduleRepository {
         id: schedule.id,
         name: schedule.name,
         isManaged: schedule.userId !== userId,
-        workingHours: transformWorkingHoursForAtom(schedule),
+        workingHours: transformWorkingHoursForClient(schedule),
         schedule: schedule.availability,
-        availability: transformAvailabilityForAtom(schedule),
+        availability: transformAvailabilityForClient(schedule),
         timeZone,
         isDefault: schedule.id === defaultScheduleId,
-        dateOverrides: transformDateOverridesForAtom(schedule, timeZone),
+        dateOverrides: transformDateOverridesForClient(schedule, timeZone),
         readOnly: schedule.userId !== userId && !isManagedEventType,
         isLastSchedule: schedules.length <= 1,
         userId: schedule.userId,

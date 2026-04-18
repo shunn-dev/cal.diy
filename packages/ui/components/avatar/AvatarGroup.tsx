@@ -1,4 +1,4 @@
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Avatar } from "./Avatar";
 
@@ -28,7 +28,7 @@ export const AvatarGroup = function AvatarGroup(props: AvatarGroupProps) {
   if (!displayedAvatars.length) return <></>;
 
   return (
-    <ul className={classNames("flex items-center", props.className)}>
+    <ul className={cn("flex items-center", props.className)}>
       {displayedAvatars.map((item, idx) => (
         <li key={idx} className="-mr-1 inline-block">
           <Avatar
@@ -44,12 +44,12 @@ export const AvatarGroup = function AvatarGroup(props: AvatarGroupProps) {
       ))}
       {numTruncatedAvatars > 0 && (
         <li
-          className={classNames(
+          className={cn(
             "bg-inverted relative -mr-1 inline-flex justify-center  overflow-hidden rounded-full",
             props.size === "sm" ? "min-w-6 h-6" : "min-w-16 h-16"
           )}>
           <span
-            className={classNames(
+            className={cn(
               " text-inverted m-auto flex h-full w-full items-center justify-center text-center",
               props.size === "sm" ? "text-[12px]" : "text-2xl"
             )}>

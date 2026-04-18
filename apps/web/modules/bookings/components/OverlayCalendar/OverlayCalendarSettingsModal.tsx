@@ -1,4 +1,3 @@
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import { Dialog } from "@calcom/features/components/controlled-dialog";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { trpc } from "@calcom/trpc/react";
@@ -42,7 +41,6 @@ export function OverlayCalendarSettingsModal({
   checkIsCalendarToggled,
 }: IOverlayCalendarSettingsModalProps): JSX.Element {
   const { t } = useLocale();
-  const isPlatform = useIsPlatform();
   const { data, isPending: isLoading } = trpc.viewer.calendars.connectedCalendars.useQuery(undefined, {
     enabled: !!open,
   });
@@ -75,7 +73,7 @@ export function OverlayCalendarSettingsModal({
                   )}
                   width={40}
                   height={40}
-                  src={isPlatform ? `https://app.cal.com${item.integration.logo}` : item.integration.logo}
+                  src={item.integration.logo}
                   alt={`${item.integration.title} logo`}
                 />
               )}

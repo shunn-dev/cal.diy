@@ -6,7 +6,7 @@ export type PersonAttendeeCommonFields = Pick<
   "id" | "email" | "name" | "locale" | "timeZone" | "username"
 > & { phoneNumber?: string | null };
 
-// Common data for all endpoints under webhook
+// Common data for all endpoints
 export const commonBookingSchema = z.object({
   bookingId: z.number(),
 });

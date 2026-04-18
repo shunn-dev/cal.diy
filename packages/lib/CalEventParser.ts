@@ -1,8 +1,5 @@
-import type { TFunction } from "i18next";
-import short from "short-uuid";
-
 import getLabelValueMapFromResponses from "@calcom/lib/bookings/getLabelValueMapFromResponses";
-import { Prisma } from "@calcom/prisma/client";
+import type { Prisma } from "@calcom/prisma/client";
 import type {
   AdditionalInformation,
   AppsStatus,
@@ -12,15 +9,11 @@ import type {
   TeamMember,
   VideoCallData,
 } from "@calcom/types/Calendar";
-
+import type { TFunction } from "i18next";
+import short from "short-uuid";
 import { WEBAPP_URL } from "./constants";
 import isSmsCalEmail from "./isSmsCalEmail";
-import {
-  buildPlatformCancelLink,
-  buildPlatformRescheduleLink,
-  buildStandardCancelLink,
-  buildStandardRescheduleLink,
-} from "./LinkBuilder";
+import { buildCancelLink, buildRescheduleLink } from "./LinkBuilder";
 
 const translator = short();
 
@@ -56,7 +49,7 @@ export const getWho = (
   },
   t: TFunction
 ) => {
-  let attendeesFromCalEvent = [...calEvent.attendees];
+  const attendeesFromCalEvent = [...calEvent.attendees];
   const attendees = attendeesFromCalEvent
     .map(
       (attendee) =>
@@ -212,69 +205,16 @@ export const getUid = (uid?: string | null): string => {
 };
 
 export const getBookingUrl = (calEvent: {
-  platformClientId?: string | null;
-  platformBookingUrl?: string | null;
   bookerUrl?: string;
   type: string;
   uid?: string | null;
   organizer: Person;
 }) => {
-  if (calEvent.platformClientId) {
-    if (!calEvent.platformBookingUrl) return "";
-    return `${calEvent.platformBookingUrl}/${getUid(calEvent.uid)}?slug=${calEvent.type}&username=${
-      calEvent.organizer.username
-    }&changes=true`;
-  }
-
   return `${calEvent.bookerUrl ?? WEBAPP_URL}/booking/${getUid(calEvent.uid)}?changes=true`;
-};
-
-export const getPlatformManageLink = (
-  calEvent: {
-    platformBookingUrl?: string | null;
-    platformRescheduleUrl?: string | null;
-    platformCancelUrl?: string | null;
-    type: string;
-    organizer: Person;
-    recurringEvent?: RecurringEvent | null;
-    bookerUrl?: string | null;
-    uid?: string | null;
-    team?: {
-      id: number;
-    };
-  },
-  t: TFunction
-) => {
-  const shouldDisplayReschedule = !calEvent.recurringEvent && calEvent.platformRescheduleUrl;
-
-  let res =
-    calEvent.platformBookingUrl || shouldDisplayReschedule || calEvent.platformCancelUrl
-      ? `${t("need_to_reschedule_or_cancel")} `
-      : ``;
-  if (calEvent.platformBookingUrl) {
-    res += `Check Here: ${calEvent.platformBookingUrl}/${getUid(calEvent.uid)}?slug=${
-      calEvent.type
-    }&username=${calEvent.organizer.username}${calEvent?.team ? `&teamId=${calEvent.team.id}` : ""}&changes=true${calEvent.platformCancelUrl || shouldDisplayReschedule ? ` ${t("or_lowercase")} ` : ""}`;
-  }
-  if (calEvent.platformCancelUrl) {
-    res += `${t("cancel")}: ${getCancelLink(calEvent)}`;
-  }
-
-  if (!calEvent.recurringEvent && calEvent.platformRescheduleUrl) {
-    res += `${calEvent.platformCancelUrl ? ` ${t("or_lowercase")} ` : ""}${t(
-      "reschedule"
-    )}: ${getRescheduleLink({ calEvent })}`;
-  }
-
-  return res;
 };
 
 export const getManageLink = (
   calEvent: {
-    platformClientId?: string | null;
-    platformBookingUrl?: string | null;
-    platformCancelUrl?: string | null;
-    platformRescheduleUrl?: string | null;
     type: string;
     organizer: Person;
     recurringEvent?: RecurringEvent | null;
@@ -286,46 +226,13 @@ export const getManageLink = (
   },
   t: TFunction
 ) => {
-  if (calEvent.platformClientId) {
-    return getPlatformManageLink(calEvent, t);
-  }
-
   return `${t("need_to_reschedule_or_cancel")} ${calEvent.bookerUrl ?? WEBAPP_URL}/booking/${getUid(
     calEvent.uid
   )}?changes=true`;
 };
 
-export const getPlatformCancelLink = (
-  calEvent: {
-    platformCancelUrl?: string | null;
-    type: string;
-    organizer: Person;
-    recurringEvent?: RecurringEvent | null;
-    bookerUrl?: string | null;
-    uid?: string | null;
-    team?: {
-      id: number;
-    };
-  },
-  bookingUid: string
-): string => {
-  if (calEvent.platformCancelUrl) {
-    return buildPlatformCancelLink({
-      platformCancelUrl: calEvent.platformCancelUrl,
-      uid: bookingUid,
-      slug: calEvent.type,
-      username: calEvent.organizer.username ?? undefined,
-      isRecurring: !!calEvent.recurringEvent,
-      teamId: calEvent.team?.id,
-    });
-  }
-  return "";
-};
-
 export const getCancelLink = (
   calEvent: {
-    platformClientId?: string | null;
-    platformCancelUrl?: string | null;
     type: string;
     organizer: Person;
     recurringEvent?: RecurringEvent | null;
@@ -338,39 +245,13 @@ export const getCancelLink = (
   attendee?: Person
 ): string => {
   const Uid = getUid(calEvent.uid);
-  if (calEvent.platformClientId) {
-    return getPlatformCancelLink(calEvent, Uid);
-  }
 
-  return buildStandardCancelLink({
+  return buildCancelLink({
     bookerUrl: calEvent.bookerUrl ?? WEBAPP_URL,
     uid: Uid,
     cancelledBy: attendee?.email,
     isRecurring: !!calEvent.recurringEvent,
   });
-};
-
-export const getPlatformRescheduleLink = (
-  calEvent: {
-    platformRescheduleUrl?: string | null;
-    type: string;
-    organizer: Person;
-    team?: {
-      id: number;
-    };
-  },
-  bookingUid: string
-): string => {
-  if (calEvent.platformRescheduleUrl) {
-    return buildPlatformRescheduleLink({
-      platformRescheduleUrl: calEvent.platformRescheduleUrl,
-      uid: bookingUid,
-      slug: calEvent.type,
-      username: calEvent.organizer.username ?? undefined,
-      teamId: calEvent.team?.id,
-    });
-  }
-  return "";
 };
 
 export const getRescheduleLink = ({
@@ -379,8 +260,6 @@ export const getRescheduleLink = ({
   attendee,
 }: {
   calEvent: {
-    platformClientId?: string | null;
-    platformRescheduleUrl?: string | null;
     type: string;
     organizer: Person;
     team?: {
@@ -394,11 +273,7 @@ export const getRescheduleLink = ({
 }): string => {
   const Uid = getUid(calEvent.uid);
 
-  if (calEvent.platformClientId) {
-    return getPlatformRescheduleLink(calEvent, Uid);
-  }
-
-  return buildStandardRescheduleLink({
+  return buildRescheduleLink({
     bookerUrl: calEvent.bookerUrl ?? WEBAPP_URL,
     uid: Uid,
     rescheduledBy: attendee?.email,

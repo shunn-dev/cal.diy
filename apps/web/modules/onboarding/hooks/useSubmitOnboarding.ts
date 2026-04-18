@@ -1,6 +1,4 @@
 import { useFlagMap } from "@calcom/features/flags/context/provider";
-import { CreationSource } from "@calcom/prisma/enums";
-import { trpc } from "@calcom/trpc/react";
 import { showToast } from "@calcom/ui/components/toast";
 import { useState } from "react";
 import type { OnboardingState } from "../store/onboarding-store";
@@ -93,8 +91,6 @@ export const useSubmitOnboarding = () => {
         orgOwnerEmail: userEmail,
         seats: null,
         pricePerSeat: null,
-        isPlatform: false,
-        creationSource: CreationSource.WEBAPP,
         teams: teamsData,
         invitedMembers: allInvitedMembers,
         ...(options?.billingPeriod && { billingPeriod: options.billingPeriod }),

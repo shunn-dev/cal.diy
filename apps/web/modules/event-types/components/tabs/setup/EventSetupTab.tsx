@@ -1,4 +1,3 @@
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import type { LocationCustomClassNames } from "@calcom/features/eventtypes/components/locations/types";
 import type {
   EventTypeSetupProps,
@@ -72,7 +71,6 @@ export const EventSetupTab = (
   }
 ) => {
   const { t } = useLocale();
-  const isPlatform = useIsPlatform();
   const formMethods = useFormContext<FormValues>();
   const { eventType, team, urlPrefix, hasOrgBranding, customClassNames, orgId } = props;
 
@@ -134,42 +132,29 @@ export const EventSetupTab = (
             {...formMethods.register("title")}
           />
           <div>
-            {isPlatform ? (
-              <TextAreaField
-                {...formMethods.register("description", {
-                  disabled: descriptionLockedProps.disabled,
-                })}
-                placeholder={t("quick_video_meeting")}
-                className={customClassNames?.titleSection?.descriptionInput?.input}
-                labelProps={{
-                  className: customClassNames?.titleSection?.descriptionInput?.label,
+            <>
+              <Label htmlFor="editor">
+                {t("description")}
+                {(isManagedEventType || isChildrenManagedEventType) && shouldLockIndicator("description")}
+              </Label>
+              <Editor
+                getText={() => md.render(formMethods.getValues("description") || "")}
+                setText={(value: string) => {
+                  // Clean up non-breaking spaces
+                  const cleanedValue = value.replace(/&nbsp;/g, " ");
+                  const markdownValue = turndown(cleanedValue);
+                  formMethods.setValue("description", markdownValue, { shouldDirty: true });
                 }}
+                placeholder={t("quick_video_meeting")}
+                editable={!descriptionLockedProps.disabled}
+                firstRender={firstRender}
+                setFirstRender={setFirstRender}
               />
-            ) : (
-              <>
-                <Label htmlFor="editor">
-                  {t("description")}
-                  {(isManagedEventType || isChildrenManagedEventType) && shouldLockIndicator("description")}
-                </Label>
-                <Editor
-                  getText={() => md.render(formMethods.getValues("description") || "")}
-                  setText={(value: string) => {
-                    // Clean up non-breaking spaces
-                    const cleanedValue = value.replace(/&nbsp;/g, " ");
-                    const markdownValue = turndown(cleanedValue);
-                    formMethods.setValue("description", markdownValue, { shouldDirty: true });
-                  }}
-                  placeholder={t("quick_video_meeting")}
-                  editable={!descriptionLockedProps.disabled}
-                  firstRender={firstRender}
-                  setFirstRender={setFirstRender}
-                />
-              </>
-            )}
+            </>
           </div>
           <TextField
             required
-            label={isPlatform ? "Slug" : t("URL")}
+            label={t("URL")}
             {...(isManagedEventType || isChildrenManagedEventType ? urlLockedProps : {})}
             defaultValue={eventType.slug}
             data-testid="event-slug"
@@ -180,17 +165,15 @@ export const EventSetupTab = (
             labelClassName={classNames(customClassNames?.titleSection?.urlInput?.label)}
             className={classNames("pl-0", customClassNames?.titleSection?.urlInput?.input)}
             addOnLeading={
-              isPlatform ? undefined : (
-                <span className="inline-block min-w-0 max-w-24 overflow-hidden text-ellipsis whitespace-nowrap md:max-w-56">
-                  {urlPrefix}/
-                  {!isManagedEventType
-                    ? team
-                      ? (hasOrgBranding ? "" : "team/") + team.slug
-                      : formMethods.getValues("users")[0].username
-                    : t("username_placeholder")}
-                  /
-                </span>
-              )
+              <span className="inline-block min-w-0 max-w-24 overflow-hidden text-ellipsis whitespace-nowrap md:max-w-56">
+                {urlPrefix}/
+                {!isManagedEventType
+                  ? team
+                    ? (hasOrgBranding ? "" : "team/") + team.slug
+                    : formMethods.getValues("users")[0].username
+                  : t("username_placeholder")}
+                /
+              </span>
             }
             {...formMethods.register("slug", {
               setValueAs: (v) => slugify(v),
@@ -416,7 +399,7 @@ export const EventSetupTab = (
             </div>
           </div>
         </Tooltip>
-        {eventType.schedulingType === SchedulingType.ROUND_ROBIN && !isPlatform && (
+        {eventType.schedulingType === SchedulingType.ROUND_ROBIN && (
           <HostLocations eventTypeId={eventType.id} locationOptions={props.locationOptions} />
         )}
       </div>

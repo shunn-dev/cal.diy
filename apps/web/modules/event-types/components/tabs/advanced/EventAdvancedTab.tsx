@@ -1,7 +1,4 @@
 import { getPaymentAppData } from "@calcom/app-store/_utils/payments/getPaymentAppData";
-import { useAtomsContext } from "@calcom/atoms/hooks/useAtomsContext";
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
-import { Timezone as PlatformTimzoneSelect } from "@calcom/atoms/timezone";
 import getLocationsOptionsForSelect from "@calcom/features/bookings/lib/getLocationOptionsForSelect";
 import DestinationCalendarSelector from "@calcom/features/calendars/components/DestinationCalendarSelector";
 import { LearnMoreLink } from "@calcom/features/eventtypes/components/LearnMoreLink";
@@ -44,9 +41,8 @@ import {
   SelectedCalendarsSettingsWebWrapperSkeleton,
 } from "@calcom/web/modules/calendars/components/SelectedCalendarsSettingsWebWrapper";
 import { MultiplePrivateLinksController } from "@calcom/web/modules/event-types/components";
-import AddVerifiedEmail from "@calcom/web/modules/event-types/components/AddVerifiedEmail";
 import { BookerLayoutSelector } from "@calcom/web/modules/settings/components/BookerLayoutSelector";
-import { TimezoneSelect as WebTimezoneSelect } from "@calcom/web/modules/timezone/components/TimezoneSelect";
+import { TimezoneSelect } from "@calcom/web/modules/timezone/components/TimezoneSelect";
 import { InfoIcon, PencilIcon } from "@coss/ui/icons";
 import type { Dispatch, SetStateAction } from "react";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -338,7 +334,6 @@ const calendarComponents = {
      * a team event. Since we don't have logic to handle each attendee calendar (for now).
      */
 
-    const isPlatform = useIsPlatform();
     const isConnectedCalendarSettingsApplicable = !isTeamEventType || isChildrenManagedEventType;
     const isConnectedCalendarSettingsLoading = calendarsQuery.isPending;
     const showConnectedCalendarSettings =
@@ -372,21 +367,19 @@ const calendarComponents = {
             ? showConnectedCalendarSettings && (
                 <div className="mt-4">
                   <Suspense fallback={<SelectedCalendarsSettingsWebWrapperSkeleton />}>
-                    {!isPlatform && (
-                      <SelectedCalendarsSettingsWebWrapper
-                        eventTypeId={eventType.id}
-                        disabledScope={SelectedCalendarSettingsScope.User}
-                        disableConnectionModification={true}
-                        scope={selectedCalendarSettingsScope}
-                        destinationCalendarId={destinationCalendar?.externalId}
-                        setScope={(scope) => {
-                          const chosenScopeIsEventLevel = scope === SelectedCalendarSettingsScope.EventType;
-                          formMethods.setValue("useEventLevelSelectedCalendars", chosenScopeIsEventLevel, {
-                            shouldDirty: true,
-                          });
-                        }}
-                      />
-                    )}
+                    <SelectedCalendarsSettingsWebWrapper
+                      eventTypeId={eventType.id}
+                      disabledScope={SelectedCalendarSettingsScope.User}
+                      disableConnectionModification={true}
+                      scope={selectedCalendarSettingsScope}
+                      destinationCalendarId={destinationCalendar?.externalId}
+                      setScope={(scope) => {
+                        const chosenScopeIsEventLevel = scope === SelectedCalendarSettingsScope.EventType;
+                        formMethods.setValue("useEventLevelSelectedCalendars", chosenScopeIsEventLevel, {
+                          shouldDirty: true,
+                        });
+                      }}
+                    />
                   </Suspense>
                 </div>
               )
@@ -410,8 +403,6 @@ export const EventAdvancedTab = ({
   orgId,
   localeOptions,
 }: EventAdvancedTabProps) => {
-  const isPlatform = useIsPlatform();
-  const platformContext = useAtomsContext();
   const formMethods = useFormContext<FormValues>();
   const { t } = useLocale();
   const [showEventNameTip, setShowEventNameTip] = useState(false);
@@ -565,18 +556,7 @@ export const EventAdvancedTab = ({
       .map((secondaryEmail) => ({ label: secondaryEmail.email, value: secondaryEmail.id })),
   ];
 
-  const removePlatformClientIdFromEmail = (email: string, clientId: string) =>
-    email.replace(`+${clientId}`, "");
-
   let userEmail = user?.email || "";
-
-  if (isPlatform && platformContext.clientId) {
-    verifiedSecondaryEmails = verifiedSecondaryEmails.map((email) => ({
-      ...email,
-      label: removePlatformClientIdFromEmail(email.label, platformContext.clientId),
-    }));
-    userEmail = removePlatformClientIdFromEmail(userEmail, platformContext.clientId);
-  }
 
   const metadata = formMethods.watch("metadata");
   const paymentAppData = useMemo(() => {
@@ -592,10 +572,6 @@ export const EventAdvancedTab = ({
     () => !Number.isNaN(paymentAppData.price) && paymentAppData.price > 0,
     [paymentAppData]
   );
-
-  const TimezoneSelect = useMemo(() => {
-    return isPlatform ? PlatformTimzoneSelect : WebTimezoneSelect;
-  }, [isPlatform]);
 
   return (
     <div className="stack-y-4 flex flex-col">
@@ -661,43 +637,41 @@ export const EventAdvancedTab = ({
           />
         </div>
       </div>
-      {!isPlatform && (
-        <Controller
-          name="requiresCancellationReason"
-          render={({ field: { value, onChange } }) => {
-            const cancellationReasonOptions = [
-              { value: CancellationReasonRequirement.MANDATORY_BOTH, label: t("mandatory_for_both") },
-              {
-                value: CancellationReasonRequirement.MANDATORY_HOST_ONLY,
-                label: t("mandatory_for_host_only"),
-              },
-              {
-                value: CancellationReasonRequirement.MANDATORY_ATTENDEE_ONLY,
-                label: t("mandatory_for_attendee_only"),
-              },
-              { value: CancellationReasonRequirement.OPTIONAL_BOTH, label: t("optional_for_both") },
-            ];
-            return (
-              <div className="border-subtle rounded-lg border px-4 py-6 sm:px-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-default text-sm font-semibold">{t("require_cancellation_reason")}</p>
-                    <p className="text-default text-sm">{t("require_cancellation_reason_description")}</p>
-                  </div>
-                  <Select
-                    value={cancellationReasonOptions.find(
-                      (opt) => opt.value === (value || CancellationReasonRequirement.MANDATORY_HOST_ONLY)
-                    )}
-                    options={cancellationReasonOptions}
-                    onChange={(selected) => onChange(selected?.value)}
-                    className="w-52"
-                  />
+      <Controller
+        name="requiresCancellationReason"
+        render={({ field: { value, onChange } }) => {
+          const cancellationReasonOptions = [
+            { value: CancellationReasonRequirement.MANDATORY_BOTH, label: t("mandatory_for_both") },
+            {
+              value: CancellationReasonRequirement.MANDATORY_HOST_ONLY,
+              label: t("mandatory_for_host_only"),
+            },
+            {
+              value: CancellationReasonRequirement.MANDATORY_ATTENDEE_ONLY,
+              label: t("mandatory_for_attendee_only"),
+            },
+            { value: CancellationReasonRequirement.OPTIONAL_BOTH, label: t("optional_for_both") },
+          ];
+          return (
+            <div className="border-subtle rounded-lg border px-4 py-6 sm:px-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-default text-sm font-semibold">{t("require_cancellation_reason")}</p>
+                  <p className="text-default text-sm">{t("require_cancellation_reason_description")}</p>
                 </div>
+                <Select
+                  value={cancellationReasonOptions.find(
+                    (opt) => opt.value === (value || CancellationReasonRequirement.MANDATORY_HOST_ONLY)
+                  )}
+                  options={cancellationReasonOptions}
+                  onChange={(selected) => onChange(selected?.value)}
+                  className="w-52"
+                />
               </div>
-            );
-          }}
-        />
-      )}
+            </div>
+          );
+        }}
+      />
       <RequiresConfirmationController
         metadata={formMethods.getValues("metadata")}
         requiresConfirmation={requiresConfirmation}
@@ -705,43 +679,36 @@ export const EventAdvancedTab = ({
         onRequiresConfirmation={setRequiresConfirmation}
         customClassNames={customClassNames?.requiresConfirmation}
       />
-
-      {!isPlatform && (
-        <>
-          <Controller
-            name="disabledCancelling"
-            render={({ field: { onChange, value } }) => (
-              <SettingsToggle
-                labelClassName="text-sm"
-                toggleSwitchAtTheEnd={true}
-                switchContainerClassName="border-subtle rounded-lg border py-6 px-4 sm:px-6"
-                title={t("disable_cancelling")}
-                data-testid="disable-cancelling-toggle"
-                {...disableCancellingLocked}
-                description={
-                  <LearnMoreLink
-                    t={t}
-                    i18nKey="description_disable_cancelling"
-                    href="https://cal.com/help/event-types/disable-canceling-rescheduling#disable-cancelling"
-                  />
-                }
-                checked={value}
-                onCheckedChange={(val) => {
-                  onChange(val);
-                }}
+      <Controller
+        name="disabledCancelling"
+        render={({ field: { onChange, value } }) => (
+          <SettingsToggle
+            labelClassName="text-sm"
+            toggleSwitchAtTheEnd={true}
+            switchContainerClassName="border-subtle rounded-lg border py-6 px-4 sm:px-6"
+            title={t("disable_cancelling")}
+            data-testid="disable-cancelling-toggle"
+            {...disableCancellingLocked}
+            description={
+              <LearnMoreLink
+                t={t}
+                i18nKey="description_disable_cancelling"
+                href="https://cal.com/help/event-types/disable-canceling-rescheduling#disable-cancelling"
               />
-            )}
+            }
+            checked={value}
+            onCheckedChange={(val) => {
+              onChange(val);
+            }}
           />
-
-          <DisableReschedulingController
-            eventType={eventType}
-            disableRescheduling={disableRescheduling}
-            onDisableRescheduling={setDisableRescheduling}
-            customClassNames={customClassNames?.disableRescheduling}
-          />
-        </>
-      )}
-
+        )}
+      />
+      <DisableReschedulingController
+        eventType={eventType}
+        disableRescheduling={disableRescheduling}
+        onDisableRescheduling={setDisableRescheduling}
+        customClassNames={customClassNames?.disableRescheduling}
+      />
       <Controller
         name="canSendCalVideoTranscriptionEmails"
         render={({ field: { value, onChange } }) => (
@@ -765,69 +732,65 @@ export const EventAdvancedTab = ({
           />
         )}
       />
-      {!isPlatform && (
-        <Controller
-          name="autoTranslateDescriptionEnabled"
-          render={({ field: { value, onChange } }) => (
-            <SettingsToggle
-              labelClassName="text-sm"
-              title={t("translate_description_button")}
-              checked={value}
-              onCheckedChange={(e) => onChange(e)}
-              disabled={!orgId}
-              tooltip={!orgId ? t("orgs_upgrade_to_enable_feature") : undefined}
-              data-testid="ai_translation_toggle"
-              toggleSwitchAtTheEnd={true}
-              switchContainerClassName="border-subtle rounded-lg border py-6 px-4 sm:px-6"
-              description={t("translate_description_button_description")}
-            />
-          )}
-        />
-      )}
-      {!isPlatform && (
-        <Controller
-          name="interfaceLanguage"
-          control={formMethods.control}
-          defaultValue={eventType.interfaceLanguage ?? null}
-          render={({ field: { value, onChange } }) => (
-            <SettingsToggle
-              labelClassName="text-sm"
-              toggleSwitchAtTheEnd={true}
-              switchContainerClassName={classNames(
-                "border-subtle rounded-lg border py-6 px-4 sm:px-6",
-                interfaceLanguageVisible && "rounded-b-none"
-              )}
-              childrenClassName="lg:ml-0"
-              data-testid="event-interface-language-toggle"
-              title={t("interface_language")}
-              description={t("interface_language_description")}
-              checked={interfaceLanguageVisible}
-              {...shouldLockIndicator("interfaceLanguage")}
-              onCheckedChange={(e) => {
-                setInterfaceLanguageVisible(e);
-                if (!e) {
-                  // disables the setting
-                  formMethods.setValue("interfaceLanguage", null, { shouldDirty: true });
-                } else {
-                  // "" is default value which means visitors browser language
-                  formMethods.setValue("interfaceLanguage", "", { shouldDirty: true });
-                }
-              }}>
-              <div className="rounded-b-lg border border-subtle border-t-0 p-6">
-                <Select<{ label: string; value: string }>
-                  data-testid="event-interface-language"
-                  className="capitalize"
-                  options={interfaceLanguageOptions}
-                  onChange={(option) => {
-                    onChange(option?.value);
-                  }}
-                  value={interfaceLanguageOptions.find((option) => option.value === value) || undefined}
-                />
-              </div>
-            </SettingsToggle>
-          )}
-        />
-      )}
+      <Controller
+        name="autoTranslateDescriptionEnabled"
+        render={({ field: { value, onChange } }) => (
+          <SettingsToggle
+            labelClassName="text-sm"
+            title={t("translate_description_button")}
+            checked={value}
+            onCheckedChange={(e) => onChange(e)}
+            disabled={!orgId}
+            tooltip={!orgId ? t("orgs_upgrade_to_enable_feature") : undefined}
+            data-testid="ai_translation_toggle"
+            toggleSwitchAtTheEnd={true}
+            switchContainerClassName="border-subtle rounded-lg border py-6 px-4 sm:px-6"
+            description={t("translate_description_button_description")}
+          />
+        )}
+      />
+      <Controller
+        name="interfaceLanguage"
+        control={formMethods.control}
+        defaultValue={eventType.interfaceLanguage ?? null}
+        render={({ field: { value, onChange } }) => (
+          <SettingsToggle
+            labelClassName="text-sm"
+            toggleSwitchAtTheEnd={true}
+            switchContainerClassName={classNames(
+              "border-subtle rounded-lg border py-6 px-4 sm:px-6",
+              interfaceLanguageVisible && "rounded-b-none"
+            )}
+            childrenClassName="lg:ml-0"
+            data-testid="event-interface-language-toggle"
+            title={t("interface_language")}
+            description={t("interface_language_description")}
+            checked={interfaceLanguageVisible}
+            {...shouldLockIndicator("interfaceLanguage")}
+            onCheckedChange={(e) => {
+              setInterfaceLanguageVisible(e);
+              if (!e) {
+                // disables the setting
+                formMethods.setValue("interfaceLanguage", null, { shouldDirty: true });
+              } else {
+                // "" is default value which means visitors browser language
+                formMethods.setValue("interfaceLanguage", "", { shouldDirty: true });
+              }
+            }}>
+            <div className="rounded-b-lg border border-subtle border-t-0 p-6">
+              <Select<{ label: string; value: string }>
+                data-testid="event-interface-language"
+                className="capitalize"
+                options={interfaceLanguageOptions}
+                onChange={(option) => {
+                  onChange(option?.value);
+                }}
+                value={interfaceLanguageOptions.find((option) => option.value === value) || undefined}
+              />
+            </div>
+          </SettingsToggle>
+        )}
+      />
       <Controller
         name="requiresBookerEmailVerification"
         render={({ field: { value, onChange } }) => (
@@ -969,58 +932,56 @@ export const EventAdvancedTab = ({
           </>
         )}
       />
-      {!isPlatform && (
-        <Controller
-          name="multiplePrivateLinks"
-          render={() => {
-            return (
-              <SettingsToggle
-                labelClassName="text-sm"
-                toggleSwitchAtTheEnd={true}
-                switchContainerClassName={classNames(
-                  "border-subtle rounded-lg border py-6 px-4 sm:px-6",
-                  multiplePrivateLinksVisible && "rounded-b-none"
-                )}
-                childrenClassName="lg:ml-0"
-                data-testid="multiplePrivateLinksCheck"
-                title={t("multiple_private_links_title")}
-                {...multiplePrivateLinksLocked}
-                description={
-                  <LearnMoreLink
-                    t={t}
-                    i18nKey="multiple_private_links_description"
-                    href="https://cal.com/help/event-types/private-links"
-                  />
+      <Controller
+        name="multiplePrivateLinks"
+        render={() => {
+          return (
+            <SettingsToggle
+              labelClassName="text-sm"
+              toggleSwitchAtTheEnd={true}
+              switchContainerClassName={classNames(
+                "border-subtle rounded-lg border py-6 px-4 sm:px-6",
+                multiplePrivateLinksVisible && "rounded-b-none"
+              )}
+              childrenClassName="lg:ml-0"
+              data-testid="multiplePrivateLinksCheck"
+              title={t("multiple_private_links_title")}
+              {...multiplePrivateLinksLocked}
+              description={
+                <LearnMoreLink
+                  t={t}
+                  i18nKey="multiple_private_links_description"
+                  href="https://cal.com/help/event-types/private-links"
+                />
+              }
+              tooltip={isManagedEventType ? t("managed_event_field_parent_control_disabled") : ""}
+              checked={multiplePrivateLinksVisible}
+              onCheckedChange={(e) => {
+                if (!e) {
+                  formMethods.setValue("multiplePrivateLinks", [], { shouldDirty: true });
+                } else {
+                  formMethods.setValue(
+                    "multiplePrivateLinks",
+                    [generateHashedLink(formMethods.getValues("users")[0]?.id ?? team?.id)],
+                    { shouldDirty: true }
+                  );
                 }
-                tooltip={isManagedEventType ? t("managed_event_field_parent_control_disabled") : ""}
-                checked={multiplePrivateLinksVisible}
-                onCheckedChange={(e) => {
-                  if (!e) {
-                    formMethods.setValue("multiplePrivateLinks", [], { shouldDirty: true });
-                  } else {
-                    formMethods.setValue(
-                      "multiplePrivateLinks",
-                      [generateHashedLink(formMethods.getValues("users")[0]?.id ?? team?.id)],
-                      { shouldDirty: true }
-                    );
-                  }
-                  setMultiplePrivateLinksVisible(e);
-                }}>
-                {!isManagedEventType && (
-                  <div className="rounded-b-lg border border-subtle border-t-0 p-6">
-                    <MultiplePrivateLinksController
-                      team={team}
-                      bookerUrl={eventType.bookerUrl}
-                      setMultiplePrivateLinksVisible={setMultiplePrivateLinksVisible}
-                      userTimeZone={userTimeZone}
-                    />
-                  </div>
-                )}
-              </SettingsToggle>
-            );
-          }}
-        />
-      )}
+                setMultiplePrivateLinksVisible(e);
+              }}>
+              {!isManagedEventType && (
+                <div className="rounded-b-lg border border-subtle border-t-0 p-6">
+                  <MultiplePrivateLinksController
+                    team={team}
+                    bookerUrl={eventType.bookerUrl}
+                    setMultiplePrivateLinksVisible={setMultiplePrivateLinksVisible}
+                    userTimeZone={userTimeZone}
+                  />
+                </div>
+              )}
+            </SettingsToggle>
+          );
+        }}
+      />
       <Controller
         name="hideOrganizerEmail"
         render={({ field: { value, onChange } }) => (
@@ -1178,9 +1139,6 @@ export const EventAdvancedTab = ({
                   e ? customReplyToEmail || eventType.customReplyToEmail || verifiedEmails?.[0] || null : null
                 );
               }}>
-              {isPlatform && (
-                <AddVerifiedEmail username={eventType.users[0]?.name || "there"} showToast={showToast} />
-              )}
               <div className="rounded-b-lg border border-subtle border-t-0 p-6">
                 <SelectField
                   className="w-full"

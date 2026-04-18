@@ -3,8 +3,6 @@ import z from "zod";
 
 import { timeZoneSchema } from "@calcom/lib/dayjs/timeZone.schema";
 
-import { CreationSource } from "@calcom/prisma/enums";
-
 export const bookingCreateBodySchema = z.object({
   end: z.string().optional(),
   eventTypeId: z.number(),
@@ -45,7 +43,6 @@ export const bookingCreateBodySchema = z.object({
     })
     .optional(),
   dub_id: z.string().nullish(),
-  creationSource: z.nativeEnum(CreationSource).optional(),
   verificationCode: z.string().optional(),
 });
 

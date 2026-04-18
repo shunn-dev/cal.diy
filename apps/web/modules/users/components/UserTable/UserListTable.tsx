@@ -186,7 +186,6 @@ function UserListTableContent({
   const { t } = useLocale();
 
   const { data: session } = useSession();
-  const isPlatformUser = false;
   const [state, dispatch] = useReducer(reducer, initialState);
   const [isDownloading, setIsDownloading] = useState(false);
   const [rowSelection, setRowSelection] = useState({});
@@ -700,30 +699,28 @@ function UserListTableContent({
             <p className="shrink-0 px-2 text-center text-brand-subtle text-xs leading-none sm:font-medium sm:text-sm">
               {t("number_selected", { count: numberOfSelectedRows })}
             </p>
-            {!isPlatformUser && (
-              <>
-                {permissions?.canChangeMemberRole && (
-                  <DeleteBulkUsers
-                    users={table.getSelectedRowModel().flatRows.map((row) => row.original)}
-                    onRemove={() => table.toggleAllPageRowsSelected(false)}
-                  />
-                )}
-                {numberOfSelectedRows >= 2 && (
-                  <DataTableSelectionBar.Button
-                    color="secondary"
-                    onClick={() => setDynamicLinkVisible(!dynamicLinkVisible)}
-                    icon="handshake">
-                    {t("group_meeting")}
-                  </DataTableSelectionBar.Button>
-                )}
-                {(permissions?.canChangeMemberRole ?? adminOrOwner) && (
-                  <EventTypesList
-                    table={table}
-                    orgTeams={teams?.map((t) => ({ id: t.id, slug: t.slug ?? "", title: t.name }))}
-                  />
-                )}
-              </>
-            )}
+            <>
+              {permissions?.canChangeMemberRole && (
+                <DeleteBulkUsers
+                  users={table.getSelectedRowModel().flatRows.map((row) => row.original)}
+                  onRemove={() => table.toggleAllPageRowsSelected(false)}
+                />
+              )}
+              {numberOfSelectedRows >= 2 && (
+                <DataTableSelectionBar.Button
+                  color="secondary"
+                  onClick={() => setDynamicLinkVisible(!dynamicLinkVisible)}
+                  icon="handshake">
+                  {t("group_meeting")}
+                </DataTableSelectionBar.Button>
+              )}
+              {(permissions?.canChangeMemberRole ?? adminOrOwner) && (
+                <EventTypesList
+                  table={table}
+                  orgTeams={teams?.map((t) => ({ id: t.id, slug: t.slug ?? "", title: t.name }))}
+                />
+              )}
+            </>
             {(permissions?.canRemove ?? adminOrOwner) && (
               <DeleteBulkUsers
                 users={table.getSelectedRowModel().flatRows.map((row) => row.original)}

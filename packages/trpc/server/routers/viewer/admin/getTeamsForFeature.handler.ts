@@ -16,7 +16,6 @@ export const getTeamsForFeatureHandler = async ({ ctx, input }: GetTeamsOptions)
   const { featureId, limit = 10, cursor, searchTerm } = input;
 
   const whereClause = {
-    isPlatform: false,
     ...(searchTerm
       ? {
           OR: [

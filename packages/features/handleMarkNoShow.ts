@@ -1,14 +1,10 @@
 import { AttendeeRepository } from "@calcom/features/bookings/repositories/AttendeeRepository";
 import { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
 import { BookingAccessService } from "@calcom/features/bookings/services/BookingAccessService";
-import { WebhookService } from "@calcom/features/webhooks/lib/WebhookService";
 import { HttpError } from "@calcom/lib/http-error";
 import logger from "@calcom/lib/logger";
 import { getTranslation } from "@calcom/i18n/server";
-import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 import { prisma } from "@calcom/prisma";
-import { WebhookTriggerEvents } from "@calcom/prisma/enums";
-import { bookingMetadataSchema, type PlatformClientParams } from "@calcom/prisma/zod-utils";
 import type { TFunction } from "i18next";
 import { z } from "zod";
 
@@ -41,23 +37,10 @@ import handleSendingAttendeeNoShowDataToApps from "./noShow/handleSendingAttende
 
 export type NoShowAttendees = { email: string; noShow: boolean }[];
 
-type GetWebhooksServiceArgs = {
-  platformClientId?: string;
-  booking: {
-    id: number;
-    eventType: {
-      id: number;
-      teamId: number | null;
-      userId: number | null;
-    } | null;
-  } | null;
-};
-
 type HandleMarkHostNoShowArgs = {
   bookingUid: string;
   noShowHost: boolean;
   locale?: string;
-  platformClientParams?: PlatformClientParams;
 };
 
 type HandleMarkAttendeesAndHostNoShowArgs = {
@@ -66,7 +49,6 @@ type HandleMarkAttendeesAndHostNoShowArgs = {
   noShowHost?: boolean;
   userId: number;
   locale?: string;
-  platformClientParams?: PlatformClientParams;
 };
 
 type HandleMarkNoShowArgs = {
@@ -75,7 +57,6 @@ type HandleMarkNoShowArgs = {
   noShowHost?: boolean;
   userId?: number;
   locale?: string;
-  platformClientParams?: PlatformClientParams;
 };
 
 const buildResultPayload = async ({
@@ -170,7 +151,6 @@ const handleMarkNoShow = async ({
   noShowHost,
   userId,
   locale,
-  platformClientParams,
 }: HandleMarkNoShowArgs): Promise<ResponsePayloadResult> => {
   const responsePayload = new ResponsePayload();
   const t = await getTranslation(locale ?? "en", "common");
@@ -196,18 +176,6 @@ const handleMarkNoShow = async ({
         attendees,
         t,
         emailToAttendeeMap,
-      });
-      const { webhooks, bookingId } = await getWebhooksService({
-        platformClientId: platformClientParams?.platformClientId,
-        booking,
-      });
-
-      await webhooks.sendPayload({
-        ...payload,
-        /** We send webhook message pre-translated, on client we already handle this */
-        bookingUid,
-        bookingId,
-        ...(platformClientParams ? platformClientParams : {}),
       });
 
       responsePayload.setAttendees(payload.attendees);
@@ -258,19 +226,6 @@ const updateAttendees = async ({
     .map((x) => ({ email: x.email, noShow: x.noShow }));
 };
 
-const getWebhooksService = async ({ platformClientId, booking }: GetWebhooksServiceArgs) => {
-  const webhooks = await WebhookService.init({
-    teamId: null,
-    userId: booking?.eventType?.userId,
-    eventTypeId: booking?.eventType?.id,
-    orgId: undefined,
-    triggerEvent: WebhookTriggerEvents.BOOKING_NO_SHOW_UPDATED,
-    oAuthClientId: platformClientId,
-  });
-
-  return { webhooks, bookingId: booking?.id };
-};
-
 const assertCanAccessBooking = async (bookingUid: string, userId?: number) => {
   if (!userId) throw new HttpError({ statusCode: 401 });
 
@@ -300,13 +255,11 @@ export const handleMarkHostNoShow = async ({
   bookingUid,
   noShowHost,
   locale,
-  platformClientParams,
 }: HandleMarkHostNoShowArgs): Promise<ResponsePayloadResult> => {
   return handleMarkNoShow({
     bookingUid,
     noShowHost,
     locale,
-    platformClientParams,
   });
 };
 
@@ -321,7 +274,6 @@ export const handleMarkAttendeesAndHostNoShow = async ({
   noShowHost,
   userId,
   locale,
-  platformClientParams,
 }: HandleMarkAttendeesAndHostNoShowArgs): Promise<ResponsePayloadResult> => {
   return handleMarkNoShow({
     bookingUid,
@@ -329,7 +281,6 @@ export const handleMarkAttendeesAndHostNoShow = async ({
     noShowHost,
     userId,
     locale,
-    platformClientParams,
   });
 };
 

@@ -9,7 +9,6 @@ import { getRichDescription, getUid } from "@calcom/lib/CalEventParser";
 import { CalendarAppDelegationCredentialError } from "@calcom/lib/CalendarAppError";
 import { ORGANIZER_EMAIL_EXEMPT_DOMAINS } from "@calcom/lib/constants";
 import { buildNonDelegationCredentials } from "@calcom/lib/delegationCredential";
-import { formatCalEvent } from "@calcom/lib/formatCalendarEvent";
 import logger from "@calcom/lib/logger";
 import { getPiiFreeCalendarEvent, getPiiFreeCredential } from "@calcom/lib/piiFreeData";
 import { safeStringify } from "@calcom/lib/safeStringify";
@@ -357,8 +356,7 @@ export const createEvent = async (
   externalId?: string
 ): Promise<EventResult<NewCalendarEventType>> => {
   // Some calendar libraries may edit the original event so let's clone it
-  const formattedEvent = formatCalEvent(originalEvent);
-  const uid: string = getUid(formattedEvent.uid);
+  const uid: string = getUid(originalEvent.uid);
   const calendar = await getCalendar(credential, "booking");
   let success = true;
   let calError: string | undefined;
@@ -366,15 +364,15 @@ export const createEvent = async (
   log.debug(
     "Creating calendar event",
     safeStringify({
-      calEvent: getPiiFreeCalendarEvent(formattedEvent),
+      calEvent: getPiiFreeCalendarEvent(originalEvent),
     })
   );
   // Check if the disabledNotes flag is set to true
-  if (formattedEvent.hideCalendarNotes) {
-    formattedEvent.additionalNotes = "Notes have been hidden by the organizer"; // TODO: i18n this string?
+  if (originalEvent.hideCalendarNotes) {
+    originalEvent.additionalNotes = "Notes have been hidden by the organizer"; // TODO: i18n this string?
   }
 
-  const calEvent = processEvent(formattedEvent);
+  const calEvent = processEvent(originalEvent);
 
   const externalCalendarIdWhenDelegationCredentialIsChosen = credential.delegatedToId
     ? externalId
@@ -403,9 +401,6 @@ export const createEvent = async (
             safeStringify(error),
             safeStringify({ calEvent: getPiiFreeCalendarEvent(calEvent) })
           );
-          // @TODO: This code will be off till we can investigate an error with it
-          //https://github.com/calcom/cal.diy/issues/3949
-          // await sendBrokenIntegrationEmail(calEvent, "calendar");
           return undefined;
         })
     : undefined;
@@ -450,13 +445,11 @@ export const updateEvent = async (
   bookingRefUid: string | null,
   externalCalendarId: string | null
 ): Promise<EventResult<NewCalendarEventType>> => {
-  const formattedEvent = formatCalEvent(rawCalEvent);
-
-  if (formattedEvent.hideCalendarNotes) {
-    formattedEvent.additionalNotes = "Notes have been hidden by the organizer"; // TODO: i18n this string?
+  if (rawCalEvent.hideCalendarNotes) {
+    rawCalEvent.additionalNotes = "Notes have been hidden by the organizer"; // TODO: i18n this string?
   }
 
-  const calEvent = processEvent(formattedEvent);
+  const calEvent = processEvent(rawCalEvent);
   const uid = getUid(calEvent.uid);
   const calendar = await getCalendar(credential, "booking");
   let success = false;
@@ -485,9 +478,6 @@ export const updateEvent = async (
             return event;
           })
           .catch(async (e: { calError: string }) => {
-            // @TODO: This code will be off till we can investigate an error with it
-            // @see https://github.com/calcom/cal.diy/issues/3949
-            // await sendBrokenIntegrationEmail(calEvent, "calendar");
             log.error(
               "updateEvent failed",
               safeStringify({ e, calEvent: getPiiFreeCalendarEvent(calEvent) })

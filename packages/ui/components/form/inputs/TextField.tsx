@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 import { InfoIcon } from "@coss/ui/icons";
 import { cva } from "class-variance-authority";
 import type React from "react";
@@ -58,11 +58,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   ref
 ) {
   return (
-    <input
-      {...props}
-      ref={ref}
-      className={classNames(inputStyles({ size }), isFullWidth && "w-full", className)}
-    />
+    <input {...props} ref={ref} className={cn(inputStyles({ size }), isFullWidth && "w-full", className)} />
   );
 });
 
@@ -85,13 +81,13 @@ const Addon = ({
 }: AddonProps) => (
   <div
     onClick={onClickAddon && onClickAddon}
-    className={classNames(
+    className={cn(
       "flex shrink-0 items-center justify-center whitespace-nowrap",
       onClickAddon && "pointer-events-auto cursor-pointer disabled:hover:cursor-not-allowed",
       className
     )}>
     <span
-      className={classNames(
+      className={cn(
         "text-sm font-medium leading-none",
         error ? "text-error" : "text-muted peer-disabled:opacity-50"
       )}>
@@ -140,12 +136,12 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
   };
 
   return (
-    <div className={classNames(containerClassName)}>
+    <div className={cn(containerClassName)}>
       {!!name && !noLabel && (
         <Label
           htmlFor={id}
           {...labelProps}
-          className={classNames(labelClassName, labelSrOnly && "sr-only", props.error && "text-error")}>
+          className={cn(labelClassName, labelSrOnly && "sr-only", props.error && "text-error")}>
           {label}
           {showAsteriskIndicator && !readOnly && passThrough.required ? (
             <span className="text-default ml-1 font-medium">*</span>
@@ -156,7 +152,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
       {addOnLeading || addOnSuffix ? (
         <div
           dir="ltr"
-          className={classNames(
+          className={cn(
             inputStyles({ size }),
             "group relative mb-1 flex min-w-0 items-center gap-1",
             "focus-within:shadow-outline-gray-focused focus-within:border-emphasis",
@@ -167,7 +163,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
             <Addon
               size={size ?? "md"}
               position="start"
-              className={classNames(addOnClassname)}
+              className={cn(addOnClassname)}
               onClickAddon={handleFocusInput}>
               {addOnLeading}
             </Addon>
@@ -177,7 +173,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
             id={id}
             type={type}
             placeholder={placeholder}
-            className={classNames(
+            className={cn(
               "w-full min-w-0 truncate border-0 bg-transparent focus:outline-none focus:ring-0",
               "text-default rounded-lg text-sm font-medium leading-none",
               "placeholder:text-muted disabled:cursor-not-allowed disabled:bg-transparent",
@@ -204,7 +200,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
                 handleFocusInput(e);
                 onClickAddon?.(e);
               }}
-              className={classNames(addOnClassname)}>
+              className={cn(addOnClassname)}>
               {addOnSuffix}
             </Addon>
           )}
@@ -225,7 +221,7 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function
           type={type}
           placeholder={placeholder}
           size={size}
-          className={classNames(
+          className={cn(
             "w-full min-w-0 truncate focus:outline-none focus:ring-0",
             "text-default rounded-lg text-sm font-medium leading-none",
             "placeholder:text-muted disabled:cursor-not-allowed",

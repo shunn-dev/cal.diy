@@ -369,7 +369,6 @@ export class MembershipRepository {
             email: true,
             locale: true,
             defaultScheduleId: true,
-            isPlatformManaged: true,
             timeZone: true,
             eventTypes: {
               select: {
@@ -387,28 +386,16 @@ export class MembershipRepository {
       where: { userId },
       select: {
         accepted: true,
-        user: {
-          select: {
-            isPlatformManaged: true,
-          },
-        },
         team: {
           select: {
             slug: true,
             isOrganization: true,
-            isPlatform: true,
             metadata: true,
-            platformBilling: {
-              select: {
-                plan: true,
-              },
-            },
             parent: {
               select: {
                 isOrganization: true,
                 slug: true,
                 metadata: true,
-                isPlatform: true,
               },
             },
           },

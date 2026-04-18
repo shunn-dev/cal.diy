@@ -1,4 +1,3 @@
-import { Timezone as PlatformTimezoneSelect } from "@calcom/atoms/timezone";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import { useBookerTime } from "@calcom/features/bookings/Booker/hooks/useBookerTime";
 import { fadeInUp } from "@calcom/features/bookings/Booker/config";
@@ -13,19 +12,12 @@ import type { EventTypeTranslation } from "@calcom/prisma/client";
 import { EventTypeAutoTranslatedField } from "@calcom/prisma/enums";
 import { EventMetaBlock } from "@calcom/web/modules/bookings/components/event-meta/Details";
 import { m } from "framer-motion";
-import dynamic from "next/dynamic";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { shallow } from "zustand/shallow";
 import i18nConfigration from "../../../../../i18n.json";
 import { EventDetails, EventMembers, EventMetaSkeleton, EventTitle } from "./event-meta";
 import { ScrollableWithGradients } from "./ScrollableWithGradients";
-
-const WebTimezoneSelect = dynamic(
-  () => import("@calcom/web/modules/timezone/components/TimezoneSelect").then((mod) => mod.TimezoneSelect),
-  {
-    ssr: false,
-  }
-);
+import { TimezoneSelect } from "@calcom/web/modules/timezone/components/TimezoneSelect";
 
 const getTranslatedField = (
   translations: Array<Pick<EventTypeTranslation, "field" | "targetLocale" | "translatedText">>,
@@ -45,7 +37,6 @@ const getTranslatedField = (
 export const EventMeta = ({
   event,
   isPending,
-  isPlatform = true,
   isPrivateLink,
   classNames,
   locale,
@@ -81,7 +72,6 @@ export const EventMeta = ({
   > | null;
   isPending: boolean;
   isPrivateLink: boolean;
-  isPlatform?: boolean;
   classNames?: {
     eventMetaContainer?: string;
     eventMetaTitle?: string;
@@ -104,10 +94,6 @@ export const EventMeta = ({
   const bookingData = useBookerStoreContext((state) => state.bookingData);
   const rescheduleUid = useBookerStoreContext((state) => state.rescheduleUid);
   const { i18n, t } = useLocale();
-  const [TimezoneSelect] = useMemo(
-    () => (isPlatform ? [PlatformTimezoneSelect] : [WebTimezoneSelect]),
-    [isPlatform]
-  );
 
   useEffect(() => {
     //In case the event has lockTimeZone enabled ,set the timezone to event's locked timezone
@@ -211,7 +197,6 @@ export const EventMeta = ({
                   }`}
                   data-testid="event-meta-current-timezone">
                   <TimezoneSelect
-                    timeZones={timeZones}
                     menuPosition="absolute"
                     timezoneSelectCustomClassname={classNames?.eventMetaTimezoneSelect}
                     classNames={{

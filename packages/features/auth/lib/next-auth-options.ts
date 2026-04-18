@@ -35,7 +35,7 @@ import slugify from "@calcom/lib/slugify";
 import type { TrackingData } from "@calcom/lib/tracking";
 import prisma from "@calcom/prisma";
 import type { Membership, Team } from "@calcom/prisma/client";
-import { CreationSource, IdentityProvider, MembershipRole, UserPermissionRole } from "@calcom/prisma/enums";
+import { IdentityProvider, MembershipRole, UserPermissionRole } from "@calcom/prisma/enums";
 import { teamMetadataSchema, userMetadata } from "@calcom/prisma/zod-utils";
 import type { UserProfile } from "@calcom/types/UserProfile";
 import { calendar_v3 } from "@googleapis/calendar";
@@ -510,19 +510,15 @@ export const getOptions = ({
           orgAwareUsername: profileOrg ? profile.username : existingUser.username,
           // All organizations in the token would be too big to store. It breaks the sessions request.
           // So, we just set the currently switched organization only here.
-          // platform org user don't need profiles nor domains
-          org:
-            profileOrg && !profileOrg.isPlatform
-              ? {
-                  id: profileOrg.id,
-                  name: profileOrg.name,
-                  slug: profileOrg.slug ?? "",
-                  logoUrl: profileOrg.logoUrl,
-                  fullDomain: WEBAPP_URL,
-                  domainSuffix: "",
-                  role: orgRole as MembershipRole, // It can't be undefined if we have a profileOrg
-                }
-              : null,
+          org: profileOrg && {
+            id: profileOrg.id,
+            name: profileOrg.name,
+            slug: profileOrg.slug ?? "",
+            logoUrl: profileOrg.logoUrl,
+            fullDomain: WEBAPP_URL,
+            domainSuffix: "",
+            role: orgRole as MembershipRole, // It can't be undefined if we have a profileOrg
+          },
         } as JWT;
       };
       if (!user) {
@@ -1127,7 +1123,6 @@ export const getOptions = ({
                   create: { role: MembershipRole.MEMBER, accepted: true, team: { connect: { id: orgId } } },
                 },
               }),
-              creationSource: CreationSource.WEBAPP,
             },
           });
           const linkAccountNewUserData = AdapterAccountPresenter.fromCalAccount(

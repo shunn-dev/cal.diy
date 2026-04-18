@@ -281,8 +281,6 @@ export default class EventManager {
    *
    * @param event
    * @param options.skipCalendarEvent - When true, skips calendar event creation but still creates video meetings.
-   *   This is useful for platform customers who manage their own calendar events but still want Cal.diy to create
-   *   video meetings for third-party video apps like Daily.co.
    */
   public async create(
     event: CalendarEvent,
@@ -346,7 +344,6 @@ export default class EventManager {
         evt.videoCallData = result.createdEvent;
         evt.location = result.originalEvent.location;
         result.type = result.createdEvent.type;
-        //responses data is later sent to webhook
         if (evt.location && evt.responses) {
           evt.responses["location"] = {
             ...(evt.responses["location"] ?? {}),
@@ -427,7 +424,6 @@ export default class EventManager {
         evt.videoCallData = result.createdEvent;
         evt.location = result.originalEvent.location;
         result.type = result.createdEvent.type;
-        //responses data is later sent to webhook
         if (evt.location && evt.responses) {
           evt.responses["location"] = {
             ...(evt.responses["location"] ?? {}),

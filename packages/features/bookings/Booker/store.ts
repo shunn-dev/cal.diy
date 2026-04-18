@@ -286,7 +286,6 @@ export type StoreInitializeType = {
   crmOwnerRecordType?: string | null;
   crmAppSlug?: string | null;
   crmRecordId?: string | null;
-  isPlatform?: boolean;
   allowUpdatingUrlParams?: boolean;
   defaultPhoneCountry?: CountryCode;
 };
@@ -415,7 +414,6 @@ export type BookerStore = {
   crmOwnerRecordType?: string | null;
   crmAppSlug?: string | null;
   crmRecordId?: string | null;
-  isPlatform?: boolean;
   allowUpdatingUrlParams?: boolean;
   defaultPhoneCountry?: CountryCode | null;
   /**
@@ -439,9 +437,7 @@ export const createBookerStore = () =>
       if (["week_view", "column_view"].includes(layout) && !get().selectedDate) {
         set({ selectedDate: dayjs().format("YYYY-MM-DD") });
       }
-      if (!get().isPlatform || get().allowUpdatingUrlParams) {
-        updateQueryParam("layout", layout);
-      }
+      updateQueryParam("layout", layout);
       return set({ layout });
     },
     selectedDate: getQueryParam("date") || null,
@@ -455,7 +451,7 @@ export const createBookerStore = () =>
       const currentSelection = dayjs(get().selectedDate);
       const newSelection = dayjs(selectedDate);
       set({ selectedDate });
-      if (!omitUpdatingParams && (!get().isPlatform || get().allowUpdatingUrlParams)) {
+      if (!omitUpdatingParams) {
         updateQueryParam("date", selectedDate ?? "");
       }
 
@@ -463,7 +459,7 @@ export const createBookerStore = () =>
       // preventMonthSwitching is true in monthly view
       if (!preventMonthSwitching && newSelection.month() !== currentSelection.month()) {
         set({ month: newSelection.format("YYYY-MM") });
-        if (!omitUpdatingParams && (!get().isPlatform || get().allowUpdatingUrlParams)) {
+        if (!omitUpdatingParams) {
           updateQueryParam("month", newSelection.format("YYYY-MM"));
         }
       }
@@ -485,15 +481,11 @@ export const createBookerStore = () =>
 
       if (newSelection.month() !== currentSelection.month()) {
         set({ month: newSelection.format("YYYY-MM") });
-        if (!get().isPlatform || get().allowUpdatingUrlParams) {
-          updateQueryParam("month", newSelection.format("YYYY-MM"));
-        }
+        updateQueryParam("month", newSelection.format("YYYY-MM"));
       }
 
       set({ selectedDate: newSelectionFormatted });
-      if (!get().isPlatform || get().allowUpdatingUrlParams) {
-        updateQueryParam("date", newSelectionFormatted);
-      }
+      updateQueryParam("date", newSelectionFormatted);
     },
     username: null,
     eventSlug: null,
@@ -519,9 +511,7 @@ export const createBookerStore = () =>
         return;
       }
       set({ month, selectedTimeslot: null });
-      if (!get().isPlatform || get().allowUpdatingUrlParams) {
-        updateQueryParam("month", month ?? "");
-      }
+      updateQueryParam("month", month ?? "");
       get().setSelectedDate({ date: null });
     },
     dayCount: BOOKER_NUMBER_OF_DAYS_TO_LOAD > 0 ? BOOKER_NUMBER_OF_DAYS_TO_LOAD : null,
@@ -554,7 +544,6 @@ export const createBookerStore = () =>
       crmOwnerRecordType,
       crmAppSlug,
       crmRecordId,
-      isPlatform = false,
       allowUpdatingUrlParams = true,
       defaultPhoneCountry,
     }: StoreInitializeType) => {
@@ -598,7 +587,6 @@ export const createBookerStore = () =>
         crmOwnerRecordType,
         crmAppSlug,
         crmRecordId,
-        isPlatform,
         allowUpdatingUrlParams,
         defaultPhoneCountry,
       });
@@ -626,9 +614,7 @@ export const createBookerStore = () =>
     selectedDuration: null,
     setSelectedDuration: (selectedDuration: number | null) => {
       set({ selectedDuration });
-      if (!get().isPlatform || get().allowUpdatingUrlParams) {
-        updateQueryParam("duration", selectedDuration ?? "");
-      }
+      updateQueryParam("duration", selectedDuration ?? "");
     },
     setBookingData: (bookingData: GetBookingType | null | undefined) => {
       set({ bookingData: bookingData ?? null });
@@ -643,9 +629,7 @@ export const createBookerStore = () =>
       // Guard: only update state if value is valid (not NaN or null)
       if (recurringEventCountQueryParam !== null && !isNaN(recurringEventCountQueryParam)) {
         set({ recurringEventCountQueryParam });
-        if (!get().isPlatform || get().allowUpdatingUrlParams) {
-          updateQueryParam("recurringEventCount", recurringEventCountQueryParam);
-        }
+        updateQueryParam("recurringEventCount", recurringEventCountQueryParam);
       }
       // If invalid, don't update state or URL - just ignore the call
     },
@@ -659,9 +643,7 @@ export const createBookerStore = () =>
     },
     setSelectedTimeslot: (selectedTimeslot: string | null) => {
       set({ selectedTimeslot });
-      if (!get().isPlatform || get().allowUpdatingUrlParams) {
-        updateQueryParam("slot", selectedTimeslot ?? "", false);
-      }
+      updateQueryParam("slot", selectedTimeslot ?? "", false);
     },
     formValues: {},
     setFormValues: (formValues: Record<string, any>) => {
@@ -671,7 +653,6 @@ export const createBookerStore = () =>
     setOrg: (org: string | null | undefined) => {
       set({ org });
     },
-    isPlatform: false,
     allowUpdatingUrlParams: true,
     defaultPhoneCountry: null,
     isSlotSelectionModalVisible: false,
@@ -703,7 +684,6 @@ export const useInitializeBookerStore = ({
   crmOwnerRecordType,
   crmAppSlug,
   crmRecordId,
-  isPlatform = false,
   allowUpdatingUrlParams = true,
   defaultPhoneCountry,
 }: StoreInitializeType) => {
@@ -727,7 +707,6 @@ export const useInitializeBookerStore = ({
       crmOwnerRecordType,
       crmAppSlug,
       crmRecordId,
-      isPlatform,
       allowUpdatingUrlParams,
       defaultPhoneCountry,
     });
@@ -750,7 +729,6 @@ export const useInitializeBookerStore = ({
     crmOwnerRecordType,
     crmAppSlug,
     crmRecordId,
-    isPlatform,
     allowUpdatingUrlParams,
     defaultPhoneCountry,
   ]);

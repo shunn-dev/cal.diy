@@ -1,4 +1,5 @@
 import path from "node:path";
+import process from "node:process";
 import react from "@vitejs/plugin-react";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
@@ -41,12 +42,7 @@ function getTestInclude() {
 }
 
 function getTestExclude() {
-  const baseExclude = [
-    "**/node_modules/**",
-    "**/dist/**",
-    "apps/api/v2/**/*.spec.ts",
-    "__checks__/**/*.spec.ts",
-  ];
+  const baseExclude = ["**/node_modules/**", "**/dist/**", "__checks__/**/*.spec.ts"];
   if (isIntegrationMode || isTimezoneMode) {
     return [...baseExclude, "packages/embeds/**/*"];
   }
@@ -68,17 +64,10 @@ export default defineConfig({
       },
       // Alias Node.js built-ins for jsdom environment
       { find: "crypto", replacement: "node:crypto" },
-      // API v1 path alias
-      { find: "~", replacement: path.resolve(__dirname, "apps/api/v1") },
       // apps/web path aliases
       { find: "@lib", replacement: path.resolve(__dirname, "apps/web/lib") },
       { find: "app", replacement: path.resolve(__dirname, "apps/web/app") },
       { find: "@calcom/web", replacement: path.resolve(__dirname, "apps/web") },
-      // Platform packages that need to be resolved from source in CI
-      {
-        find: "@calcom/platform-constants",
-        replacement: path.resolve(__dirname, "packages/platform/constants/index.ts"),
-      },
       {
         find: "@calcom/embed-react",
         replacement: path.resolve(__dirname, "packages/embeds/embed-react/src/index.ts"),

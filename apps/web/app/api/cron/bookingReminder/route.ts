@@ -56,8 +56,6 @@ async function postHandler(request: NextRequest) {
             locale: true,
             timeZone: true,
             destinationCalendar: true,
-            isPlatformManaged: true,
-            platformOAuthClients: { select: { id: true, areEmailsEnabled: true } },
           },
         },
         eventType: {
@@ -73,12 +71,7 @@ async function postHandler(request: NextRequest) {
       },
     });
 
-    const bookingsToRemind = bookings.filter(
-      (booking) =>
-        !booking.user ||
-        !booking.user.isPlatformManaged ||
-        (booking.user.isPlatformManaged && Boolean(booking.user.platformOAuthClients?.[0]?.areEmailsEnabled))
-    );
+    const bookingsToRemind = bookings.filter((booking) => !booking.user);
 
     const reminders = await prisma.reminderMail.findMany({
       where: {

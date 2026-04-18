@@ -1,6 +1,5 @@
 import { getDate } from "./bookingScenario";
 import type { SchedulingType } from "@calcom/prisma/client";
-import type { CreationSource } from "@calcom/prisma/enums";
 import type { Tracking } from "../types";
 
 export const DEFAULT_TIMEZONE_BOOKER = "Asia/Kolkata";
@@ -44,7 +43,6 @@ export function getMockRequestDataForBooking({
   data: Partial<ReturnType<typeof getBasicMockRequestDataForBooking>> & {
     eventTypeId: number;
     user?: string;
-    creationSource?: CreationSource;
     tracking?: Tracking;
   } & CommonPropsMockRequestData;
 }) {

@@ -2,7 +2,6 @@
  * These tests are integration tests that test the flow from receiving a api/book/event request and then verifying
  * - database entries created in In-MEMORY DB using prismock
  * - emails sent by checking the testEmails global variable
- * - webhooks fired by mocking fetch
  * - APIs of various apps called by mocking those apps' modules
  *
  * They don't intend to test what the apps logic should do, but rather test if the apps are called with the correct data. For testing that, once should write tests within each app.
@@ -76,16 +75,6 @@ describe("handleNewBooking", () => {
         await createBookingScenario(
           getScenarioData({
             eventTypes: [],
-            webhooks: [
-              {
-                userId: groupUserId1,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             users: [groupUser1, groupUser2],
             apps: [TestData.apps["google-calendar"]],
           })
@@ -354,16 +343,6 @@ describe("handleNewBooking", () => {
           await createBookingScenario(
             getScenarioData({
               eventTypes: [],
-              webhooks: [
-                {
-                  userId: groupUserId1,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               users: [groupUser1, groupUser2],
               apps: [TestData.apps["google-calendar"]],
             })

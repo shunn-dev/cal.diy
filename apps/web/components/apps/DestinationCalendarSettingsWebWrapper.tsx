@@ -6,8 +6,8 @@ import {
   reminderSchema,
 } from "@calcom/trpc/server/routers/viewer/calendars/setDestinationReminder.schema";
 import { showToast } from "@calcom/ui/components/toast";
-import { DestinationCalendarSettings } from "../../../../packages/platform/atoms/destination-calendar/DestinationCalendar";
-import { AtomsWrapper } from "../../../../packages/platform/atoms/src/components/atoms-wrapper";
+import { DestinationCalendarSettings } from "@components/apps/DestinationCalendarSettings";
+
 export const DestinationCalendarSettingsWebWrapper = ({
   connectedCalendars,
 }: {
@@ -58,18 +58,16 @@ export const DestinationCalendarSettingsWebWrapper = ({
   }
 
   return (
-    <AtomsWrapper>
-      <DestinationCalendarSettings
-        connectedCalendars={calendars.data.connectedCalendars}
-        isPending={mutation.isPending}
-        destinationCalendar={calendars.data.destinationCalendar}
-        value={calendars.data.destinationCalendar?.externalId}
-        hidePlaceholder
-        onChange={mutation.mutate}
-        onReminderChange={handleReminderChange}
-        reminderValue={reminderValue}
-        isReminderPending={reminderMutation.isPending}
-      />
-    </AtomsWrapper>
+    <DestinationCalendarSettings
+      connectedCalendars={calendars.data.connectedCalendars}
+      isPending={mutation.isPending}
+      destinationCalendar={calendars.data.destinationCalendar}
+      value={calendars.data.destinationCalendar?.externalId}
+      hidePlaceholder
+      onChange={mutation.mutate}
+      onReminderChange={handleReminderChange}
+      reminderValue={reminderValue}
+      isReminderPending={reminderMutation.isPending}
+    />
   );
 };

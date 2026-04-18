@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { VariableNode, $createVariableNode } from "../nodes/VariableNode";
 
@@ -123,7 +123,7 @@ export default function AddVariablesPlugin({ variables }: AddVariablesPluginProp
         anchorElementRef.current && options.length
           ? createPortal(
               <div
-                className={classNames(
+                className={cn(
                   "shadow-dropdown bg-default border-subtle mt-5 w-64 overflow-hidden rounded-md border",
                   "typeahead-popover" // class required by Lexical
                 )}>

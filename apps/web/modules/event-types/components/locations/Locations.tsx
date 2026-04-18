@@ -7,7 +7,6 @@ import type { UseFormGetValues, UseFormSetValue, Control, FormState } from "reac
 
 import type { EventLocationType } from "@calcom/app-store/locations";
 import { getEventLocationType, MeetLocationType } from "@calcom/app-store/locations";
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import type { LocationCustomClassNames } from "@calcom/features/eventtypes/components/locations/types";
 import type { LocationFormValues, EventTypeSetupProps } from "@calcom/features/eventtypes/lib/types";
 import CheckboxField from "@calcom/features/form/components/CheckboxField";
@@ -162,8 +161,6 @@ const Locations: React.FC<LocationsProps> = ({
     }
   }, [prefillLocation, validLocations, append]);
 
-  const isPlatform = useIsPlatform();
-
   return (
     <div className={classNames("w-full", customClassNames?.container)}>
       <ul ref={animationRef} className={classNames("stack-y-2")}>
@@ -252,7 +249,7 @@ const Locations: React.FC<LocationsProps> = ({
                 )}
               </div>
 
-              {isCalVideo && !isPlatform && <CalVideoSettings />}
+              {isCalVideo && <CalVideoSettings />}
 
               {eventLocationType?.supportsCustomLabel && eventLocationType?.type ? (
                 <DefaultLocationSettings
@@ -412,7 +409,7 @@ const Locations: React.FC<LocationsProps> = ({
           </li>
         )}
       </ul>
-      {props.showAppStoreLink && !isPlatform && (
+      {props.showAppStoreLink && (
         <p className="text-default mt-2 text-sm">
           <ServerTrans
             t={t}

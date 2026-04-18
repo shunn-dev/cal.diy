@@ -66,14 +66,13 @@ describe("getRawEventType", () => {
     return user;
   };
 
-  const createTestOrganization = async (overrides?: { isPlatform?: boolean }) => {
+  const createTestOrganization = async () => {
     const timestamp = Date.now() + Math.random();
     const team = await prisma.team.create({
       data: {
         name: `Test Organization ${timestamp}`,
         slug: `test-org-${timestamp}`,
         isOrganization: true,
-        isPlatform: overrides?.isPlatform ?? false,
       },
     });
     createdResources.teams.push(team.id);
@@ -329,49 +328,9 @@ describe("getRawEventType", () => {
     });
   });
 
-  describe("when user is platform organization admin", () => {
-    test("should access any team event type within the platform organization", async () => {
-      const platformOrg = await createTestOrganization({ isPlatform: true });
-      const orgSubTeam = await createTestTeam(platformOrg.id);
-      const platformAdmin = await createTestOrgAdmin(platformOrg.id);
-      const teamEvent = await createTestTeamEventType(orgSubTeam.id);
-
-      const result = await getRawEventType({
-        userId: platformAdmin.id,
-        eventTypeId: teamEvent.id,
-        isUserOrganizationAdmin: true,
-        currentOrganizationId: platformOrg.id,
-        prisma: prisma as unknown as PrismaClient,
-      });
-
-      expect(result).toBeDefined();
-      expect(result?.id).toBe(teamEvent.id);
-      expect(result?.teamId).toBe(orgSubTeam.id);
-    });
-
-    test("should access user event types within the platform organization", async () => {
-      const platformOrg = await createTestOrganization({ isPlatform: true });
-      const platformAdmin = await createTestOrgAdmin(platformOrg.id);
-      const orgUser = await createTestUser({ organizationId: platformOrg.id, withProfile: true });
-      const userEvent = await createTestEventType(orgUser.id, { title: "Platform User Event" });
-
-      const result = await getRawEventType({
-        userId: platformAdmin.id,
-        eventTypeId: userEvent.id,
-        isUserOrganizationAdmin: true,
-        currentOrganizationId: platformOrg.id,
-        prisma: prisma as unknown as PrismaClient,
-      });
-
-      expect(result).toBeDefined();
-      expect(result?.id).toBe(userEvent.id);
-      expect(result?.userId).toBe(orgUser.id);
-    });
-  });
-
-  describe("when user is non-platform organization admin", () => {
+  describe("when user is organization admin", () => {
     test("should access regular team event when admin is a team member", async () => {
-      const regularOrg = await createTestOrganization({ isPlatform: false });
+      const regularOrg = await createTestOrganization();
       const standaloneTeam = await createTestTeam();
       const orgAdmin = await createTestOrgAdmin(regularOrg.id);
       await createTestTeamMember(standaloneTeam.id, orgAdmin.id);
@@ -391,7 +350,7 @@ describe("getRawEventType", () => {
     });
 
     test("should not access regular team event when admin is not a team member", async () => {
-      const regularOrg = await createTestOrganization({ isPlatform: false });
+      const regularOrg = await createTestOrganization();
       const standaloneTeam = await createTestTeam();
       const orgAdmin = await createTestOrgAdmin(regularOrg.id);
       const teamEvent = await createTestTeamEventType(standaloneTeam.id);
@@ -408,7 +367,7 @@ describe("getRawEventType", () => {
     });
 
     test("should not access organization sub-team event when admin is not a team member", async () => {
-      const regularOrg = await createTestOrganization({ isPlatform: false });
+      const regularOrg = await createTestOrganization();
       const orgSubTeam = await createTestTeam(regularOrg.id);
       const orgAdmin = await createTestOrgAdmin(regularOrg.id);
       const subTeamEvent = await createTestTeamEventType(orgSubTeam.id);

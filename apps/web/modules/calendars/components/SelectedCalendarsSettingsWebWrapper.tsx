@@ -1,4 +1,3 @@
-import { SelectedCalendarsSettings } from "@calcom/atoms/selected-calendars/SelectedCalendarsSettings";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import type { RouterOutputs } from "@calcom/trpc/react";
 import { trpc } from "@calcom/trpc/react";
@@ -9,8 +8,9 @@ import AppListCardWebWrapper from "@calcom/web/modules/apps/components/AppListCa
 import CredentialActionsDropdown from "@calcom/web/modules/apps/components/CredentialActionsDropdown";
 import AdditionalCalendarSelector from "@calcom/web/modules/calendars/components/AdditionalCalendarSelector";
 import { CalendarSwitch } from "@calcom/web/modules/calendars/components/CalendarSwitch";
+import classNames from "classnames";
 import Link from "next/link";
-import React from "react";
+import React, { ReactNode } from "react";
 
 export enum SelectedCalendarSettingsScope {
   User = "user",
@@ -135,6 +135,14 @@ const ConnectedCalendarList = ({
         );
       })}
     </List>
+  );
+};
+
+const SelectedCalendarsSettings = (props: { children: ReactNode; classNames?: string }) => {
+  return (
+    <div className={classNames("border-subtle mt-6 rounded-lg border", props.classNames)}>
+      {props.children}
+    </div>
   );
 };
 

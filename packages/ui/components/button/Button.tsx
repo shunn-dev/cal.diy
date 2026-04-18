@@ -4,7 +4,7 @@ import type { LinkProps } from "next/link";
 import Link from "next/link";
 import React, { forwardRef } from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Icon } from "../icon/Icon";
 import type { IconName } from "../icon/Icon";
@@ -242,7 +242,7 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
   const disabled = props.disabled || loading || false;
   // If pass an `href`-attr is passed it's Link, otherwise it's a `<button />`
   const isLink = typeof props.href !== "undefined";
-  const buttonClassName = classNames(buttonClasses({ color, size, loading, variant }), props.className);
+  const buttonClassName = cn(buttonClasses({ color, size, loading, variant }), props.className);
   const handleClick = disabled
     ? (e: React.MouseEvent<HTMLElement, MouseEvent>) => {
         e.preventDefault();
@@ -263,7 +263,7 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
               <Icon
                 data-name="start-icon"
                 name={StartIcon}
-                className={classNames(
+                className={cn(
                   "shrink-0",
                   loading ? "invisible" : "visible",
                   "button-icon group-[:not(div):active]:translate-y-[0.5px]",
@@ -275,7 +275,7 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
           </>
         ))}
       <div
-        className={classNames(
+        className={cn(
           "contents", // This makes the div behave like it doesn't exist in the layout
           loading ? "invisible" : "visible",
           variant === "fab" ? "hidden md:contents" : "",
@@ -286,7 +286,7 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
       {loading && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transform">
           <svg
-            className={classNames(
+            className={cn(
               "mx-4 h-5 w-5 animate-spin",
               color === "primary" ? "text-inverted" : "text-emphasis"
             )}
@@ -312,7 +312,7 @@ export const Button = forwardRef<HTMLAnchorElement | HTMLButtonElement, ButtonPr
           ) : (
             <Icon
               name={EndIcon}
-              className={classNames(
+              className={cn(
                 "shrink-0",
                 loading ? "invisible" : "visible",
                 "group-[:not(div):active]:translate-y-[0.5px]",

@@ -2,7 +2,7 @@ import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import React from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Icon } from "../icon";
 import type { IconName } from "../icon";
@@ -77,11 +77,7 @@ export const Badge = function Badge(props: BadgeProps) {
   } = props;
   const isButton = "onClick" in passThroughProps && passThroughProps.onClick !== undefined;
   const StartIcon = startIcon;
-  const classes = classNames(
-    badgeStyles({ variant, size }),
-    rounded && "h-5 w-5 rounded-full p-0",
-    className
-  );
+  const classes = cn(badgeStyles({ variant, size }), rounded && "h-5 w-5 rounded-full p-0", className);
 
   const Children = () => (
     <>

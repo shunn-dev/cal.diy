@@ -5,7 +5,6 @@ const initialData: AppFlags = {
   "calendar-cache": false,
   "calendar-cache-serve": false,
   emails: false,
-  webhooks: false,
   "email-verification": false,
   "disable-signup": false,
   "organizer-request-email-v2": false,

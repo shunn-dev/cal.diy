@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
-
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import { MAX_EVENT_DURATION_MINUTES, MIN_EVENT_DURATION_MINUTES } from "@calcom/lib/constants";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { md } from "@calcom/lib/markdownIt";
@@ -35,7 +33,6 @@ export default function CreateEventTypeForm({
   urlPrefix?: string;
   SubmitButton: (isPending: boolean) => ReactNode;
 }) {
-  const isPlatform = useIsPlatform();
   const { t } = useLocale();
   const [firstRender, setFirstRender] = useState(true);
 
@@ -63,14 +60,12 @@ export default function CreateEventTypeForm({
         {urlPrefix && urlPrefix.length >= 21 ? (
           <div>
             <TextField
-              label={isPlatform ? "Slug" : `${t("url")}: ${urlPrefix}`}
+              label={`${t("url")}: ${urlPrefix}`}
               required
               addOnLeading={
-                !isPlatform ? (
-                  <span className="max-w-24 md:max-w-56 inline-block overflow-hidden text-ellipsis whitespace-nowrap min-w-0">
-                    {`/${!isManagedEventType ? pageSlug : t("username_placeholder")}/`}
-                  </span>
-                ) : undefined
+                <span className="max-w-24 md:max-w-56 inline-block overflow-hidden text-ellipsis whitespace-nowrap min-w-0">
+                  {`/${!isManagedEventType ? pageSlug : t("username_placeholder")}/`}
+                </span>
               }
               containerClassName="[&>div]:gap-0"
               className="pl-0"
@@ -80,24 +75,22 @@ export default function CreateEventTypeForm({
               }}
             />
 
-            {isManagedEventType && !isPlatform && (
+            {isManagedEventType && (
               <p className="mt-2 text-sm text-gray-600">{t("managed_event_url_clarification")}</p>
             )}
           </div>
         ) : (
           <div>
             <TextField
-              label={isPlatform ? "Slug" : t("url")}
+              label={t("url")}
               required
               addOnLeading={
-                !isPlatform ? (
-                  <Tooltip
-                    content={`${urlPrefix}/${!isManagedEventType ? pageSlug : t("username_placeholder")}/`}>
-                    <span className="max-w-24 md:max-w-56 inline-block overflow-hidden text-ellipsis whitespace-nowrap min-w-0">
-                      {`${urlPrefix}/${!isManagedEventType ? pageSlug : t("username_placeholder")}/`}
-                    </span>
-                  </Tooltip>
-                ) : undefined
+                <Tooltip
+                  content={`${urlPrefix}/${!isManagedEventType ? pageSlug : t("username_placeholder")}/`}>
+                  <span className="max-w-24 md:max-w-56 inline-block overflow-hidden text-ellipsis whitespace-nowrap min-w-0">
+                    {`${urlPrefix}/${!isManagedEventType ? pageSlug : t("username_placeholder")}/`}
+                  </span>
+                </Tooltip>
               }
               containerClassName="[&>div]:gap-0"
               className="pl-0"
@@ -106,26 +99,22 @@ export default function CreateEventTypeForm({
                 form.setValue("slug", slugify(e?.target.value), { shouldTouch: true });
               }}
             />
-            {isManagedEventType && !isPlatform && (
+            {isManagedEventType && (
               <p className="mt-2 text-sm text-gray-600">{t("managed_event_url_clarification")}</p>
             )}
           </div>
         )}
         <>
-          {isPlatform ? (
-            <TextAreaField {...register("description")} placeholder={t("quick_video_meeting")} />
-          ) : (
-            <Editor
-              label={t("description")}
-              getText={() => md.render(form.getValues("description") || "")}
-              setText={(value: string) => form.setValue("description", turndown(value))}
-              excludedToolbarItems={["blockType", "link"]}
-              placeholder={t("quick_video_meeting")}
-              firstRender={firstRender}
-              setFirstRender={setFirstRender}
-              maxHeight="200px"
-            />
-          )}
+          <Editor
+            label={t("description")}
+            getText={() => md.render(form.getValues("description") || "")}
+            setText={(value: string) => form.setValue("description", turndown(value))}
+            excludedToolbarItems={["blockType", "link"]}
+            placeholder={t("quick_video_meeting")}
+            firstRender={firstRender}
+            setFirstRender={setFirstRender}
+            maxHeight="200px"
+          />
 
           <div className="relative">
             <TextField

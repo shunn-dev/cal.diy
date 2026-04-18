@@ -12,15 +12,10 @@ import type { bookingCancelInput } from "@calcom/prisma/zod-utils";
 export type CancelRegularBookingData = z.infer<typeof bookingCancelInput>;
 
 /**
- * Additional metadata for booking cancellation, typically used for platform integrations
+ * Additional metadata for booking cancellation
  */
 export type CancelBookingMeta = {
   userId?: number;
-  platformClientId?: string;
-  platformRescheduleUrl?: string;
-  platformCancelUrl?: string;
-  platformBookingUrl?: string;
-  arePlatformEmailsEnabled?: boolean;
 };
 
 /**
@@ -32,5 +27,4 @@ export type HandleCancelBookingResponse = {
   onlyRemovedAttendee: boolean;
   bookingId: number;
   bookingUid: string;
-  isPlatformManagedUserBooking: boolean;
 };

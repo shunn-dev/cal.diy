@@ -1,4 +1,4 @@
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 import { CheckIcon } from "@coss/ui/icons";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
 import { useId } from "@radix-ui/react-id";
@@ -25,12 +25,12 @@ const Checkbox = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <CheckboxPrimitive.Root
     ref={ref}
-    className={classNames(
+    className={cn(
       "border-default data-[state=checked]:bg-brand-default data-[state=checked]:text-brand peer h-4 w-4 shrink-0 rounded-[4px] border ring-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed",
       className
     )}
     {...props}>
-    <CheckboxPrimitive.Indicator className={classNames("flex items-center justify-center text-current")}>
+    <CheckboxPrimitive.Indicator className={cn("flex items-center justify-center text-current")}>
       <CheckIcon className="h-4 w-4" />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
@@ -48,7 +48,7 @@ const CheckboxField = forwardRef<HTMLInputElement, Props>(
             {React.createElement(
               descriptionAsLabel ? "div" : "label",
               {
-                className: classNames("flex text-sm font-medium text-emphasis"),
+                className: cn("flex text-sm font-medium text-emphasis"),
                 ...(!descriptionAsLabel
                   ? {
                       htmlFor: rest.id ? rest.id : id,
@@ -64,7 +64,7 @@ const CheckboxField = forwardRef<HTMLInputElement, Props>(
             {React.createElement(
               descriptionAsLabel ? "label" : "div",
               {
-                className: classNames(
+                className: cn(
                   "relative flex items-start",
                   !error && descriptionAsLabel ? "text-emphasis" : "text-emphasis",
                   error && "text-error"
@@ -78,7 +78,7 @@ const CheckboxField = forwardRef<HTMLInputElement, Props>(
                     type="checkbox"
                     disabled={disabled}
                     id={rest.id ? rest.id : id}
-                    className={classNames(
+                    className={cn(
                       "text-emphasis focus:ring-emphasis dark:text-muted border-default bg-default focus:bg-default active:bg-default checked:border-transparent! checked:bg-gray-800! h-4 w-4 rounded-[4px] transition focus:outline-none focus:ring-0 ltr:mr-2 rtl:ml-2",
                       !error && disabled
                         ? "cursor-not-allowed bg-gray-300 checked:bg-gray-300 hover:bg-gray-300 hover:checked:bg-gray-300"
@@ -92,7 +92,7 @@ const CheckboxField = forwardRef<HTMLInputElement, Props>(
                 {descriptionAsSafeHtml ? (
                   // biome-ignore lint/security/noDangerouslySetInnerHtml: Content is sanitized via descriptionAsSafeHtml prop
                   <span
-                    className={classNames(
+                    className={cn(
                       "text-default ml-2 text-sm [&_a]:text-blue-500",
                       !label && "font-medium",
                       rest.descriptionClassName
@@ -103,7 +103,7 @@ const CheckboxField = forwardRef<HTMLInputElement, Props>(
                   />
                 ) : (
                   <span
-                    className={classNames(
+                    className={cn(
                       "text-default ml-2 text-sm",
                       !label && "font-medium",
                       rest.descriptionClassName

@@ -19,7 +19,6 @@ type UseScheduleWithCacheArgs = {
   isTeamEvent?: boolean;
   orgSlug?: string;
   teamMemberEmail?: string | null;
-  useApiV2?: boolean;
   enabled?: boolean;
   /***
    * Required when prefetching is needed

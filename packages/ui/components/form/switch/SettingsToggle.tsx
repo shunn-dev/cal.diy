@@ -1,7 +1,7 @@
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import type { ReactNode } from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Label } from "../inputs/Label";
 import { Switch } from "./Switch";
@@ -53,7 +53,7 @@ export function SettingsToggle({
         <fieldset className="block w-full flex-col sm:flex">
           {toggleSwitchAtTheEnd ? (
             <div
-              className={classNames(
+              className={cn(
                 "border-subtle flex justify-between space-x-3 rounded-lg border px-4 py-6 sm:px-6",
                 checked && children && "rounded-b-none",
                 switchContainerClassName
@@ -61,7 +61,7 @@ export function SettingsToggle({
               <div>
                 <div className="flex items-center gap-x-2" data-testid={`${rest["data-testid"]}-title`}>
                   <Label
-                    className={classNames("mt-0.5 text-base font-semibold leading-none", labelClassName)}
+                    className={cn("mt-0.5 text-base font-semibold leading-none", labelClassName)}
                     htmlFor="">
                     {title}
                     {LockedIcon}
@@ -70,10 +70,7 @@ export function SettingsToggle({
                 </div>
                 {description && (
                   <p
-                    className={classNames(
-                      "text-default -mt-1.5 text-sm leading-normal",
-                      descriptionClassName
-                    )}
+                    className={cn("text-default -mt-1.5 text-sm leading-normal", descriptionClassName)}
                     data-testid={`${rest["data-testid"]}-description`}>
                     {description}
                   </p>
@@ -104,8 +101,7 @@ export function SettingsToggle({
               />
 
               <div>
-                <Label
-                  className={classNames("text-emphasis text-sm font-semibold leading-none", labelClassName)}>
+                <Label className={cn("text-emphasis text-sm font-semibold leading-none", labelClassName)}>
                   {title} {Badge ? Badge : null}
                   {LockedIcon}
                 </Label>
@@ -114,8 +110,8 @@ export function SettingsToggle({
             </div>
           )}
           {children && (
-            <div className={classNames(noIndentation ? "" : "lg:ml-14", childrenClassName)} ref={animateRef}>
-              {checked && <div className={classNames(!toggleSwitchAtTheEnd && "mt-4")}>{children}</div>}
+            <div className={cn(noIndentation ? "" : "lg:ml-14", childrenClassName)} ref={animateRef}>
+              {checked && <div className={cn(!toggleSwitchAtTheEnd && "mt-4")}>{children}</div>}
             </div>
           )}
         </fieldset>

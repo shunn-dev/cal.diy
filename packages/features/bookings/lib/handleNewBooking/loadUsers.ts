@@ -36,7 +36,6 @@ export const loadUsers = async ({
   dynamicUserList,
   hostname,
   forcedSlug,
-  isPlatform,
   routedTeamMemberIds,
   contactOwnerEmail,
 }: {
@@ -46,13 +45,11 @@ export const loadUsers = async ({
   contactOwnerEmail: string | null;
   hostname: string;
   forcedSlug: string | undefined;
-  isPlatform: boolean;
 }) => {
   try {
     const { currentOrgDomain } = getOrgDomainConfig({
       hostname,
       forcedSlug,
-      isPlatform,
     });
 
     const users = eventType.id

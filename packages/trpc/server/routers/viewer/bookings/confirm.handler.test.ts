@@ -38,16 +38,6 @@ describe.skip("confirmHandler", () => {
 
     await createBookingScenario(
       getScenarioData({
-        webhooks: [
-          {
-            userId: organizer.id,
-            eventTriggers: ["BOOKING_CREATED"],
-            subscriberUrl: "http://my-webhook.example.com",
-            active: true,
-            eventTypeId: 1,
-            appId: null,
-          },
-        ],
         workflows: [
           {
             userId: organizer.id,

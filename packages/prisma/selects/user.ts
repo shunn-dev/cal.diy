@@ -9,7 +9,6 @@ export const availabilityUserSelect = {
   username: true,
   timeFormat: true,
   defaultScheduleId: true,
-  isPlatformManaged: true,
   // Relationships
   schedules: {
     select: {

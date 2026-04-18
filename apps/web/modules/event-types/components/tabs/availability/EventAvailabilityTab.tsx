@@ -1,4 +1,3 @@
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import dayjs from "@calcom/dayjs";
 import { SelectSkeletonLoader } from "@calcom/features/availability/components/SkeletonLoader";
 import type {
@@ -656,7 +655,6 @@ const TeamMemberSchedule = ({
   customClassNames?: TeamMemmberScheduelCustomClassNames;
 }) => {
   const { t } = useLocale();
-  const isPlatform = useIsPlatform();
 
   const formMethods = useFormContext<FormValues>();
   const { getValues } = formMethods;
@@ -688,8 +686,7 @@ const TeamMemberSchedule = ({
   return (
     <>
       <div className={classNames("flex w-full items-center", customClassNames?.labelContainer)}>
-        {!isPlatform && <Avatar size="sm" imageSrc={avatar} alt={label || ""} />}
-        {isPlatform && <UserIcon className={classNames("h-4 w-4", customClassNames?.labelAvatar)} />}
+        <Avatar size="sm" imageSrc={avatar} alt={label || ""} />
         <p className={classNames("my-auto ms-3 text-emphasis text-sm", customClassNames?.label)}>{label}</p>
       </div>
       <div className="flex w-full flex-col pt-2">
@@ -838,7 +835,6 @@ const UseTeamEventScheduleSettingsToggle = ({
   ...rest
 }: UseTeamEventScheduleSettingsToggle) => {
   const { t } = useLocale();
-  const isPlatform = useIsPlatform();
   const { useHostSchedulesForTeamEvent, toggleScheduleState } = useCommonScheduleState(eventType.schedule);
   const { restrictScheduleForHosts, toggleRestrictScheduleState } = useRestrictionScheduleState(
     eventType.restrictionScheduleId
@@ -869,7 +865,7 @@ const UseTeamEventScheduleSettingsToggle = ({
           </div>
         )}
       </div>
-      {!isPlatform && isRestrictionScheduleEnabled ? (
+      {isRestrictionScheduleEnabled ? (
         <div className="stack-y-6 rounded-lg border border-subtle p-6">
           <SettingsToggle
             checked={restrictScheduleForHosts}

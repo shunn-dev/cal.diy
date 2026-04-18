@@ -2,7 +2,6 @@
  * These tests are integration tests that test the flow from receiving a api/book/event request and then verifying
  * - database entries created in In-MEMORY DB using prismock
  * - emails sent by checking the testEmails global variable
- * - webhooks fired by mocking fetch
  * - APIs of various apps called by mocking those apps' modules
  *
  * They don't intend to test what the apps logic should do, but rather test if the apps are called with the correct data. For testing that, once should write tests within each app.
@@ -42,10 +41,7 @@ import { distributedTracing } from "@calcom/lib/tracing/factory";
 import { BookingStatus, CreationSource, SchedulingType, WatchlistType } from "@calcom/prisma/enums";
 import {
   expectAwaitingPaymentEmails,
-  expectBookingCreatedWebhookToHaveBeenFired,
-  expectBookingPaymentIntiatedWebhookToHaveBeenFired,
   expectBookingRequestedEmails,
-  expectBookingRequestedWebhookToHaveBeenFired,
   expectBookingToBeInDatabase,
   expectBookingTrackingToBeInDatabase,
   expectBrokenIntegrationEmails,
@@ -59,8 +55,8 @@ import { testWithAndWithoutOrg } from "@calcom/testing/lib/bookingScenario/test"
 import { test } from "@calcom/testing/lib/fixtures/fixtures";
 import type { Request, Response } from "express";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { describe, expect } from "vitest";
 import type Stripe from "stripe";
+import { describe, expect } from "vitest";
 import { getNewBookingHandler } from "./getNewBookingHandler";
 
 const log = logger.getSubLogger({ prefix: ["[fresh-booking.test]"] });
@@ -106,7 +102,6 @@ describe("handleNewBooking", () => {
           1. Should create a booking in the database
           2. Should send emails to the booker as well as organizer
           3. Should create a booking in the event's destination calendar
-          4. Should trigger BOOKING_CREATED webhook
     `,
       async ({ emails, org }) => {
         const handleNewBooking = getNewBookingHandler();
@@ -135,16 +130,6 @@ describe("handleNewBooking", () => {
         await createBookingScenario(
           getScenarioData(
             {
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -267,17 +252,6 @@ describe("handleNewBooking", () => {
           iCalUID,
           destinationEmail: organizerDestinationCalendarEmailOnEventType,
         });
-
-        expectBookingCreatedWebhookToHaveBeenFired({
-          booker,
-          organizer: {
-            ...organizer,
-            ...(orgProfile?.username ? { usernameInOrg: orgProfile?.username } : null),
-          },
-          location: BookingLocations.CalVideo,
-          subscriberUrl: "http://my-webhook.example.com",
-          videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-        });
       },
       timeout
     );
@@ -288,7 +262,6 @@ describe("handleNewBooking", () => {
           1. Should create a booking in the database
           2. Should send emails to the booker as well as organizer
           3. Should fallback to creating the booking in the first connected Calendar when neither event nor organizer has a destination calendar - This doesn't practically happen because organizer is always required to have a schedule set
-          3. Should trigger BOOKING_CREATED webhook
     `,
 
         async ({ emails }) => {
@@ -309,16 +282,6 @@ describe("handleNewBooking", () => {
 
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -423,13 +386,6 @@ describe("handleNewBooking", () => {
             emails,
             iCalUID,
           });
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl: "http://my-webhook.example.com",
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-          });
         },
         timeout
       );
@@ -439,7 +395,6 @@ describe("handleNewBooking", () => {
           1. Should create a booking in the database
           2. Should send emails to the booker as well as organizer
           3. Should fallback to create a booking in the Organizer Calendar if event doesn't have destination calendar
-          3. Should trigger BOOKING_CREATED webhook
     `,
 
         async ({ emails }) => {
@@ -463,16 +418,6 @@ describe("handleNewBooking", () => {
           });
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -573,14 +518,6 @@ describe("handleNewBooking", () => {
             emails,
             iCalUID,
           });
-
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl: "http://my-webhook.example.com",
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-          });
         },
         timeout
       );
@@ -609,16 +546,6 @@ describe("handleNewBooking", () => {
           });
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -685,13 +612,6 @@ describe("handleNewBooking", () => {
 
           // FIXME: We should send Broken Integration emails on calendar event creation failure
           // expectCalendarEventCreationFailureEmails({ booker, organizer, emails });
-
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: "New York",
-            subscriberUrl: "http://my-webhook.example.com",
-          });
         },
         timeout
       );
@@ -721,16 +641,6 @@ describe("handleNewBooking", () => {
 
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -840,14 +750,6 @@ describe("handleNewBooking", () => {
             emails,
             iCalUID,
           });
-
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl: "http://my-webhook.example.com",
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-          });
         },
         timeout
       );
@@ -877,16 +779,6 @@ describe("handleNewBooking", () => {
 
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -986,14 +878,6 @@ describe("handleNewBooking", () => {
             emails,
             iCalUID: "MOCKED_APPLE_CALENDAR_ICS_ID",
           });
-
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl: "http://my-webhook.example.com",
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-          });
         },
         timeout
       );
@@ -1030,16 +914,6 @@ describe("handleNewBooking", () => {
           });
 
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -1082,13 +956,6 @@ describe("handleNewBooking", () => {
             emails,
             iCalUID,
           });
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.ZoomVideo,
-            subscriberUrl: "http://my-webhook.example.com",
-            videoCallUrl: "http://mock-zoomvideo.example.com",
-          });
         },
         timeout
       );
@@ -1124,16 +991,6 @@ describe("handleNewBooking", () => {
           });
 
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -1168,12 +1025,6 @@ describe("handleNewBooking", () => {
             organizer,
             emails,
             iCalUID,
-          });
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: "Seoul",
-            subscriberUrl: "http://my-webhook.example.com",
           });
         },
         timeout
@@ -1213,16 +1064,6 @@ describe("handleNewBooking", () => {
           });
 
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -1260,13 +1101,6 @@ describe("handleNewBooking", () => {
             emails,
             iCalUID,
           });
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.ZoomVideo,
-            subscriberUrl: "http://my-webhook.example.com",
-            videoCallUrl: "http://mock-zoomvideo.example.com",
-          });
         },
         timeout
       );
@@ -1299,16 +1133,6 @@ describe("handleNewBooking", () => {
           });
 
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -1392,16 +1216,6 @@ describe("handleNewBooking", () => {
           });
 
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -1471,7 +1285,6 @@ describe("handleNewBooking", () => {
 
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
-          const subscriberUrl = "http://my-webhook.example.com";
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
@@ -1501,16 +1314,6 @@ describe("handleNewBooking", () => {
                 },
               ],
               apps: [TestData.apps.zoomvideo],
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl,
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
             })
           );
           mockSuccessfulVideoMeetingCreation({
@@ -1543,14 +1346,6 @@ describe("handleNewBooking", () => {
             emails,
             iCalUID,
           });
-
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.ZoomVideo,
-            subscriberUrl,
-            videoCallUrl: "http://mock-zoomvideo.example.com",
-          });
         },
         timeout
       );
@@ -1560,7 +1355,6 @@ describe("handleNewBooking", () => {
 
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
-          const subscriberUrl = "http://my-webhook.example.com";
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
@@ -1590,16 +1384,6 @@ describe("handleNewBooking", () => {
                 },
               ],
               apps: [TestData.apps.zoomvideo, TestData.apps["daily-video"]],
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl,
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
             })
           );
 
@@ -1637,13 +1421,6 @@ describe("handleNewBooking", () => {
             })
           );
           expectBrokenIntegrationEmails({ organizer, emails });
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl,
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-          });
         },
         timeout
       );
@@ -1749,16 +1526,6 @@ describe("handleNewBooking", () => {
           });
 
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -1826,16 +1593,6 @@ describe("handleNewBooking", () => {
           });
 
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -1971,16 +1728,6 @@ describe("handleNewBooking", () => {
 
             await createBookingScenario(
               getScenarioData({
-                webhooks: [
-                  {
-                    userId: organizer.id,
-                    eventTriggers: ["BOOKING_CREATED"],
-                    subscriberUrl: "http://my-webhook.example.com",
-                    active: true,
-                    eventTypeId: 1,
-                    appId: null,
-                  },
-                ],
                 eventTypes: [
                   {
                     id: 1,
@@ -2295,12 +2042,10 @@ describe("handleNewBooking", () => {
         `should create a booking request for event that requires confirmation
             1. Should create a booking in the database with status PENDING
             2. Should send emails to the booker as well as organizer for booking request and awaiting approval
-            3. Should trigger BOOKING_REQUESTED webhook
     `,
 
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
-          const subscriberUrl = "http://my-webhook.example.com";
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
@@ -2315,16 +2060,6 @@ describe("handleNewBooking", () => {
             selectedCalendars: [TestData.selectedCalendars.google],
           });
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl,
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -2394,14 +2129,6 @@ describe("handleNewBooking", () => {
             organizer,
             emails,
           });
-
-          expectBookingRequestedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl,
-            eventType: scenarioData.eventTypes[0],
-          });
         },
         timeout
       );
@@ -2413,12 +2140,10 @@ describe("handleNewBooking", () => {
         `should make a fresh booking in PENDING state even when the booker is the organizer of the event-type
         1. Should create a booking in the database with status PENDING
         2. Should send emails to the booker as well as organizer for booking request and awaiting approval
-        3. Should trigger BOOKING_REQUESTED webhook
     `,
 
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
-          const subscriberUrl = "http://my-webhook.example.com";
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
@@ -2433,16 +2158,6 @@ describe("handleNewBooking", () => {
             selectedCalendars: [TestData.selectedCalendars.google],
           });
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl,
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -2505,14 +2220,6 @@ describe("handleNewBooking", () => {
             organizer,
             emails,
           });
-
-          expectBookingRequestedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl,
-            eventType: scenarioData.eventTypes[0],
-          });
         },
         timeout
       );
@@ -2521,7 +2228,6 @@ describe("handleNewBooking", () => {
         `should create a booking for event that requires confirmation based on a booking notice duration threshold, if threshold is not met
             1. Should create a booking in the database with status ACCEPTED
             2. Should send emails to the booker as well as organizer
-            3. Should trigger BOOKING_CREATED webhook
     `,
 
         async ({ emails }) => {
@@ -2530,7 +2236,6 @@ describe("handleNewBooking", () => {
             email: "booker@example.com",
             name: "Booker",
           });
-          const subscriberUrl = "http://my-webhook.example.com";
 
           const organizer = getOrganizer({
             name: "Organizer",
@@ -2543,16 +2248,6 @@ describe("handleNewBooking", () => {
 
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl,
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -2630,14 +2325,6 @@ describe("handleNewBooking", () => {
             emails,
             iCalUID,
           });
-
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl,
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-          });
         },
         timeout
       );
@@ -2646,12 +2333,10 @@ describe("handleNewBooking", () => {
         `should create a booking for event that requires confirmation based on a booking notice duration threshold, if threshold IS MET
             1. Should create a booking in the database with status PENDING
             2. Should send emails to the booker as well as organizer for booking request and awaiting approval
-            3. Should trigger BOOKING_REQUESTED webhook
     `,
 
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
-          const subscriberUrl = "http://my-webhook.example.com";
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
@@ -2666,16 +2351,6 @@ describe("handleNewBooking", () => {
             selectedCalendars: [TestData.selectedCalendars.google],
           });
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl,
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -2744,14 +2419,6 @@ describe("handleNewBooking", () => {
           });
 
           expectBookingRequestedEmails({ booker, organizer, emails });
-
-          expectBookingRequestedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl,
-            eventType: scenarioData.eventTypes[0],
-          });
         },
         timeout
       );
@@ -2826,7 +2493,6 @@ describe("handleNewBooking", () => {
       `should create a successful booking when location is provided as label of an option(Done for Organizer Address)
       1. Should create a booking in the database
       2. Should send emails to the booker as well as organizer
-      3. Should trigger BOOKING_CREATED webhook
     `,
 
       async ({ emails }) => {
@@ -2858,16 +2524,6 @@ describe("handleNewBooking", () => {
         });
 
         const scenarioData = getScenarioData({
-          webhooks: [
-            {
-              userId: organizer.id,
-              eventTriggers: ["BOOKING_CREATED"],
-              subscriberUrl: "http://my-webhook.example.com",
-              active: true,
-              eventTypeId: 1,
-              appId: null,
-            },
-          ],
           eventTypes: [
             {
               id: 1,
@@ -2923,12 +2579,6 @@ describe("handleNewBooking", () => {
           emails,
           iCalUID,
         });
-        expectBookingCreatedWebhookToHaveBeenFired({
-          booker,
-          organizer,
-          location: "New York",
-          subscriberUrl: "http://my-webhook.example.com",
-        });
       },
       timeout
     );
@@ -2938,8 +2588,6 @@ describe("handleNewBooking", () => {
         `Event Type that doesn't require confirmation
             1. Should create a booking in the database with status PENDING
             2. Should send email to the booker for Payment request
-            3. Should trigger BOOKING_PAYMENT_INITIATED webhook
-            5. Once payment is successful, should trigger BOOKING_CREATED webhook
       `,
 
         async ({ emails }) => {
@@ -2957,16 +2605,6 @@ describe("handleNewBooking", () => {
             selectedCalendars: [TestData.selectedCalendars.google],
           });
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl: "http://my-webhook.example.com",
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -3045,15 +2683,6 @@ describe("handleNewBooking", () => {
 
           expectAwaitingPaymentEmails({ organizer, booker, emails });
 
-          expectBookingPaymentIntiatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl: "http://my-webhook.example.com",
-
-            paymentId: createdBooking.paymentId!,
-          });
-
           const { webhookResponse } = await mockPaymentSuccessWebhookFromStripe({ externalId });
 
           expect(webhookResponse?.statusCode).toBe(200);
@@ -3064,15 +2693,6 @@ describe("handleNewBooking", () => {
             eventTypeId: mockBookingData.eventTypeId,
             status: BookingStatus.ACCEPTED,
           });
-
-          expectBookingCreatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl: "http://my-webhook.example.com",
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
-            paidEvent: true,
-          });
         },
         timeout
       );
@@ -3081,14 +2701,11 @@ describe("handleNewBooking", () => {
         `Event Type that requires confirmation
             1. Should create a booking in the database with status PENDING
             2. Should send email to the booker for Payment request
-            3. Should trigger BOOKING_PAYMENT_INITIATED webhook
-            5. Once payment is successful, should trigger BOOKING_REQUESTED webhook
-            7. Booking should still stay in pending state
+            3. Booking should still stay in pending state
       `,
 
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
-          const subscriberUrl = "http://my-webhook.example.com";
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
@@ -3104,16 +2721,6 @@ describe("handleNewBooking", () => {
           });
 
           const scenarioData = getScenarioData({
-            webhooks: [
-              {
-                userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
-                subscriberUrl,
-                active: true,
-                eventTypeId: 1,
-                appId: null,
-              },
-            ],
             eventTypes: [
               {
                 id: 1,
@@ -3193,14 +2800,7 @@ describe("handleNewBooking", () => {
             emails,
             subject: "complete_your_booking_subject",
           });
-          expectBookingPaymentIntiatedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl: "http://my-webhook.example.com",
 
-            paymentId: createdBooking.paymentId!,
-          });
           // FIXME: Right now we need to reset the test Emails because email expects only tests first email content for an email address
           // Reset Test Emails to test for more Emails
           resetTestEmails();
@@ -3219,14 +2819,6 @@ describe("handleNewBooking", () => {
             booker,
             organizer,
             emails,
-          });
-          expectBookingRequestedWebhookToHaveBeenFired({
-            booker,
-            organizer,
-            location: BookingLocations.CalVideo,
-            subscriberUrl,
-            paidEvent: true,
-            eventType: scenarioData.eventTypes[0],
           });
         },
         timeout

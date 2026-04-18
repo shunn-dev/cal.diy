@@ -62,12 +62,6 @@ vi.mock("@calcom/lib/hooks/useLocale", () => ({
   },
 }));
 
-vi.mock("@calcom/atoms/hooks/useIsPlatform", () => ({
-  useIsPlatform: () => {
-    return false;
-  },
-}));
-
 vi.mock("@calcom/features/eventtypes/lib/getEventTypesByViewer", () => ({}));
 vi.mock("@calcom/features/eventtypes/lib/getEventTypesPublic", () => ({}));
 vi.mock("@calcom/ui/classNames", () => ({

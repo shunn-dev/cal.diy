@@ -3,7 +3,6 @@ import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
 import { withReporting } from "@calcom/lib/sentryWrapper";
 import prisma from "@calcom/prisma";
 import { Prisma } from "@calcom/prisma/client";
-import type { CreationSource } from "@calcom/prisma/enums";
 import { BookingStatus } from "@calcom/prisma/enums";
 import type { CalendarEvent } from "@calcom/types/Calendar";
 import type short from "short-uuid";
@@ -43,7 +42,6 @@ type CreateBookingParams = {
   };
   evt: CalendarEvent;
   originalRescheduledBooking: OriginalRescheduledBooking;
-  creationSource?: CreationSource;
   tracking?: Tracking;
 };
 
@@ -66,7 +64,6 @@ const _createBooking = async ({
   evt,
   originalRescheduledBooking,
   rescheduledBy,
-  creationSource,
   tracking,
 }: CreateBookingParams & { rescheduledBy: string | undefined }) => {
   updateEventDetails(evt, originalRescheduledBooking);
@@ -79,7 +76,6 @@ const _createBooking = async ({
     input,
     evt,
     originalRescheduledBooking,
-    creationSource,
     tracking,
   });
 
@@ -109,7 +105,6 @@ async function saveBooking(
           name: true,
           timeZone: true,
           username: true,
-          isPlatformManaged: true,
         },
       },
       attendees: true,
@@ -174,7 +169,6 @@ function buildNewBookingData(params: CreateBookingParams) {
     input,
     originalRescheduledBooking,
     rescheduledBy,
-    creationSource,
     tracking,
   } = params;
 
@@ -215,7 +209,6 @@ function buildNewBookingData(params: CreateBookingParams) {
             connect: { id: evt.destinationCalendar[0].id },
           }
         : undefined,
-    creationSource,
     tracking: tracking ? { create: tracking } : undefined,
   };
 

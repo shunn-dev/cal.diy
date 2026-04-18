@@ -112,8 +112,6 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
   const organizationSettings = {} as { allowSEOIndexing?: boolean };
   const allowSEOIndexing = organizationSettings?.allowSEOIndexing ?? false;
 
-  const useApiV2 = false;
-
   const branding = getBrandingForEventType({
     eventType: {
       team: team.parent ?? team,
@@ -124,7 +122,6 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
 
   return {
     props: {
-      useApiV2,
       eventData: {
         eventTypeId,
         entity: {

@@ -160,31 +160,6 @@ import { prisma } from "@calcom/prisma";
 import { logger } from "@calcom/lib/logger";
 ```
 
-### `packages/platform/atoms`
-
-**Rules:**
-16. No files in `packages/platform/atoms` import from `@calcom/trpc` or `@calcom/trpc/**`
-17. No files in `packages/platform/atoms` import from `../../trpc` or `../../trpc/**`
-18. No files in `packages/platform/atoms` import from `@calcom/web`
-
-**Incorrect:**
-
-```typescript
-// Bad - platform/atoms importing from trpc or web
-import { router } from "@calcom/trpc/server/trpc";
-import { trpc } from "../../trpc";
-import { WebComponent } from "@calcom/web";
-```
-
-**Correct:**
-
-```typescript
-// Good - platform/atoms imports from lib, features, and ui
-import { logger } from "@calcom/lib/logger";
-import { Button } from "@calcom/ui/components/button";
-import type { Booking } from "@calcom/features/bookings/types";
-```
-
 ## Enforcement
 
 These rules should be enforced through:

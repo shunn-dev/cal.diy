@@ -227,7 +227,6 @@
     "NEXT_PUBLIC_QUICK_AVAILABILITY_ROLLOUT",
     "NEXT_PUBLIC_HEAD_SCRIPTS",
     "NEXT_PUBLIC_BODY_SCRIPTS",
-    "NEXT_PUBLIC_API_V2_ROOT_URL",
     "NEXT_PUBLIC_VAPID_PUBLIC_KEY",
     "VAPID_PRIVATE_KEY",
     "CAL_VIDEO_BUCKET_NAME",
@@ -252,7 +251,6 @@
     "ORGANIZER_EMAIL_EXEMPT_DOMAINS",
     "SLOTS_CACHE_TTL",
     "CSP_POLICY",
-    "NEXT_PUBLIC_API_V2_URL",
     "NEXT_PUBLIC_WEBAPP_URL",
     "NEXT_PUBLIC_WEBSITE_URL",
     "BUILD_STANDALONE",
@@ -264,7 +262,6 @@
     "MICROSOFT_WEBHOOK_URL",
     "_CAL_INTERNAL_PAST_BOOKING_RESCHEDULE_CHANGE_TEAM_IDS",
     "ENTERPRISE_SLUGS",
-    "PLATFORM_ENTERPRISE_SLUGS",
     "USE_POOL",
     "TRIGGER_SECRET_KEY",
     "TRIGGER_API_URL",
@@ -275,8 +272,6 @@
     "ENABLE_ASYNC_TASKER",
     "GOOGLE_ADS_ENABLED",
     "LINKEDIN_ADS_ENABLED",
-    "SEED_PLATFORM_OAUTH_CLIENT_ID",
-    "SEED_PLATFORM_OAUTH_CLIENT_SECRET",
     "API_PORT",
     "API_ENV",
     "API_URL",
@@ -407,7 +402,6 @@
         "STRIPE_ORG_ANNUAL_PRICE_ID",
         "STRIPE_ORG_PRODUCT_ID",
         "STRIPE_ORG_TRIAL_DAYS",
-        "NEXT_PUBLIC_API_V2_URL",
         "NEXT_PUBLIC_VAPID_PUBLIC_KEY",
         "NEXT_PUBLIC_SENTRY_DSN_CLIENT",
         "BUILD_STANDALONE",
@@ -434,30 +428,6 @@
       "outputs": [
         "dist/**",
         "globals.min.css"
-      ]
-    },
-    "@calcom/api-v2#build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "outputs": [
-        "dist/**"
-      ],
-      "env": [
-        "NODE_ENV",
-        "API_PORT",
-        "DATABASE_READ_URL",
-        "DATABASE_WRITE_URL",
-        "LOG_LEVEL",
-        "NEXTAUTH_SECRET",
-        "USE_POOL",
-        "LOGGER_BRIDGE_LOG_LEVEL",
-        "REDIS_URL",
-        "TRIGGER_VERSION"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        ".env.production"
       ]
     },
     "@calcom/ai#build": {

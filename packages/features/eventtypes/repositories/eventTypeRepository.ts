@@ -551,7 +551,6 @@ export class EventTypeRepository implements IEventTypesRepository {
       email: true,
       locale: true,
       defaultScheduleId: true,
-      isPlatformManaged: true,
       timeZone: true,
     } satisfies Prisma.UserSelect;
 
@@ -756,17 +755,6 @@ export class EventTypeRepository implements IEventTypesRepository {
         },
       },
       destinationCalendar: true,
-      webhooks: {
-        select: {
-          id: true,
-          subscriberUrl: true,
-          payloadTemplate: true,
-          active: true,
-          eventTriggers: true,
-          secret: true,
-          eventTypeId: true,
-        },
-      },
       secondaryEmailId: true,
       maxLeadThreshold: true,
       includeNoShowInRRCalculation: true,
@@ -826,7 +814,6 @@ export class EventTypeRepository implements IEventTypesRepository {
       email: true,
       locale: true,
       defaultScheduleId: true,
-      isPlatformManaged: true,
       timeZone: true,
     } satisfies Prisma.UserSelect;
 
@@ -1031,17 +1018,6 @@ export class EventTypeRepository implements IEventTypesRepository {
         },
       },
       destinationCalendar: true,
-      webhooks: {
-        select: {
-          id: true,
-          subscriberUrl: true,
-          payloadTemplate: true,
-          active: true,
-          eventTriggers: true,
-          secret: true,
-          eventTypeId: true,
-        },
-      },
       secondaryEmailId: true,
       maxLeadThreshold: true,
       includeNoShowInRRCalculation: true,

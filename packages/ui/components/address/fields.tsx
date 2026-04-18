@@ -6,7 +6,7 @@ import { FormProvider, useFormContext } from "react-hook-form";
 
 import { getErrorFromUnknown } from "@calcom/lib/errors";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Alert } from "../alert";
 import { showToast } from "../toast";
@@ -18,7 +18,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(pro
     <input
       {...props}
       ref={ref}
-      className={classNames(
+      className={cn(
         "border-default mt-1 block w-full rounded-sm border px-3 py-2 shadow-sm focus:border-neutral-800 focus:outline-none focus:ring-1 focus:ring-neutral-800 sm:text-sm",
         props.className
       )}
@@ -28,7 +28,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(pro
 
 export function Label(props: JSX.IntrinsicElements["label"]) {
   return (
-    <label {...props} className={classNames("text-default block text-sm font-medium", props.className)}>
+    <label {...props} className={cn("text-default block text-sm font-medium", props.className)}>
       {props.children}
     </label>
   );
@@ -78,7 +78,7 @@ const InputField = forwardRef<HTMLInputElement, InputFieldProps>(function InputF
           <Input
             id={id}
             placeholder={placeholder}
-            className={classNames("mt-0", props.addOnLeading && "rounded-l-none", className)}
+            className={cn("mt-0", props.addOnLeading && "rounded-l-none", className)}
             {...passThrough}
             ref={ref}
           />
@@ -145,7 +145,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
     <textarea
       ref={ref}
       {...props}
-      className={classNames(
+      className={cn(
         "border-default block w-full rounded-sm shadow-sm focus:border-neutral-900 focus:ring-neutral-900 sm:text-sm",
         props.className
       )}
@@ -245,7 +245,7 @@ export const Form = forwardRef(PlainForm) as <T extends FieldValues>(
 
 export function FieldsetLegend(props: JSX.IntrinsicElements["legend"]) {
   return (
-    <legend {...props} className={classNames("text-default text-sm font-medium", props.className)}>
+    <legend {...props} className={cn("text-default text-sm font-medium", props.className)}>
       {props.children}
     </legend>
   );
@@ -255,7 +255,7 @@ export function InputGroupBox(props: JSX.IntrinsicElements["div"]) {
   return (
     <div
       {...props}
-      className={classNames("bg-default border-default stack-y-2 rounded-sm border p-2", props.className)}>
+      className={cn("bg-default border-default stack-y-2 rounded-sm border p-2", props.className)}>
       {props.children}
     </div>
   );

@@ -9,7 +9,7 @@ import {
 } from "react-hook-form";
 import { v4 as uuidv4 } from "uuid";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 import { Button } from "@calcom/ui/components/button";
 import { TextField } from "@calcom/ui/components/form";
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from "@coss/ui/icons";
@@ -278,7 +278,7 @@ export const MultiOptionInput = <TFieldValues extends FieldValues>({
                   type="button"
                   onClick={() => moveUp(index)}
                   disabled={index === 0 || disabled}
-                  className={classNames(
+                  className={cn(
                     "bg-default text-muted hover:text-emphasis invisible flex h-6 w-6 items-center justify-center rounded-t-md border p-1 transition-all hover:border-transparent hover:shadow group-hover:visible",
                     index === 0 ? "cursor-not-allowed opacity-30" : "cursor-pointer"
                   )}>
@@ -288,7 +288,7 @@ export const MultiOptionInput = <TFieldValues extends FieldValues>({
                   type="button"
                   onClick={() => moveDown(index)}
                   disabled={index === options.length - 1 || disabled}
-                  className={classNames(
+                  className={cn(
                     "bg-default text-muted hover:text-emphasis invisible -mt-px flex h-6 w-6 items-center justify-center rounded-b-md border p-1 transition-all hover:border-transparent hover:shadow group-hover:visible",
                     index === options.length - 1 ? "cursor-not-allowed opacity-30" : "cursor-pointer"
                   )}>
@@ -299,7 +299,7 @@ export const MultiOptionInput = <TFieldValues extends FieldValues>({
           </li>
         ))}
       </ul>
-      <div className={classNames("flex")}>
+      <div className={cn("flex")}>
         <Button
           type="button"
           color={addOptionButtonColor}

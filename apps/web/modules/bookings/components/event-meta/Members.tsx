@@ -1,4 +1,3 @@
-import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
 import { useBookerStore } from "@calcom/features/bookings/Booker/store";
 import type { BookerEvent } from "@calcom/features/bookings/types";
 import { WEBAPP_URL } from "@calcom/lib/constants";
@@ -31,7 +30,6 @@ export const EventMembers = ({
 }: EventMembersProps) => {
   const username = useBookerStore((state) => state.username);
   const isDynamic = !!(username && username.indexOf("+") > -1);
-  const isPlatform = useIsPlatform();
 
   const showMembers = schedulingType !== SchedulingType.ROUND_ROBIN;
   const shownUsers = showMembers ? users : [];
@@ -55,7 +53,7 @@ export const EventMembers = ({
       : [
           {
             href:
-              isPlatform || isPrivateLink || entity.hideProfileLink
+              isPrivateLink || entity.hideProfileLink
                 ? null
                 : entity.teamSlug
                   ? `${WEBAPP_URL}/team/${entity.teamSlug}`
@@ -75,7 +73,7 @@ export const EventMembers = ({
           ...orgOrTeamAvatarItem,
           ...shownUsers.map((user) => ({
             href:
-              isPlatform || isPrivateLink || entity.hideProfileLink
+              isPrivateLink || entity.hideProfileLink
                 ? null
                 : `${WEBAPP_URL}/${user.profile?.username}?redirect=false`,
             alt: user.name || "",

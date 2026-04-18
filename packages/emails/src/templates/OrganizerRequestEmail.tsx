@@ -8,10 +8,6 @@ export const OrganizerRequestEmail = (props: React.ComponentProps<typeof Organiz
   const seedData = {
     bookingUid: props.calEvent.uid,
     userId: props.calEvent.organizer.id,
-    platformClientId: props.calEvent.platformClientId,
-    platformRescheduleUrl: props.calEvent.platformRescheduleUrl,
-    platformCancelUrl: props.calEvent.platformCancelUrl,
-    platformBookingUrl: props.calEvent.platformBookingUrl,
   };
   const token = symmetricEncrypt(JSON.stringify(seedData), process.env.CALENDSO_ENCRYPTION_KEY || "");
   //TODO: We should switch to using org domain if available

@@ -119,7 +119,6 @@ export type GetUserAvailabilityInitialData = {
     availability: Availability[];
     timeFormat: number | null;
     defaultScheduleId: number | null;
-    isPlatformManaged: boolean;
     schedules: {
       availability: { days: number[]; startTime: Date; endTime: Date; date: Date | null }[];
       timeZone: string | null;

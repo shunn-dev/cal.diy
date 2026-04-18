@@ -10,7 +10,6 @@ import {
   TestData,
 } from "@calcom/testing/lib/bookingScenario/bookingScenario";
 import {
-  expectBookingCreatedWebhookToHaveBeenFired,
   expectBookingToBeInDatabase,
   expectSuccessfulBookingCreationEmails,
   expectSuccessfulCalendarEventCreationInCalendar,
@@ -45,7 +44,6 @@ describe("handleNewRecurringBooking", () => {
           1. Should create the same number of bookings as requested slots in the database
           2. Should send emails for the first booking only to the booker as well as organizer
           3. Should create a calendar event for every booking in the destination calendar
-          3. Should trigger BOOKING_CREATED webhook for every booking
       `,
         async ({ emails }) => {
           const booker = getBooker({
@@ -73,16 +71,6 @@ describe("handleNewRecurringBooking", () => {
           const plus1DateString = getDate({ dateIncrement: 1 }).dateString;
           await createBookingScenario(
             getScenarioData({
-              webhooks: [
-                {
-                  userId: organizer.id,
-                  eventTriggers: ["BOOKING_CREATED"],
-                  subscriberUrl: "http://my-webhook.example.com",
-                  active: true,
-                  eventTypeId: 1,
-                  appId: null,
-                },
-              ],
               eventTypes: [
                 {
                   id: 1,
@@ -199,14 +187,6 @@ describe("handleNewRecurringBooking", () => {
                   meetingPassword: "MOCK_PASSWORD",
                 },
               ],
-            });
-
-            expectBookingCreatedWebhookToHaveBeenFired({
-              booker,
-              organizer,
-              location: "integrations:daily",
-              subscriberUrl: "http://my-webhook.example.com",
-              videoCallUrl: `${WEBAPP_URL}/video/${createdBookings[0].uid}`,
             });
           }
 

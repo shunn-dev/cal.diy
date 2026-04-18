@@ -1,7 +1,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import React from "react";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { buttonClasses } from "../button";
 import { Icon } from "../icon";
@@ -56,7 +56,7 @@ export const AnimatedPopover = ({
       <Popover.Trigger asChild>
         <button
           ref={ref}
-          className={classNames(
+          className={cn(
             buttonClasses({
               color: "secondary",
             }),
@@ -81,7 +81,7 @@ export const AnimatedPopover = ({
               </Tooltip>
               <Icon
                 name="chevron-down"
-                className={classNames("ml-2 w-4 transition-transform duration-150", open && "rotate-180")}
+                className={cn("ml-2 w-4 transition-transform duration-150", open && "rotate-180")}
               />
             </div>
           )}
@@ -89,7 +89,7 @@ export const AnimatedPopover = ({
       </Popover.Trigger>
       <Popover.Content side="bottom" align={align} asChild>
         <div
-          className={classNames(
+          className={cn(
             "bg-default border-subtle scroll-bar absolute z-50 mt-1 max-h-64 w-56 select-none overflow-y-auto rounded-md border py-[2px] shadow-md focus-within:outline-none",
             align === "end" && "-translate-x-[228px]"
           )}>

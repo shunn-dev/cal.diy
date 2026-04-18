@@ -81,7 +81,6 @@ const createMockUser = (
   ],
   timeFormat: 12,
   defaultScheduleId: 1,
-  isPlatformManaged: false,
   schedules: [
     {
       id: 1,

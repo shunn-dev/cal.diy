@@ -36,7 +36,6 @@ const tabs = [
   "instant",
   "recurring",
   "apps",
-  "webhooks",
   "ai",
   "payments",
 ] as const;
@@ -54,7 +53,6 @@ export type EventTypeComponentProps = EventTypeSetupProps & {
   formMethods: UseFormReturn<FormValues>;
   eventTypeApps?: EventTypeApps;
   isUpdating: boolean;
-  isPlatform?: boolean;
   tabName: (typeof tabs)[number];
   tabsNavigation: VerticalTabItemProps[];
   allowDelete?: boolean;
@@ -63,7 +61,6 @@ export type EventTypeComponentProps = EventTypeSetupProps & {
 
 export const EventType = ({
   formMethods,
-  isPlatform,
   tabName,
   eventType,
   team,
@@ -94,7 +91,6 @@ export const EventType = ({
         isUserOrganizationAdmin={isUserOrganizationAdmin}
         onDelete={onDelete}
         isDeleting={isDeleting}
-        isPlatform={isPlatform}
         allowDelete={allowDelete}
         tabsNavigation={tabsNavigation}
         saveButtonRef={saveButtonRef}>

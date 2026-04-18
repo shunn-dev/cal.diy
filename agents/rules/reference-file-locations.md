@@ -21,8 +21,6 @@ tags: reference, navigation, file-locations
 ## API
 
 - tRPC routers: `packages/trpc/server/routers/`
-- API v2 controllers: `apps/api/v2/src/modules/*/controllers/*.controller.ts`
-- OpenAPI spec: `docs/api-reference/v2/openapi.json` (auto-generated, don't edit manually)
 
 ## Features
 

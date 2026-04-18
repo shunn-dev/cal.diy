@@ -203,18 +203,6 @@ export default defineConfig({
           phoneNumber: c.phoneNumber(row.phoneNumber),
         };
       },
-      Webhook({ row }) {
-        return {
-          subscriberUrl: c.url(row.subscriberUrl),
-          secret: c.streetAddress(row.secret),
-        };
-      },
-      WebhookScheduledTriggers({ row }) {
-        return {
-          jobName: c.fullName(row.jobName),
-          payload: c.password(row.payload),
-        };
-      },
       users: ({ row }) =>
         row.role !== "ADMIN"
           ? {

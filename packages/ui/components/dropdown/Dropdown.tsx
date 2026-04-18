@@ -1,4 +1,4 @@
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import type { ComponentProps } from "react";
@@ -14,7 +14,7 @@ export const DropdownMenuTrigger = forwardRef<HTMLButtonElement, DropdownMenuTri
   ({ className = "", ...props }, forwardedRef) => (
     <DropdownMenuPrimitive.Trigger
       {...props}
-      className={classNames(
+      className={cn(
         !props.asChild &&
           `focus:bg-subtle hover:bg-cal-muted text-default group-hover:text-emphasis inline-flex items-center rounded-md bg-transparent px-3 py-2 text-sm font-medium ring-0 transition ${className}`
       )}
@@ -36,7 +36,7 @@ export const DropdownMenuContent = forwardRef<HTMLDivElement, DropdownMenuConten
         align={align}
         {...props}
         sideOffset={sideOffset}
-        className={classNames(
+        className={cn(
           "shadow-dropdown bg-default border-subtle relative z-50 origin-top-right stack-y-px rounded-xl border p-1 text-sm",
           "w-[220px]",
           props.className
@@ -53,7 +53,7 @@ type DropdownMenuLabelProps = ComponentProps<(typeof DropdownMenuPrimitive)["Lab
 export const DropdownMenuLabel = (props: DropdownMenuLabelProps) => (
   <DropdownMenuPrimitive.Label
     {...props}
-    className={classNames("text-subtle px-2 pb-1 pt-1.5 text-xs font-semibold leading-none", props.className)}
+    className={cn("text-subtle px-2 pb-1 pt-1.5 text-xs font-semibold leading-none", props.className)}
   />
 );
 
@@ -116,7 +116,7 @@ type DropdownMenuSubTriggerProps = ComponentProps<(typeof DropdownMenuPrimitive)
 export const DropdownMenuSubTrigger = forwardRef<HTMLDivElement, DropdownMenuSubTriggerProps>(
   ({ className = "", children, ...props }, forwardedRef) => (
     <DropdownMenuPrimitive.SubTrigger
-      className={classNames(
+      className={cn(
         "hover:bg-subtle hover:text-emphasis text-default flex cursor-pointer select-none items-center justify-between rounded-lg p-2 text-sm font-medium outline-none ring-inset first-of-type:rounded-t-[inherit] last-of-type:rounded-b-[inherit] focus:bg-subtle focus:text-emphasis",
         className
       )}
@@ -137,7 +137,7 @@ export const DropdownMenuSubContent = forwardRef<HTMLDivElement, DropdownMenuSub
         sideOffset={sideOffset}
         alignOffset={alignOffset}
         {...props}
-        className={classNames(
+        className={cn(
           "shadow-dropdown bg-default border-subtle relative z-50 min-w-[180px] origin-top-left stack-y-px rounded-xl border p-1 text-sm",
           props.className
         )}
@@ -196,14 +196,14 @@ export const DropdownItem = (props: DropdownItemProps) => {
   return (
     <ButtonOrLink
       {...rest}
-      className={classNames(
+      className={cn(
         "hover:text-emphasis text-default inline-flex w-full items-center space-x-1 rounded-lg  p-2 disabled:cursor-not-allowed",
         color === "destructive" ? "hover:bg-error hover:text-error text-error" : "hover:bg-subtle",
         props.className
       )}>
       <>
         {CustomStartIcon || (StartIcon && <Icon name={StartIcon} className="mr-1 h-4 w-4 shrink-0" />)}
-        <div className={classNames("w-full text-left text-sm font-medium leading-none", childrenClassName)}>
+        <div className={cn("w-full text-left text-sm font-medium leading-none", childrenClassName)}>
           {children}
         </div>
         {EndIcon && <Icon name={EndIcon} className="h-4 w-4" />}
@@ -217,7 +217,7 @@ export const DropdownMenuSeparator = forwardRef<HTMLDivElement, DropdownMenuSepa
   ({ className = "", ...props }, forwardedRef) => {
     return (
       <DropdownMenuPrimitive.Separator
-        className={classNames("bg-emphasis -mx-1 my-1 h-px", className)}
+        className={cn("bg-emphasis -mx-1 my-1 h-px", className)}
         {...props}
         ref={forwardedRef}
       />

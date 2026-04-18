@@ -6,7 +6,6 @@ export type AppFlags = {
   "calendar-cache": boolean;
   "calendar-cache-serve": boolean;
   emails: boolean;
-  webhooks: boolean;
   "email-verification": boolean;
   "disable-signup": boolean;
   "organizer-request-email-v2": boolean;

@@ -3,30 +3,27 @@ import type { LocationObject } from "@calcom/app-store/locations";
 import { getLocationValueForDB } from "@calcom/app-store/locations";
 import { sendDeclinedEmailsAndSMS } from "@calcom/emails/email-manager";
 import { getAllCredentialsIncludeServiceAccountKey } from "@calcom/features/bookings/lib/getAllCredentialsForUsersOnEvent/getAllCredentials";
-import { WEBAPP_URL } from "@calcom/lib/constants";
 import { getAssignmentReasonCategory } from "@calcom/features/bookings/lib/getAssignmentReasonCategory";
 import { getCalEventResponses } from "@calcom/features/bookings/lib/getCalEventResponses";
 import { handleConfirmation } from "@calcom/features/bookings/lib/handleConfirmation";
-import { handleWebhookTrigger } from "@calcom/features/bookings/lib/handleWebhookTrigger";
 import { processPaymentRefund } from "@calcom/features/bookings/lib/payment/processPaymentRefund";
 import { BookingAccessService } from "@calcom/features/bookings/services/BookingAccessService";
 import {
   type EventTypeBrandingData,
   getEventTypeService,
 } from "@calcom/features/eventtypes/di/EventTypeService.container";
-import type { GetSubscriberOptions } from "@calcom/features/webhooks/lib/getWebhooks";
-import type { EventPayloadType, EventTypeInfo } from "@calcom/features/webhooks/lib/sendPayload";
+import { getTranslation } from "@calcom/i18n/server";
+import { WEBAPP_URL } from "@calcom/lib/constants";
 import getOrgIdFromMemberOrTeamId from "@calcom/lib/getOrgIdFromMemberOrTeamId";
 import { getTeamIdFromEventType } from "@calcom/lib/getTeamIdFromEventType";
 import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
-import { getTranslation } from "@calcom/i18n/server";
 import logger from "@calcom/lib/logger";
 import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 import type { TraceContext } from "@calcom/lib/tracing";
 import { prisma } from "@calcom/prisma";
 import { Prisma } from "@calcom/prisma/client";
-import { BookingStatus, WebhookTriggerEvents } from "@calcom/prisma/enums";
+import { BookingStatus } from "@calcom/prisma/enums";
 import type { EventTypeMetadata } from "@calcom/prisma/zod-utils";
 import type { CalendarEvent } from "@calcom/types/Calendar";
 import { TRPCError } from "@trpc/server";
@@ -45,18 +42,11 @@ type ConfirmOptions = {
 };
 
 /**
- * TODO: Convert it to a service as this fn is the single point of entry across trpc, magic-links, and API v2
+ * TODO: Convert it to a service as this fn is the single point of entry across trpc, magic-links
  */
 export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
   const log = logger.getSubLogger({ prefix: ["confirmHandler"] });
-  const {
-    bookingId,
-    recurringEventId,
-    reason: rejectionReason,
-    confirmed,
-    emailsEnabled,
-    platformClientParams,
-  } = input;
+  const { bookingId, recurringEventId, reason: rejectionReason, confirmed, emailsEnabled } = input;
 
   const booking = await prisma.booking.findUniqueOrThrow({
     where: {
@@ -273,7 +263,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
           members: [],
         }
       : undefined,
-    ...(platformClientParams ? platformClientParams : {}),
     organizationId: organizerOrganizationId ?? booking.eventType?.team?.parentId ?? null,
     additionalNotes: booking.description,
     assignmentReason: booking.assignmentReason?.[0]?.reasonEnum
@@ -364,7 +353,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
       bookingId,
       booking,
       emailsEnabled,
-      platformClientParams,
       traceContext,
     });
   } else {
@@ -435,43 +423,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
     if (emailsEnabled) {
       await sendDeclinedEmailsAndSMS(evt, booking.eventType?.metadata as EventTypeMetadata);
     }
-
-    const teamId = await getTeamIdFromEventType({
-      eventType: {
-        team: { id: booking.eventType?.teamId ?? null },
-        parentId: booking?.eventType?.parentId ?? null,
-      },
-    });
-
-    const orgId = await getOrgIdFromMemberOrTeamId({ memberId: booking.userId, teamId });
-
-    // send BOOKING_REJECTED webhooks
-    const subscriberOptions: GetSubscriberOptions = {
-      userId: booking.userId,
-      eventTypeId: booking.eventTypeId,
-      triggerEvent: WebhookTriggerEvents.BOOKING_REJECTED,
-      teamId,
-      orgId,
-      oAuthClientId: platformClientParams?.platformClientId,
-    };
-    const eventTrigger: WebhookTriggerEvents = WebhookTriggerEvents.BOOKING_REJECTED;
-    const eventTypeInfo: EventTypeInfo = {
-      eventTitle: booking.eventType?.title,
-      eventDescription: booking.eventType?.description,
-      requiresConfirmation: booking.eventType?.requiresConfirmation || null,
-      price: booking.eventType?.price,
-      currency: booking.eventType?.currency,
-      length: booking.eventType?.length,
-    };
-    const webhookData: EventPayloadType = {
-      ...evt,
-      ...eventTypeInfo,
-      bookingId,
-      eventTypeId: booking.eventType?.id,
-      status: BookingStatus.REJECTED,
-      smsReminderNumber: booking.smsReminderNumber || undefined,
-    };
-    await handleWebhookTrigger({ subscriberOptions, eventTrigger, webhookData, traceContext });
   }
 
   const message = confirmed ? "Booking confirmed" : "Booking rejected";

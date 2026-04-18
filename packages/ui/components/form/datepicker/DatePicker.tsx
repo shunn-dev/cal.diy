@@ -1,7 +1,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import { format } from "date-fns";
 
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Button } from "../../button/Button";
 import { Calendar } from "../date-range-picker/Calendar";
@@ -35,7 +35,7 @@ const DatePicker = ({ minDate, disabled, date, onDatesChange, className, label }
   );
 
   return (
-    <div className={classNames("grid gap-2", className)}>
+    <div className={cn("grid gap-2", className)}>
       {/* modal prop required for iOS compatibility when nested inside Dialog modals */}
       <Popover.Root modal>
         <Popover.Trigger asChild>
@@ -43,7 +43,7 @@ const DatePicker = ({ minDate, disabled, date, onDatesChange, className, label }
             data-testid="pick-date"
             color="secondary"
             EndIcon="calendar"
-            className={classNames("justify-between text-left font-normal", !date && "text-subtle")}>
+            className={cn("justify-between text-left font-normal", !date && "text-subtle")}>
             {label ?? (date ? <>{format(date, "LLL dd, y")}</> : <span>Pick a date</span>)}
           </Button>
         </Popover.Trigger>

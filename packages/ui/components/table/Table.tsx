@@ -1,4 +1,4 @@
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 interface TableProps {
   children: React.ReactNode;
@@ -17,7 +17,7 @@ const Header = ({ children }: TableProps) => (
 const ColumnTitle = ({ children, widthClassNames }: TableProps & DynamicWidth) => (
   <th
     scope="col"
-    className={classNames(
+    className={cn(
       "text-default p-3 text-left text-xs font-medium uppercase",
       !widthClassNames ? "w-auto" : widthClassNames
     )}>
@@ -33,7 +33,7 @@ const Row = ({ children }: TableProps) => <tr>{children}</tr>;
 
 const Cell = ({ children, widthClassNames }: TableProps & DynamicWidth) => (
   <td
-    className={classNames(
+    className={cn(
       "text-default relative px-3 py-2 text-sm font-medium",
       !widthClassNames ? "w-auto" : widthClassNames
     )}>

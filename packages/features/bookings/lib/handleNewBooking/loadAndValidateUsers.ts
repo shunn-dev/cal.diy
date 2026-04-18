@@ -60,7 +60,6 @@ type InputProps = {
   routedTeamMemberIds: number[] | null;
   contactOwnerEmail: string | null;
   rescheduleUid: string | null;
-  isPlatform: boolean;
   hostname: string | undefined;
   forcedSlug: string | undefined;
   rrHostSubsetIds?: number[];
@@ -74,7 +73,6 @@ const _loadAndValidateUsers = async ({
   routedTeamMemberIds,
   contactOwnerEmail,
   rescheduleUid,
-  isPlatform,
   hostname,
   forcedSlug,
   rrHostSubsetIds,
@@ -88,7 +86,6 @@ const _loadAndValidateUsers = async ({
     dynamicUserList,
     hostname: hostname || "",
     forcedSlug,
-    isPlatform,
     routedTeamMemberIds,
     contactOwnerEmail,
   });

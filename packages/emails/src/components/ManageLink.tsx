@@ -7,8 +7,6 @@ export function ManageLink(props: { calEvent: CalendarEvent; attendee: Person })
   const t = props.attendee.language.translate;
   const cancelLink = getCancelLink(
     {
-      platformClientId: props.calEvent.platformClientId,
-      platformCancelUrl: props.calEvent.platformCancelUrl,
       type: props.calEvent.type,
       organizer: props.calEvent.organizer,
       recurringEvent: props.calEvent.recurringEvent,
@@ -20,8 +18,6 @@ export function ManageLink(props: { calEvent: CalendarEvent; attendee: Person })
   );
   const rescheduleLink = getRescheduleLink({ calEvent: props.calEvent, attendee: props.attendee });
   const bookingLink = getBookingUrl({
-    platformClientId: props.calEvent.platformClientId,
-    platformBookingUrl: props.calEvent.platformBookingUrl,
     bookerUrl: props.calEvent.bookerUrl,
     type: props.calEvent.type,
     uid: props.calEvent.uid,
@@ -84,28 +80,6 @@ export function ManageLink(props: { calEvent: CalendarEvent; attendee: Person })
                   textDecoration: "underline",
                 }}>
                 <>{t("cancel")}</>
-              </a>
-            </span>
-          )}
-
-          {props.calEvent.platformClientId && hasBookingLink && (
-            <span>
-              {(hasCancelLink || shouldDisplayRescheduleLink) && (
-                <span
-                  style={{
-                    marginLeft: "5px",
-                  }}>
-                  {t("or_lowercase")}
-                </span>
-              )}
-              <a
-                href={bookingLink}
-                style={{
-                  color: "#374151",
-                  marginLeft: "5px",
-                  textDecoration: "underline",
-                }}>
-                <>{t("check_here")}</>
               </a>
             </span>
           )}

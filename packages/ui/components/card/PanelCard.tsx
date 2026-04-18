@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useId, useState } from "react";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 import { InfoBadge } from "@calcom/ui/components/badge";
 import { Button } from "@calcom/ui/components/button";
 import { Icon } from "@calcom/ui/components/icon";
@@ -48,7 +48,7 @@ export function PanelCard({
     <div
       data-testid="panel-card"
       ref={animationParent}
-      className={classNames(
+      className={cn(
         "bg-cal-muted group relative flex w-full flex-col items-center rounded-2xl px-1",
         !isCollapsed && "pb-1",
         className
@@ -64,10 +64,7 @@ export function PanelCard({
               CustomStartIcon={
                 <Icon
                   name="chevron-up"
-                  className={classNames(
-                    "text-default h-4 w-4 transition-transform",
-                    isCollapsed && "rotate-180"
-                  )}
+                  className={cn("text-default h-4 w-4 transition-transform", isCollapsed && "rotate-180")}
                 />
               }
               onClick={toggleCollapse}

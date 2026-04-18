@@ -9,7 +9,6 @@ import type { PrismaClient } from "@calcom/prisma";
 import { availabilityUserSelect } from "@calcom/prisma";
 import type { DestinationCalendar, SelectedCalendar, User as UserType } from "@calcom/prisma/client";
 import { Prisma } from "@calcom/prisma/client";
-import type { CreationSource } from "@calcom/prisma/enums";
 import { BookingStatus, MembershipRole } from "@calcom/prisma/enums";
 import { credentialForCalendarServiceSelect } from "@calcom/prisma/selects/credential";
 import { userSelect as prismaUserSelect } from "@calcom/prisma/selects/user";
@@ -76,7 +75,6 @@ const teamSelect = {
   logoUrl: true,
   organizationSettings: true,
   isOrganization: true,
-  isPlatform: true,
 } satisfies Prisma.TeamSelect;
 
 const userSelect = {
@@ -113,7 +111,6 @@ const userSelect = {
   locked: true,
   movedToProfileId: true,
   metadata: true,
-  isPlatformManaged: true,
   lastActiveAt: true,
   identityProvider: true,
   teams: true,
@@ -194,32 +191,6 @@ export class UserRepository {
       return {
         ...user,
         profile: profileWithoutUser,
-      };
-    });
-  }
-
-  async findPlatformMembersByUsernames({ usernameList }: { usernameList: string[] }) {
-    return (
-      await this.prismaClient.user.findMany({
-        select: userSelect,
-        where: {
-          username: {
-            in: usernameList,
-          },
-          isPlatformManaged: false,
-          profiles: {
-            some: {
-              organization: {
-                isPlatform: true,
-              },
-            },
-          },
-        },
-      })
-    ).map((user) => {
-      return {
-        ...user,
-        profile: ProfileRepository.buildPersonalProfileFromUser({ user }),
       };
     });
   }
@@ -633,15 +604,6 @@ export class UserRepository {
     const profiles = await ProfileRepository.findManyForUser({ id: user.id });
     if (profiles.length) {
       const profile = profiles[0];
-      // platform org user doesn't need org profile
-      if (profile?.organization?.isPlatform) {
-        return {
-          ...user,
-          nonProfileUsername: user.username,
-          profile: ProfileRepository.buildPersonalProfileFromUser({ user }),
-        };
-      }
-
       return {
         ...user,
         username: profile.username,
@@ -731,14 +693,6 @@ export class UserRepository {
       const userProfiles = profileMap.get(user.id) || [];
       if (userProfiles.length > 0) {
         const profile = userProfiles[0];
-        if (profile?.organization?.isPlatform) {
-          return {
-            ...user,
-            nonProfileUsername: user.username,
-            profile: personalProfileMap.get(user.id)!,
-          };
-        }
-
         return {
           ...user,
           username: profile.username,
@@ -899,12 +853,11 @@ export class UserRepository {
       username: string;
       hashedPassword?: string;
       organizationId: number | null;
-      creationSource: CreationSource;
       locked: boolean;
     }
   ) {
     const organizationIdValue = data.organizationId;
-    const { email, username, creationSource, locked, hashedPassword, ...rest } = data;
+    const { email, username, locked, hashedPassword, ...rest } = data;
 
     logger.info("create user", {
       email,
@@ -937,7 +890,6 @@ export class UserRepository {
             },
           },
         },
-        creationSource,
         locked,
         ...(organizationIdValue
           ? {

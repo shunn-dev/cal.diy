@@ -52,7 +52,6 @@ export const getEventTypeById = async ({
     email: true,
     locale: true,
     defaultScheduleId: true,
-    isPlatformManaged: true,
     timeZone: true,
   } satisfies Prisma.UserSelect;
 
@@ -266,28 +265,9 @@ export const getEventTypeById = async ({
 export async function getRawEventType({
   userId,
   eventTypeId,
-  isUserOrganizationAdmin,
-  currentOrganizationId,
   prisma,
 }: Omit<getEventTypeByIdProps, "isTrpcCall">) {
   const eventTypeRepo = new EventTypeRepository(prisma);
-
-  // Platform org admins can access any event type within their organization
-  if (isUserOrganizationAdmin && currentOrganizationId) {
-    const org = await prisma.team.findUnique({
-      where: { id: currentOrganizationId },
-      select: { isPlatform: true },
-    });
-
-    if (org?.isPlatform) {
-      const orgResult = await eventTypeRepo.findByIdForOrgAdmin({
-        id: eventTypeId,
-        organizationId: currentOrganizationId,
-      });
-      if (orgResult) return orgResult;
-    }
-  }
-
   return await eventTypeRepo.findById({
     id: eventTypeId,
     userId,

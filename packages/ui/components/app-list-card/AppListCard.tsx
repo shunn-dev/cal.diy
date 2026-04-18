@@ -3,7 +3,7 @@
 import { getPlaceholderAvatar } from "@calcom/lib/defaultAvatarImage";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import type { CredentialOwner } from "@calcom/types/CredentialOwner";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 import { CircleAlertIcon } from "@coss/ui/icons";
 import type { ReactNode } from "react";
 import { Avatar } from "../avatar/Avatar";
@@ -59,22 +59,18 @@ export const AppListCard = (props: AppListCardProps & { highlight?: boolean }) =
 
   return (
     <div
-      className={classNames(
-        highlight && "dark:bg-cal-muted bg-yellow-100",
-        className || classNameObject?.container
-      )}>
+      className={cn(highlight && "dark:bg-cal-muted bg-yellow-100", className || classNameObject?.container)}>
       <div className="flex items-start gap-x-3 px-4 py-4 sm:px-6">
         {logo ? (
           <img
-            className={classNames(logo.includes("-dark") && "dark:invert", "h-10 w-10 shrink-0")}
+            className={cn(logo.includes("-dark") && "dark:invert", "h-10 w-10 shrink-0")}
             src={logo}
             alt={`${title} logo`}
           />
         ) : null}
         <div className="flex min-w-0 grow flex-col gap-y-1">
           <div className="flex items-center gap-x-2">
-            <h3
-              className={classNames("text-emphasis truncate text-sm font-semibold", classNameObject?.title)}>
+            <h3 className={cn("text-emphasis truncate text-sm font-semibold", classNameObject?.title)}>
               {title}
             </h3>
             <div className="flex shrink-0 items-center gap-x-2">
@@ -84,7 +80,7 @@ export const AppListCard = (props: AppListCardProps & { highlight?: boolean }) =
           </div>
           <ListItemText
             component="p"
-            className={classNames("whitespace-normal wrap-break-word", classNameObject?.description)}>
+            className={cn("whitespace-normal wrap-break-word", classNameObject?.description)}>
             {description}
           </ListItemText>
           {invalidCredential && (

@@ -4,7 +4,7 @@ import { cva } from "class-variance-authority";
 import Link from "next/link";
 
 import { AVATAR_FALLBACK } from "@calcom/lib/constants";
-import classNames from "@calcom/ui/classNames";
+import cn from "@calcom/ui/classNames";
 
 import { Tooltip } from "../tooltip";
 
@@ -70,20 +70,16 @@ const avatarClasses = cva(
 export function Avatar(props: AvatarProps) {
   const { imageSrc, size = "md", alt, title, href, indicator } = props;
   const avatarClass = avatarClasses({ size, shape: props.shape });
-  const rootClass = classNames("aspect-square rounded-full", avatarClass);
+  const rootClass = cn("aspect-square rounded-full", avatarClass);
   let avatar = (
     <AvatarPrimitive.Root
       data-testid={props?.["data-testid"]}
-      className={classNames(
-        avatarClass,
-        indicator ? "overflow-visible" : "overflow-hidden",
-        props.className
-      )}>
+      className={cn(avatarClass, indicator ? "overflow-visible" : "overflow-hidden", props.className)}>
       <>
         <AvatarPrimitive.Image
           src={imageSrc ?? undefined}
           alt={alt}
-          className={classNames("aspect-square", avatarClass)}
+          className={cn("aspect-square", avatarClass)}
         />
         <AvatarPrimitive.Fallback
           delayMs={600}

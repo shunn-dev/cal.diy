@@ -296,24 +296,12 @@ export const requiredCustomInputSchema = z.union([
     .refine((v) => v === true),
 ]);
 
-const PlatformClientParamsSchema = z.object({
-  platformClientId: z.string().optional(),
-  platformRescheduleUrl: z.string().nullable().optional(),
-  platformCancelUrl: z.string().nullable().optional(),
-  platformBookingUrl: z.string().nullable().optional(),
-  platformBookingLocation: z.string().optional(),
-  areCalendarEventsEnabled: z.boolean().optional(),
-});
-
-export type PlatformClientParams = z.infer<typeof PlatformClientParamsSchema>;
-
 export const bookingConfirmPatchBodySchema = z.object({
   bookingId: z.number(),
   confirmed: z.boolean(),
   recurringEventId: z.string().optional(),
   reason: z.string().optional(),
   emailsEnabled: z.boolean().default(true),
-  platformClientParams: PlatformClientParamsSchema.optional(),
   actionSource: z.string().optional(),
   actor: z.unknown().optional(),
 });
@@ -455,7 +443,6 @@ export const teamMetadataStrictSchema = baseTeamMetadataSchema
 export const bookingMetadataSchema = z
   .object({
     videoCallUrl: z.string().optional(),
-    platformClientId: z.string().optional(),
   })
   .and(z.record(z.string()))
   .nullable()
@@ -703,7 +690,6 @@ export const allManagedEventTypeProps: { [k in keyof Omit<Prisma.EventTypeSelect
   forwardParamsSuccessRedirect: true,
   periodType: true,
   hashedLink: true,
-  webhooks: true,
   periodStartDate: true,
   periodEndDate: true,
   destinationCalendar: true,
@@ -740,7 +726,7 @@ export const unlockedManagedEventTypeProps = {
 };
 
 // Zod-compatible version of allManagedEventTypeProps that only includes scalar fields
-// (excludes Prisma relation fields like children, users, webhooks, availability, etc.)
+// (excludes Prisma relation fields like children, users, availability, etc.)
 // This is used with EventTypeSchema.pick() which requires exact key matching
 // IMPORTANT: This must match the scalar fields in allManagedEventTypeProps exactly
 export const allManagedEventTypePropsForZod = {

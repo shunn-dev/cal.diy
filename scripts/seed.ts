@@ -23,18 +23,6 @@ function hashAPIKey(apiKey: string): string {
   return createHash("sha256").update(apiKey).digest("hex");
 }
 
-type PlatformUser = {
-  email: string;
-  password: string;
-  username: string;
-  name: string;
-  completedOnboarding?: boolean;
-  timeZone?: string;
-  role?: UserPermissionRole;
-  theme?: "dark" | "light";
-  avatarUrl?: string | null;
-};
-
 type AssociateUserAndOrgProps = {
   teamId: number;
   userId: number;
@@ -51,52 +39,6 @@ const checkUnpublishedTeam = async (slug: string) => {
       },
     },
   });
-};
-
-const setupPlatformUser = async (user: PlatformUser) => {
-  const { password: _password, ...restOfUser } = user;
-  const userData = {
-    ...restOfUser,
-    emailVerified: new Date(),
-    completedOnboarding: user.completedOnboarding ?? true,
-    locale: "en",
-    schedules:
-      (user.completedOnboarding ?? true)
-        ? {
-            create: {
-              name: "Working Hours",
-              availability: {
-                createMany: {
-                  data: getAvailabilityFromSchedule(DEFAULT_SCHEDULE),
-                },
-              },
-            },
-          }
-        : undefined,
-  };
-
-  const platformUser = await prisma.user.upsert({
-    where: { email_username: { email: user.email, username: user.username } },
-    update: userData,
-    create: userData,
-  });
-
-  await prisma.userPassword.upsert({
-    where: { userId: platformUser.id },
-    update: {
-      hash: await hashPassword(user.password),
-    },
-    create: {
-      hash: await hashPassword(user.password),
-      user: {
-        connect: {
-          id: platformUser.id,
-        },
-      },
-    },
-  });
-
-  return platformUser;
 };
 
 const createTeam = async (team: Prisma.TeamCreateInput) => {
@@ -151,62 +93,6 @@ const associateUserAndOrg = async ({ teamId, userId, role, username }: Associate
     },
   });
 };
-
-async function createPlatformAndSetupUser({
-  teamInput,
-  user,
-}: {
-  teamInput: Prisma.TeamCreateInput;
-  user: PlatformUser;
-}) {
-  const team = await createTeam(teamInput);
-
-  const platformUser = await setupPlatformUser(user);
-
-  console.log(
-    `👤 Upserted '${user.username}' with email "${user.email}" & password "${user.password}". Booking page 👉 ${process.env.NEXT_PUBLIC_WEBAPP_URL}/${user.username}`
-  );
-
-  const { username } = platformUser;
-
-  const membershipRole = MembershipRole.OWNER;
-
-  if (team) {
-    await associateUserAndOrg({
-      teamId: team.id,
-      userId: platformUser.id,
-      role: membershipRole,
-      username: user.username,
-    });
-
-    await prisma.platformBilling.create({
-      data: {
-        id: team?.id,
-        plan: "SCALE",
-        customerId: "cus_123",
-        subscriptionId: "sub_123",
-      },
-    });
-
-    const clientId = process.env.SEED_PLATFORM_OAUTH_CLIENT_ID;
-    const secret = process.env.SEED_PLATFORM_OAUTH_CLIENT_SECRET;
-
-    if (clientId && secret) {
-      await prisma.platformOAuthClient.create({
-        data: {
-          name: "Acme",
-          redirectUris: ["http://localhost:4321"],
-          permissions: 1023,
-          areEmailsEnabled: true,
-          organizationId: team.id,
-          id: clientId,
-          secret,
-        },
-      });
-    }
-    console.log(`\t👤 Added '${teamInput.name}' membership for '${username}' with role '${membershipRole}'`);
-  }
-}
 
 async function createTeamAndAddUsers(
   teamInput: Prisma.TeamCreateInput,
@@ -676,40 +562,6 @@ async function createOrganizationAndAddMembersAndTeams({
         },
       });
     }
-  }
-}
-
-async function seedApiKey(userId: number, apiKey: string) {
-  const hashedKey = hashAPIKey(apiKey);
-
-  const existingKey = await prisma.apiKey.findFirst({
-    where: { hashedKey },
-  });
-
-  if (existingKey) {
-    console.log(`🔑 API Key already exists, skipping.`);
-    return;
-  }
-
-  await prisma.apiKey.create({
-    data: {
-      userId,
-      hashedKey,
-      note: "Seeded API Key for local development",
-      expiresAt: null,
-    },
-  });
-
-  const apiKeyPrefix = process.env.API_KEY_PREFIX ?? "cal_";
-  console.log(`🔑 Created seeded API Key: ${apiKeyPrefix}${apiKey}`);
-}
-
-async function ensureAcmeOwnerHasApiKeySeeded() {
-  const owner1AcmeUser = await prisma.user.findFirst({
-    where: { email: "owner1-acme@example.com" },
-  });
-  if (owner1AcmeUser) {
-    await seedApiKey(owner1AcmeUser.id, "0123456789abcdef0123456789abcdef");
   }
 }
 
@@ -1185,42 +1037,6 @@ async function main() {
     });
   }
 
-  await createPlatformAndSetupUser({
-    teamInput: {
-      name: "Platform Team",
-      slug: "platform-admin-team",
-      isPlatform: true,
-      isOrganization: true,
-      eventTypes: {
-        createMany: {
-          data: [
-            {
-              title: "Collective Seeded Team Event",
-              slug: "collective-seeded-team-event",
-              length: 15,
-              schedulingType: "COLLECTIVE",
-            },
-            {
-              title: "Round Robin Seeded Team Event",
-              slug: "round-robin-seeded-team-event",
-              length: 15,
-              schedulingType: "ROUND_ROBIN",
-            },
-          ],
-        },
-      },
-      createdAt: new Date(),
-    },
-    user: {
-      email: "platform@example.com",
-      /** To comply with admin password requirements  */
-      password: "PLATFORMadmin2024!",
-      username: "platform",
-      name: "Platform Admin",
-      role: "USER",
-    },
-  });
-
   const pro2UserTeam = await createUserAndEventType({
     user: {
       email: "teampro2@example.com",
@@ -1591,7 +1407,6 @@ async function main() {
 
   // Routing forms feature removed - routing form seeding no longer needed
 
-  await ensureAcmeOwnerHasApiKeySeeded();
   await seedPerHostLocationsInAcmeOrg();
 }
 
