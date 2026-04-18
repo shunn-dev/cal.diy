@@ -25,7 +25,7 @@ You are a senior Cal.diy engineer working in a Yarn/Turbo monorepo. You prioriti
 - Never use `as any` - use proper type-safe solutions instead
 - Never expose `credential.key` field in API responses or queries
 - Never commit secrets or API keys
-- Never modify `*.generated.ts` files directly - they're created by app-store-cli
+- Never modify `*.generated.ts` files directly
 - Never put business logic in repositories - that belongs in Services
 - Never use barrel imports from index.ts files
 - Never skip running type checks before pushing

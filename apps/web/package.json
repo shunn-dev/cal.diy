@@ -33,7 +33,6 @@
   "dependencies": {
     "@boxyhq/saml-jackson": "1.52.2",
     "@calcom/app-store": "workspace:*",
-    "@calcom/app-store-cli": "workspace:*",
     "@calcom/dayjs": "workspace:*",
     "@calcom/features": "workspace:*",
     "@calcom/lib": "workspace:*",

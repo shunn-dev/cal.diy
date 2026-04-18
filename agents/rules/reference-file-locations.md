@@ -33,11 +33,6 @@ tags: reference, navigation, file-locations
 
 - English: `packages/i18n/locales/en/common.json`
 
-## App Store
-
-- Generated files: `packages/app-store/*.generated.ts`
-- CLI tool: `packages/app-store-cli/`
-
 ## File Naming Conventions
 
 - **Repository files**: `PrismaBookingRepository.ts` (PascalCase with Repository suffix)
