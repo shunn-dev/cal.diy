@@ -12,7 +12,6 @@ import { Icon } from "@calcom/ui/components/icon";
 import { Section } from "@calcom/ui/components/section";
 
 import type { AppCardApp } from "../types";
-import OmniInstallAppButton from "./OmniInstallAppButton";
 
 export default function AppCard({
   app,
@@ -113,13 +112,7 @@ export default function AppCard({
                 />
               </div>
             ) : (
-              <OmniInstallAppButton
-                className="ml-auto flex items-center"
-                app={app}
-                returnTo={returnTo}
-                teamId={teamId}
-                onAppInstallSuccess={onAppInstallSuccess}
-              />
+              <></>
             )}
           </div>
         </div>

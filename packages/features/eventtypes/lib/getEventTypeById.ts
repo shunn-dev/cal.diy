@@ -108,11 +108,6 @@ export const getEventTypeById = async ({
     );
   }
 
-  newMetadata.apps = {
-    ...apps,
-    giphy: getEventTypeAppData(eventTypeWithParsedMetadata, "giphy", true) ?? undefined,
-  };
-
   const parsedMetaData = newMetadata;
 
   const parsedCustomInputs = (rawEventType.customInputs || []).map((input) => customInputSchema.parse(input));

@@ -1,7 +1,6 @@
 import { v4 } from "uuid";
 
 import { DailyLocationType, getHumanReadableLocationValue } from "@calcom/app-store/locations";
-import { selectOOOEntries } from "@calcom/app-store/zapier/api/subscriptions/listOOOEntries";
 import dayjs from "@calcom/dayjs";
 import { getCalEventResponses } from "@calcom/features/bookings/lib/getCalEventResponses";
 import tasker from "@calcom/features/tasker";
@@ -579,7 +578,39 @@ export async function listOOOEntries(
       orderBy: {
         id: "desc",
       },
-      select: selectOOOEntries,
+      select: {
+        id: true,
+        start: true,
+        end: true,
+        createdAt: true,
+        updatedAt: true,
+        notes: true,
+        showNotePublicly: true,
+        reason: {
+          select: {
+            reason: true,
+            emoji: true,
+          },
+        },
+        reasonId: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            timeZone: true,
+          },
+        },
+        toUser: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            timeZone: true,
+          },
+        },
+        uuid: true,
+      },
     });
 
     if (oooEntries.length === 0) {

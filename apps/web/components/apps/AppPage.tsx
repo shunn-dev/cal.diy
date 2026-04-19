@@ -4,8 +4,6 @@ import type { IframeHTMLAttributes } from "react";
 import React, { useEffect, useState } from "react";
 
 import { AppDependencyComponent } from "@calcom/app-store/AppDependencyComponent";
-import { InstallAppButton } from "@calcom/app-store/InstallAppButton";
-import { isRedirectApp } from "@calcom/app-store/_utils/redirectApps";
 import useAddAppMutation from "@calcom/app-store/_utils/useAddAppMutation";
 import { doesAppSupportTeamInstall, isConferencing } from "@calcom/app-store/utils";
 import DisconnectIntegration from "@calcom/web/modules/apps/components/DisconnectIntegration";
@@ -120,11 +118,6 @@ export const AppPage = ({
   });
 
   const handleAppInstall = () => {
-    if (isRedirectApp(slug)) {
-      // For redirect apps, open the external URL directly
-      if (website) window.open(website, "_blank", "noopener,noreferrer");
-      return;
-    }
     setIsLoading(true);
     if (isConferencing(categories) && !concurrentMeetings) {
       mutation.mutate({
@@ -208,67 +201,13 @@ export const AppPage = ({
   }, []);
 
   const installOrDisconnectAppButton = () => {
-    if (isRedirectApp(slug)) {
-      return (
-        <Button
-          onClick={() => handleAppInstall()}
-          className="mt-2"
-          StartIcon="external-link"
-          loading={isLoading}
-          disabled={isLoading}>
-          {t("visit")}
-        </Button>
-      );
-    }
-
     if (appDbQuery.isPending) {
       return <SkeletonButton className="h-10 w-24" />;
     }
 
-    const MultiInstallButtonEl = (
-      <InstallAppButton
-        type={type}
-        disableInstall={disableInstall}
-        render={({ useDefaultComponent, ...props }) => {
-          if (useDefaultComponent) {
-            props = {
-              ...props,
-              onClick: () => {
-                handleAppInstall();
-              },
-              loading: isLoading,
-            };
-          }
-          return <InstallAppButtonChild multiInstall paid={paid} {...props} />;
-        }}
-      />
-    );
+    const MultiInstallButtonEl = <></>;
 
-    const SingleInstallButtonEl = (
-      <InstallAppButton
-        type={type}
-        disableInstall={disableInstall}
-        render={({ useDefaultComponent, ...props }) => {
-          if (useDefaultComponent) {
-            props = {
-              ...props,
-              onClick: () => {
-                handleAppInstall();
-              },
-              loading: isLoading,
-            };
-          }
-
-          return (
-            <InstallAppButtonChild
-              credentials={availableForTeams ? undefined : appDbQuery.data?.credentials}
-              paid={paid}
-              {...props}
-            />
-          );
-        }}
-      />
-    );
+    const SingleInstallButtonEl = <></>;
 
     return (
       <div className="flex items-center space-x-3">

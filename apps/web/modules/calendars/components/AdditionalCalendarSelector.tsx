@@ -1,6 +1,5 @@
 import type { FunctionComponent, SVGProps } from "react";
 
-import { InstallAppButton } from "@calcom/app-store/InstallAppButton";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { trpc } from "@calcom/trpc/react";
 import { Button } from "@calcom/ui/components/button";
@@ -41,30 +40,7 @@ const AdditionalCalendarSelector = ({ isPending }: AdditionalCalendarSelectorPro
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        {options.map((data) => (
-          <DropdownMenuItem key={data.slug} className="focus:outline-none">
-            {data.slug === "add-new" ? (
-              <DropdownItem StartIcon="plus" color="minimal" href="/apps/categories/calendar">
-                {t("install_new_calendar_app")}
-              </DropdownItem>
-            ) : (
-              <InstallAppButton
-                type={data.type}
-                render={(installProps) => {
-                  const props = { ...installProps } as FunctionComponent<SVGProps<SVGSVGElement>>;
-                  return (
-                    <DropdownItem {...props} color="minimal" type="button">
-                      <span className="flex items-center gap-x-2">
-                        {data.image && <img className="h-5 w-5" src={data.image} alt={data.label} />}
-                        {`${t("add")} ${data.label}`}
-                      </span>
-                    </DropdownItem>
-                  );
-                }}
-              />
-            )}
-          </DropdownMenuItem>
-        ))}
+        <span>Sorry Jack Should have added calendar integrations already</span>
       </DropdownMenuContent>
     </Dropdown>
   );

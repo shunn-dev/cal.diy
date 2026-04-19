@@ -4,8 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import posthog from "posthog-js";
 
-import { InstallAppButton } from "@calcom/app-store/InstallAppButton";
-import { isRedirectApp } from "@calcom/app-store/_utils/redirectApps";
 import useAddAppMutation from "@calcom/app-store/_utils/useAddAppMutation";
 import { doesAppSupportTeamInstall, isConferencing } from "@calcom/app-store/utils";
 import type { UserAdminTeams } from "@calcom/features/users/repositories/UserRepository";
@@ -59,18 +57,6 @@ export function AppCard({ app, credentials, searchText, userAdminTeams }: AppCar
   }, [app.name, searchText]);
 
   const handleAppInstall = () => {
-    posthog.capture("app_install_button_clicked", {
-      slug: app.slug,
-      app_type: app.type,
-      is_redirect: isRedirectApp(app.slug),
-      is_conferencing: isConferencing(app.categories || []),
-    });
-
-    if (isRedirectApp(app.slug)) {
-      // For redirect apps, open the external URL directly
-      if (app.url) window.open(app.url, "_blank", "noopener,noreferrer");
-      return;
-    }
     if (isConferencing(app.categories) && !app.concurrentMeetings) {
       mutation.mutate({
         type: app.type,
@@ -142,86 +128,12 @@ export function AppCard({ app, credentials, searchText, userAdminTeams }: AppCar
           data-testid={`app-store-app-card-${app.slug}`}>
           {t("details")}
         </Button>
-        {app.isGlobal ||
-        (credentials && credentials.length > 0 && allowedMultipleInstalls) ||
-        (credentials && credentials.length > 0 && isRedirectApp(app.slug))
-          ? !app.isGlobal && (
-              <InstallAppButton
-                type={app.type}
-                disableInstall={!!app.dependencies && !app.dependencyData?.some((data) => !data.installed)}
-                wrapperClassName="[@media(max-width:260px)]:w-full"
-                render={({ useDefaultComponent, ...props }) => {
-                  if (useDefaultComponent) {
-                    props = {
-                      ...props,
-                      onClick: () => {
-                        handleAppInstall();
-                      },
-                      loading: mutation.isPending,
-                    };
-                  } else {
-                    const originalOnClick = props.onClick;
-                    props = {
-                      ...props,
-                      onClick: (e) => {
-                        posthog.capture("app_install_button_clicked", {
-                          slug: app.slug,
-                          app_type: app.type,
-                          is_redirect: isRedirectApp(app.slug),
-                          is_conferencing: isConferencing(app.categories || []),
-                        });
-                        originalOnClick?.(e);
-                      },
-                    };
-                  }
-                  return (
-                    <InstallAppButtonChild paid={app.paid} isRedirect={isRedirectApp(app.slug)} {...props} />
-                  );
-                }}
-              />
-            )
-          : credentials &&
-            !appInstalled && (
-              <InstallAppButton
-                type={app.type}
-                wrapperClassName="[@media(max-width:260px)]:w-full"
-                disableInstall={!!app.dependencies && app.dependencyData?.some((data) => !data.installed)}
-                render={({ useDefaultComponent, ...props }) => {
-                  if (useDefaultComponent) {
-                    props = {
-                      ...props,
-                      disabled: !!props.disabled,
-                      onClick: () => {
-                        handleAppInstall();
-                      },
-                      loading: mutation.isPending,
-                    };
-                  } else {
-                    const originalOnClick = props.onClick;
-                    props = {
-                      ...props,
-                      onClick: (e) => {
-                        posthog.capture("app_install_button_clicked", {
-                          slug: app.slug,
-                          app_type: app.type,
-                          is_redirect: isRedirectApp(app.slug),
-                          is_conferencing: isConferencing(app.categories || []),
-                        });
-                        originalOnClick?.(e);
-                      },
-                    };
-                  }
-                  return (
-                    <InstallAppButtonChild paid={app.paid} isRedirect={isRedirectApp(app.slug)} {...props} />
-                  );
-                }}
-              />
-            )}
+        {app.isGlobal || (credentials && credentials.length > 0 && allowedMultipleInstalls)
+          ? !app.isGlobal && <></>
+          : credentials && !appInstalled && <></>}
       </div>
       <div className="max-w-44 absolute right-0 mr-4 flex flex-wrap justify-end gap-1">
-        {appAdded > 0 && !isRedirectApp(app.slug) ? (
-          <Badge variant="green">{t("installed", { count: appAdded })}</Badge>
-        ) : null}
+        {appAdded > 0 ? <Badge variant="green">{t("installed", { count: appAdded })}</Badge> : null}
         {app.isTemplate && (
           <span className="bg-error rounded-md px-2 py-1 text-sm font-normal text-red-800">Template</span>
         )}
