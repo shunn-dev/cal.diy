@@ -42,9 +42,9 @@ import { BookingActionsStoreProvider } from "../../../components/booking/actions
 import { RejectBookingButton } from "../../../components/booking/RejectBookingButton";
 import type { BookingListingStatus } from "../../../components/booking/types";
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
+import { checkSheetActive, createBookingSheetKeydownHandler } from "../lib/bookingSheetKeyboardHandler";
 import { useBookingDetailsSheetStore } from "../store/bookingDetailsSheetStore";
 import type { BookingOutput } from "../types";
-import { checkSheetActive, createBookingSheetKeydownHandler } from "../lib/bookingSheetKeyboardHandler";
 import { JoinMeetingButton } from "./JoinMeetingButton";
 
 type BookingMetaData = z.infer<typeof bookingMetadataSchema>;
@@ -394,8 +394,6 @@ function BookingDetailsSheetInner({
 
                 {booking.payment?.[0] && <PaymentSection booking={booking} payment={booking.payment[0]} />}
 
-                <SlotsSection booking={booking} />
-
                 <AdditionalNotesSection booking={booking} />
 
                 <CustomQuestionsSection
@@ -727,27 +725,6 @@ function PaymentSection({
     <Section title={t("payment")}>
       <p className="font-medium text-emphasis text-sm">{formattedPrice}</p>
       {paymentStatusMessage && <p className="text-subtle text-xs">{paymentStatusMessage}</p>}
-    </Section>
-  );
-}
-
-function SlotsSection({ booking }: { booking: BookingOutput }) {
-  const { t } = useLocale();
-
-  if (
-    !booking.eventType?.seatsShowAvailabilityCount ||
-    !booking.eventType?.seatsPerTimeSlot ||
-    booking.eventType.seatsPerTimeSlot <= 0
-  ) {
-    return null;
-  }
-
-  const totalSeats = booking.eventType.seatsPerTimeSlot;
-  const takenSeats = booking.attendees.length;
-
-  return (
-    <Section title={t("slots")}>
-      <p className="font-medium text-emphasis text-sm">{t("slots_taken", { takenSeats, totalSeats })}</p>
     </Section>
   );
 }

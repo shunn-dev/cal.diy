@@ -197,23 +197,6 @@ export async function getBookings({
         tables: ["Booking", "Attendee"],
       });
     }
-
-    // 3. Seat reference attendee email matches one of the filtered users' emails
-    if (attendeeEmailsFromUserIdsFilter?.length) {
-      bookingQueries.push({
-        query: kysely
-          .selectFrom("Booking")
-          .select("Booking.id")
-          .select("Booking.startTime")
-          .select("Booking.endTime")
-          .select("Booking.createdAt")
-          .select("Booking.updatedAt")
-          .innerJoin("Attendee", "Attendee.bookingId", "Booking.id")
-          .innerJoin("BookingSeat", "Attendee.id", "BookingSeat.attendeeId")
-          .where("Attendee.email", "in", attendeeEmailsFromUserIdsFilter),
-        tables: ["Booking", "Attendee", "BookingSeat"],
-      });
-    }
   } else {
     // 1. Current user created bookings
     bookingQueries.push({
@@ -240,21 +223,7 @@ export async function getBookings({
         .where("Attendee.email", "=", user.email),
       tables: ["Booking", "Attendee"],
     });
-    // 3. Current user is an attendee via seats reference
-    bookingQueries.push({
-      query: kysely
-        .selectFrom("Booking")
-        .select("Booking.id")
-        .select("Booking.startTime")
-        .select("Booking.endTime")
-        .select("Booking.createdAt")
-        .select("Booking.updatedAt")
-        .innerJoin("BookingSeat", "BookingSeat.bookingId", "Booking.id")
-        .innerJoin("Attendee", "Attendee.bookingId", "Booking.id")
-        .where("Attendee.email", "=", user.email),
-      tables: ["Booking", "Attendee", "BookingSeat"],
-    });
-    // 4. Scope depends on `user.orgId`:
+    // 3. Scope depends on `user.orgId`:
     // - If Current user is ORG_OWNER/ADMIN or has booking.read permission, get bookings where organization/team members are attendees
     // PERFORMANCE: Use subquery with team membership instead of materializing all emails (can be 400+ for large orgs)
     if (teamIdsWithBookingPermission?.length) {
@@ -277,32 +246,8 @@ export async function getBookings({
         tables: ["Booking", "Attendee"],
       });
     }
-    // 5. Scope depends on `user.orgId`:
-    // - If Current user is ORG_OWNER/ADMIN or has booking.read permission, get bookings where organization/team members are attendees via seatsReference
-    // PERFORMANCE: Use subquery with team membership instead of materializing all emails
-    if (teamIdsWithBookingPermission?.length) {
-      bookingQueries.push({
-        query: kysely
-          .selectFrom("Booking")
-          .select("Booking.id")
-          .select("Booking.startTime")
-          .select("Booking.endTime")
-          .select("Booking.createdAt")
-          .select("Booking.updatedAt")
-          .innerJoin("Attendee", "Attendee.bookingId", "Booking.id")
-          .innerJoin("BookingSeat", "Attendee.id", "BookingSeat.attendeeId")
-          .where("Attendee.email", "in", (eb) =>
-            eb
-              .selectFrom("users")
-              .select("users.email")
-              .innerJoin("Membership", "Membership.userId", "users.id")
-              .where("Membership.teamId", "in", teamIdsWithBookingPermission)
-          ),
-        tables: ["Booking", "Attendee", "BookingSeat"],
-      });
-    }
 
-    // 6. Scope depends on `user.orgId`:
+    // 4. Scope depends on `user.orgId`:
     // - If Current user is ORG_OWNER/ADMIN or has booking.read permission, get booking created for an event type within the organization/team
     // PERFORMANCE: Use subquery to get event type IDs instead of materializing them
     if (teamIdsWithBookingPermission?.length) {
@@ -324,7 +269,7 @@ export async function getBookings({
       });
     }
 
-    // 7. Scope depends on `user.orgId`:
+    // 5. Scope depends on `user.orgId`:
     // - If Current user is ORG_OWNER/ADMIN or has booking.read permission, get bookings created by users within the same organization/team
     // PERFORMANCE: Use subquery with team membership instead of materializing all user IDs
     if (teamIdsWithBookingPermission?.length) {
@@ -526,9 +471,6 @@ export async function getBookings({
                 "EventType.metadata",
                 "EventType.disableGuests",
                 "EventType.bookingFields",
-                "EventType.seatsPerTimeSlot",
-                "EventType.seatsShowAttendees",
-                "EventType.seatsShowAvailabilityCount",
                 "EventType.eventTypeColor",
                 "EventType.customReplyToEmail",
                 "EventType.allowReschedulingPastBookings",
@@ -618,20 +560,6 @@ export async function getBookings({
           jsonArrayFrom(
             eb.selectFrom("Attendee").selectAll().whereRef("Attendee.bookingId", "=", "Booking.id")
           ).as("attendees"),
-          jsonArrayFrom(
-            eb
-              .selectFrom("BookingSeat")
-              .select((eb) => [
-                "BookingSeat.referenceUid",
-                jsonObjectFrom(
-                  eb
-                    .selectFrom("Attendee")
-                    .select(["Attendee.email"])
-                    .whereRef("BookingSeat.attendeeId", "=", "Attendee.id")
-                ).as("attendee"),
-              ])
-              .whereRef("BookingSeat.bookingId", "=", "Booking.id")
-          ).as("seatsReferences"),
           jsonArrayFrom(
             eb
               .selectFrom("AssignmentReason")
@@ -752,15 +680,6 @@ export async function getBookings({
 
   const bookings = await Promise.all(
     plainBookings.map(async (booking) => {
-      // If seats are enabled, the event is not set to show attendees, and the current user is not the host, filter out attendees who are not the current user
-      if (
-        booking.seatsReferences.length &&
-        !booking.eventType?.seatsShowAttendees &&
-        !checkIfUserIsHost(user.id, booking)
-      ) {
-        booking.attendees = booking.attendees.filter((attendee) => attendee.email === user.email);
-      }
-
       let rescheduler = null;
       if (booking.fromReschedule) {
         const rescheduledBooking = await prisma.booking.findUnique({

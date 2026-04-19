@@ -68,7 +68,6 @@ type UserPageProps = {
     | "price"
     | "currency"
     | "recurringEvent"
-    | "seatsPerTimeSlot"
     | "schedulingType"
   >)[];
   isOrgSEOIndexable: boolean | undefined;

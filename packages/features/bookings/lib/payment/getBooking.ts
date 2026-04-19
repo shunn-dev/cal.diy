@@ -89,8 +89,6 @@ export async function getBooking(bookingId: number) {
               parent: { select: { hideBranding: true } },
             },
           },
-          seatsPerTimeSlot: true,
-          seatsShowAttendees: true,
           disableCancelling: true,
           disableRescheduling: true,
         },
@@ -207,8 +205,6 @@ export async function getBooking(bookingId: number) {
     destinationCalendar: selectedDestinationCalendar ? [selectedDestinationCalendar] : [],
     recurringEvent: parseRecurringEvent(eventType?.recurringEvent),
     customReplyToEmail: booking.eventType?.customReplyToEmail,
-    seatsPerTimeSlot: booking.eventType?.seatsPerTimeSlot,
-    seatsShowAttendees: booking.eventType?.seatsShowAttendees,
     hideBranding: booking.eventTypeId
       ? await getEventTypeService().shouldHideBrandingForEventType(booking.eventTypeId, {
           team: booking.eventType?.team

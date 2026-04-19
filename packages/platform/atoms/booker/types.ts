@@ -30,7 +30,6 @@ export type BookerStoreValues = Omit<
   | "setVerifiedEmail"
   | "setMonth"
   | "setDayCount"
-  | "setSeatedEventData"
   | "setTimezone"
   | "initialize"
   | "setSelectedDuration"

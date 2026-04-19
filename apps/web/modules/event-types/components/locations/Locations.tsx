@@ -120,7 +120,6 @@ const Locations: React.FC<LocationsProps> = ({
   });
 
   const [animationRef] = useAutoAnimate<HTMLUListElement>();
-  const seatsEnabled = !!getValues("seatsPerTimeSlot");
 
   const validLocations =
     getValues("locations")?.filter((location) => {
@@ -153,7 +152,7 @@ const Locations: React.FC<LocationsProps> = ({
 
       const canAppendLocation = !validLocations.find((location) => location.type === newLocationType);
 
-      if (canAppendLocation && !seatsEnabled) {
+      if (canAppendLocation) {
         append({
           type: newLocationType,
           credentialId: prefillLocation?.credentialId,
@@ -161,7 +160,7 @@ const Locations: React.FC<LocationsProps> = ({
         setSelectedNewOption(prefillLocation);
       }
     }
-  }, [prefillLocation, seatsEnabled, validLocations, append]);
+  }, [prefillLocation, validLocations, append]);
 
   const isPlatform = useIsPlatform();
 
@@ -406,9 +405,7 @@ const Locations: React.FC<LocationsProps> = ({
               data-testid="add-location"
               StartIcon="plus"
               color="minimal"
-              disabled={seatsEnabled}
               className={classNames(customClassNames?.addLocationButton)}
-              tooltip={seatsEnabled ? t("seats_option_doesnt_support_multi_location") : undefined}
               onClick={() => setShowEmptyLocationSelect(true)}>
               {t("add_location")}
             </Button>

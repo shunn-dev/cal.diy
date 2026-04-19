@@ -183,11 +183,11 @@ function buildNewBookingData(params: CreateBookingParams) {
   const newBookingData: Prisma.BookingCreateInput = {
     uid,
     userPrimaryEmail: evt.organizer.email,
-    responses: input.responses === null || evt.seatsPerTimeSlot ? Prisma.JsonNull : input.responses,
+    responses: input.responses === null ? Prisma.JsonNull : input.responses,
     title: evt.title,
     startTime: dayjs.utc(evt.startTime).toDate(),
     endTime: dayjs.utc(evt.endTime).toDate(),
-    description: evt.seatsPerTimeSlot ? null : evt.additionalNotes,
+    description: evt.additionalNotes,
     customInputs: isPrismaObjOrUndefined(evt.customInputs),
     status: eventType.isConfirmedByDefault ? BookingStatus.ACCEPTED : BookingStatus.PENDING,
     oneTimePassword: evt.oneTimePassword,
@@ -235,22 +235,12 @@ function buildNewBookingData(params: CreateBookingParams) {
     if (originalRescheduledBooking.uid) {
       newBookingData.cancellationReason = input.rescheduleReason;
     }
-    // Reschedule logic with booking with seats
-    if (
-      newBookingData.attendees?.createMany?.data &&
-      eventType?.eventTypeData?.seatsPerTimeSlot &&
-      input.bookerEmail
-    ) {
-      newBookingData.attendees.createMany.data = attendeesData.filter(
-        (attendee) => attendee.email === input.bookerEmail
-      );
-    }
 
     if (originalRescheduledBooking.recurringEventId) {
       newBookingData.recurringEventId = originalRescheduledBooking.recurringEventId;
     }
 
-    if (!evt.seatsPerTimeSlot && originalRescheduledBooking?.uid) {
+    if (originalRescheduledBooking?.uid) {
       originalBookingUpdateDataForCancellation = {
         where: {
           id: originalRescheduledBooking.id,

@@ -47,7 +47,6 @@ import type {
 } from "./dto/BookingCancel";
 import { getAllCredentialsIncludeServiceAccountKey } from "./getAllCredentialsForUsersOnEvent/getAllCredentials";
 import { getBookingToDelete } from "./getBookingToDelete";
-import cancelAttendeeSeat from "./handleSeats/cancel/cancelAttendeeSeat";
 import type { IBookingCancelService } from "./interfaces/IBookingCancelService";
 
 const log = logger.getSubLogger({ prefix: ["handleCancelBooking"] });
@@ -92,7 +91,6 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
     uid,
     allRemainingBookings,
     cancellationReason,
-    seatReferenceUid,
     cancelledBy,
     cancelSubsequentBookings,
     skipCancellationReasonValidation = false,
@@ -157,22 +155,6 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
       statusCode: 400,
       message: "Cannot cancel a booking that has already ended",
     });
-  }
-
-  // If the booking is a seated event and there is no seatReferenceUid we should validate that logged in user is host
-  if (bookingToDelete.eventType?.seatsPerTimeSlot && !seatReferenceUid) {
-    const userIsHost = bookingToDelete.eventType.hosts.find((host) => {
-      if (host.user.id === userId) return true;
-    });
-
-    const userIsOwnerOfEventType = bookingToDelete.eventType.owner?.id === userId;
-
-    if (!userIsHost && !userIsOwnerOfEventType) {
-      throw new HttpError({
-        statusCode: 401,
-        message: "User not a host of this event",
-      });
-    }
   }
 
   // get webhooks
@@ -260,8 +242,6 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
         ? [bookingToDelete?.user.destinationCalendar]
         : [],
     cancellationReason: cancellationReason,
-    seatsPerTimeSlot: bookingToDelete.eventType?.seatsPerTimeSlot,
-    seatsShowAttendees: bookingToDelete.eventType?.seatsShowAttendees,
     iCalUID: bookingToDelete.iCalUID,
     iCalSequence: bookingToDelete.iCalSequence + 1,
     platformClientId,
@@ -289,27 +269,6 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
         } satisfies EventTypeBrandingData)
       : false,
   };
-
-  const dataForWebhooks = { evt, webhooks, eventTypeInfo };
-
-  // If it's just an attendee of a booking then just remove them from that booking
-  const result = await cancelAttendeeSeat(
-    {
-      seatReferenceUid: seatReferenceUid,
-      bookingToDelete,
-    },
-    dataForWebhooks,
-    bookingToDelete?.eventType?.metadata as EventTypeMetadata
-  );
-  if (result)
-    return {
-      success: true,
-      onlyRemovedAttendee: true,
-      bookingId: bookingToDelete.id,
-      bookingUid: bookingToDelete.uid,
-      message: "Attendee successfully removed.",
-      isPlatformManagedUserBooking: bookingToDelete.user.isPlatformManaged,
-    } satisfies HandleCancelBookingResponse;
 
   const promises = webhooks.map((webhook) =>
     sendPayload(webhook.secret, eventTrigger, new Date().toISOString(), webhook, {
@@ -374,10 +333,6 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
     });
     updatedBookings = updatedBookings.concat(allUpdatedBookings);
   } else {
-    if (bookingToDelete?.eventType?.seatsPerTimeSlot) {
-      await attendeeRepository.deleteManyByBookingId(bookingToDelete.id);
-    }
-
     const updatedBooking = await bookingRepository.updateIncludeReferences({
       where: {
         uid: bookingToDelete.uid,

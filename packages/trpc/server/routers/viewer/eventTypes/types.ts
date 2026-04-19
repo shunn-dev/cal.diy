@@ -7,7 +7,6 @@ import type {
   HostGroupInput,
   HostInput,
 } from "@calcom/features/eventtypes/lib/types";
-import { MAX_SEATS_PER_TIME_SLOT } from "@calcom/lib/constants";
 import {
   customInputSchema,
   EventTypeMetaDataSchema,
@@ -145,7 +144,6 @@ const BaseEventTypeUpdateInput: z.ZodType<TUpdateInputSchema> = z
     minimumBookingNotice: z.number().min(0).optional(),
     beforeEventBuffer: z.number().int().optional(),
     afterEventBuffer: z.number().int().optional(),
-    seatsPerTimeSlot: z.number().min(1).max(MAX_SEATS_PER_TIME_SLOT).nullable().optional(),
     onlyShowFirstAvailableSlot: z.boolean().optional(),
     showOptimizedSlots: z.boolean().nullable().optional(),
     disableCancelling: z.boolean().nullable().optional(),

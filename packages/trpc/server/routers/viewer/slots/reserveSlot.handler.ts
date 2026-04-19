@@ -29,7 +29,7 @@ export const reserveSlotHandler = async ({ ctx, input }: ReserveSlotOptions) => 
   const releaseAt = dayjs.utc().add(parseInt(MINUTES_TO_BOOK), "minutes").format();
   const eventType = await prisma.eventType.findUnique({
     where: { id: eventTypeId },
-    select: { users: { select: { id: true } }, seatsPerTimeSlot: true },
+    select: { users: { select: { id: true } } },
   });
 
   if (!eventType) {
@@ -40,28 +40,6 @@ export const reserveSlotHandler = async ({ ctx, input }: ReserveSlotOptions) => 
   }
 
   let shouldReserveSlot = true;
-
-  // If this is a seated event then don't reserve a slot
-  if (eventType.seatsPerTimeSlot) {
-    // Check to see if this is the last attendee
-    const bookingWithAttendees = await prisma.booking.findFirst({
-      where: {
-        eventTypeId,
-        startTime: slotUtcStartDate,
-        endTime: slotUtcEndDate,
-        status: BookingStatus.ACCEPTED,
-      },
-      select: { attendees: true },
-    });
-    const bookingAttendeesLength = bookingWithAttendees?.attendees?.length;
-    if (bookingAttendeesLength) {
-      const seatsLeft = eventType.seatsPerTimeSlot - bookingAttendeesLength;
-      if (seatsLeft < 1) shouldReserveSlot = false;
-    } else {
-      // If there is no booking yet then don't reserve the slot
-      shouldReserveSlot = false;
-    }
-  }
 
   // Check for existing reservations for the same slot
   const slotsRepo = new PrismaSelectedSlotRepository(prisma);
@@ -96,7 +74,6 @@ export const reserveSlotHandler = async ({ ctx, input }: ReserveSlotOptions) => 
               slotUtcEndDate,
               uid,
               releaseAt,
-              isSeat: eventType.seatsPerTimeSlot !== null,
             },
           })
         )

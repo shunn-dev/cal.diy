@@ -46,7 +46,6 @@ const EventTypeAppSettingsInterface: EventTypeAppSettingsComponent = ({
 
   const { t } = useLocale();
   const recurringEventDefined = eventType.recurringEvent?.count !== undefined;
-  const seatsEnabled = !!eventType.seatsPerTimeSlot;
   const getCurrencySymbol = (locale: string, currency: string) =>
     (0)
       .toLocaleString(locale, {
@@ -158,12 +157,9 @@ const EventTypeAppSettingsInterface: EventTypeAppSettingsComponent = ({
                 }
               }}
               className="mb-1 h-[38px] w-full"
-              isDisabled={seatsEnabled || disabled}
+              isDisabled={disabled}
             />
           </div>
-          {seatsEnabled && paymentOption === "HOLD" && (
-            <Alert className="mt-2" severity="warning" title={t("seats_and_no_show_fee_error")} />
-          )}
           {paymentOption !== "HOLD" && (
             <div className="mt-4 w-full">
               <label className="text-default mb-1 block text-sm font-medium">{t("refund_policy")}</label>

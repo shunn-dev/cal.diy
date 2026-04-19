@@ -5,9 +5,9 @@ import prisma from "@calcom/prisma";
 import { BookingStatus } from "@calcom/prisma/enums";
 
 // TODO: Inject.
-export async function getOriginalRescheduledBooking(uid: string, seatsEventType?: boolean) {
+export async function getOriginalRescheduledBooking(uid: string) {
   const bookingRepo = new BookingRepository(prisma);
-  const originalBooking = await bookingRepo.findOriginalRescheduledBooking(uid, seatsEventType);
+  const originalBooking = await bookingRepo.findOriginalRescheduledBooking(uid);
 
   if (!originalBooking) {
     throw new HttpError({ statusCode: 404, message: "Could not find original booking" });

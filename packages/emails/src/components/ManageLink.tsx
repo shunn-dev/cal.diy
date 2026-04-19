@@ -14,7 +14,6 @@ export function ManageLink(props: { calEvent: CalendarEvent; attendee: Person })
       recurringEvent: props.calEvent.recurringEvent,
       bookerUrl: props.calEvent.bookerUrl,
       uid: props.calEvent.uid,
-      attendeeSeatId: props.calEvent.attendeeSeatId,
       team: props.calEvent.team,
     },
     props.attendee
@@ -27,7 +26,6 @@ export function ManageLink(props: { calEvent: CalendarEvent; attendee: Person })
     type: props.calEvent.type,
     uid: props.calEvent.uid,
     organizer: props.calEvent.organizer,
-    attendeeSeatId: props.calEvent.attendeeSeatId,
   });
 
   const isOriginalAttendee = props.attendee.email === props.calEvent.attendees[0]?.email;

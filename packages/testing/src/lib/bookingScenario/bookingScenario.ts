@@ -279,8 +279,6 @@ export type InputEventType = {
   restrictionScheduleId?: number;
 } & Partial<Omit<Prisma.EventTypeCreateInput, "users" | "schedule" | "bookingLimits" | "durationLimits">>;
 
-type AttendeeBookingSeatInput = Pick<Prisma.BookingSeatCreateInput, "referenceUid" | "data">;
-
 type WhiteListedBookingProps = {
   id?: number;
   uid?: string;
@@ -293,7 +291,6 @@ type WhiteListedBookingProps = {
   attendees?: {
     email: string;
     phoneNumber?: string;
-    bookingSeat?: AttendeeBookingSeatInput | null;
     timeZone?: string;
   }[];
   references?: (Omit<ReturnType<typeof getMockBookingReference>, "credentialId"> & {
@@ -301,7 +298,6 @@ type WhiteListedBookingProps = {
     credentialId?: number | null;
   })[];
   user?: { id: number };
-  bookingSeat?: Prisma.BookingSeatCreateInput[];
   createdAt?: string;
 };
 
@@ -658,17 +654,7 @@ export async function addBookings(bookings: InputBooking[]) {
           //@ts-expect-error
           createMany: {
             data: booking.attendees.map((attendee) => {
-              if (attendee.bookingSeat) {
-                const { bookingSeat, ...attendeeWithoutBookingSeat } = attendee;
-                return {
-                  ...attendeeWithoutBookingSeat,
-                  bookingSeat: {
-                    create: { ...bookingSeat, bookingId: booking.id },
-                  },
-                };
-              } else {
-                return attendee;
-              }
+              return attendee;
             }),
           },
         };
@@ -2171,7 +2157,6 @@ export function getMockBookingReference(
 
 export function getMockBookingAttendee(
   attendee: Omit<Attendee, "bookingId" | "phoneNumber" | "email" | "noShow"> & {
-    bookingSeat?: AttendeeBookingSeatInput;
     phoneNumber?: string | null;
     email: string;
     noShow?: boolean;
@@ -2183,7 +2168,6 @@ export function getMockBookingAttendee(
     name: attendee.name,
     email: attendee.email,
     locale: attendee.locale,
-    bookingSeat: attendee.bookingSeat || null,
     phoneNumber: attendee.phoneNumber ?? undefined,
     noShow: attendee.noShow ?? false,
   };

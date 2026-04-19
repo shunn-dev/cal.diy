@@ -81,7 +81,6 @@ export const EventSetupTab = (
   );
   const [firstRender, setFirstRender] = useState(true);
 
-  const seatsEnabled = formMethods.watch("seatsPerTimeSlotEnabled");
   const enablePerHostLocations = formMethods.watch("enablePerHostLocations");
 
   const multipleDurationOptions = [
@@ -344,8 +343,6 @@ export const EventSetupTab = (
               <SettingsToggle
                 title={t("allow_multiple_durations")}
                 checked={multipleDuration !== undefined}
-                disabled={seatsEnabled}
-                tooltip={seatsEnabled ? t("seat_options_doesnt_multiple_durations") : undefined}
                 labelClassName={customClassNames?.durationSection?.selectDurationToggle?.label}
                 descriptionClassName={customClassNames?.durationSection?.selectDurationToggle?.description}
                 switchContainerClassName={customClassNames?.durationSection?.selectDurationToggle?.container}

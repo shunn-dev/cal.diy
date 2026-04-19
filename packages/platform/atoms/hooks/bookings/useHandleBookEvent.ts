@@ -51,7 +51,6 @@ export const useHandleBookEvent = ({
   const username = useBookerStoreContext((state) => state.username);
   const recurringEventCount = useBookerStoreContext((state) => state.recurringEventCount);
   const bookingData = useBookerStoreContext((state) => state.bookingData);
-  const seatedEventData = useBookerStoreContext((state) => state.seatedEventData);
   const orgSlug = useBookerStoreContext((state) => state.org);
   const teamMemberEmail = useBookerStoreContext((state) => state.teamMemberEmail);
   const crmOwnerRecordType = useBookerStoreContext((state) => state.crmOwnerRecordType);
@@ -97,7 +96,7 @@ export const useHandleBookEvent = ({
         language: i18n.language,
         rescheduleUid: rescheduleUid || undefined,
         rescheduledBy: rescheduledBy || undefined,
-        bookingUid: (bookingData && bookingData.uid) || seatedEventData?.bookingUid || undefined,
+        bookingUid: (bookingData && bookingData.uid) || undefined,
         username: username || "",
         metadata: metadata,
         hashedLink,

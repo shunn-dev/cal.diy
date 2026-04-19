@@ -63,7 +63,6 @@ export const CancelBookingDialog = (props: ICancelBookingDialog) => {
     team,
     teamId,
     allRemainingBookings = false,
-    seatReferenceUid,
     currentUserEmail,
     bookingCancelledEventProps,
     isHost,
@@ -110,7 +109,6 @@ export const CancelBookingDialog = (props: ICancelBookingDialog) => {
           setIsCancellationMode={setIsOpenDialog}
           theme={null}
           allRemainingBookings={allRemainingBookings}
-          seatReferenceUid={seatReferenceUid}
           currentUserEmail={currentUserEmail}
           bookingCancelledEventProps={bookingCancelledEventProps}
           isHost={isHost}

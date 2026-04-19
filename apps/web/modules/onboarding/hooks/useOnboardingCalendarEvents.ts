@@ -25,7 +25,6 @@ const emptyAvailabilityData: RouterOutputs["viewer"]["availability"]["user"] = {
   oooExcludedDateRanges: [],
   workingHours: [],
   dateOverrides: [],
-  currentSeats: null,
   datesOutOfOffice: {},
 };
 

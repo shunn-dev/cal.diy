@@ -16,7 +16,6 @@ export const baseEventTypeSelect = {
   requiresConfirmation: true,
   requiresBookerEmailVerification: true,
   canSendCalVideoTranscriptionEmails: true,
-  seatsPerTimeSlot: true,
 } satisfies Prisma.EventTypeSelect;
 
 export const bookEventTypeSelect = {
@@ -43,7 +42,6 @@ export const bookEventTypeSelect = {
   currency: true,
   disableGuests: true,
   userId: true,
-  seatsPerTimeSlot: true,
   bookingFields: true,
   users: {
     select: {
@@ -103,7 +101,6 @@ export const availiblityPageEventTypeSelect = {
   timeZone: true,
   metadata: true,
   slotInterval: true,
-  seatsPerTimeSlot: true,
   users: {
     select: {
       id: true,

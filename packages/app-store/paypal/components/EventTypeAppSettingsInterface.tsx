@@ -37,7 +37,6 @@ const EventTypeAppSettingsInterface: EventTypeAppSettingsComponent = ({
     label: paymentOptions[0].label,
     value: paymentOptions[0].value,
   };
-  const seatsEnabled = !!eventType.seatsPerTimeSlot;
   const [requirePayment, setRequirePayment] = useState(getAppData("enabled"));
   const { t } = useLocale();
   const recurringEventDefined = eventType.recurringEvent?.count !== undefined;
@@ -124,12 +123,8 @@ const EventTypeAppSettingsInterface: EventTypeAppSettingsComponent = ({
             if (input) setAppData("paymentOption", input.value);
           }}
           className="mb-1 h-[38px] w-full"
-          isDisabled={seatsEnabled}
         />
       </div>
-      {seatsEnabled && paymentOption === "HOLD" && (
-        <Alert className="mt-2" severity="warning" title={t("seats_and_no_show_fee_error")} />
-      )}
     </>
   );
 };

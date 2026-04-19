@@ -32,12 +32,6 @@ const log = logger.getSubLogger({ prefix: ["CalendarManager"] });
  * Process the calendar event by generating description and removing attendees if needed
  */
 export const processEvent = (calEvent: CalendarEvent): CalendarServiceEvent => {
-  if (calEvent.seatsPerTimeSlot) {
-    calEvent.responses = null;
-    calEvent.userFieldsResponses = null;
-    calEvent.additionalNotes = null;
-    calEvent.customInputs = null;
-  }
   // Generate the calendar event description
   const calendarEvent: CalendarServiceEvent = {
     ...calEvent,

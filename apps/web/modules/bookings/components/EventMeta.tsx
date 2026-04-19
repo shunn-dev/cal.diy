@@ -12,7 +12,6 @@ import { CURRENT_TIMEZONE } from "@calcom/lib/timezoneConstants";
 import type { EventTypeTranslation } from "@calcom/prisma/client";
 import { EventTypeAutoTranslatedField } from "@calcom/prisma/enums";
 import { EventMetaBlock } from "@calcom/web/modules/bookings/components/event-meta/Details";
-import { SeatsAvailabilityText } from "@calcom/web/modules/bookings/components/SeatsAvailabilityText";
 import { m } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo } from "react";
@@ -62,7 +61,6 @@ export const EventMeta = ({
     | "lockTimeZoneToggleOnBookingPage"
     | "lockedTimeZone"
     | "schedule"
-    | "seatsPerTimeSlot"
     | "subsetOfUsers"
     | "length"
     | "schedulingType"
@@ -105,10 +103,6 @@ export const EventMeta = ({
   const bookerState = useBookerStoreContext((state) => state.state);
   const bookingData = useBookerStoreContext((state) => state.bookingData);
   const rescheduleUid = useBookerStoreContext((state) => state.rescheduleUid);
-  const [seatedEventData, setSeatedEventData] = useBookerStoreContext(
-    (state) => [state.seatedEventData, state.setSeatedEventData],
-    shallow
-  );
   const { i18n, t } = useLocale();
   const [TimezoneSelect] = useMemo(
     () => (isPlatform ? [PlatformTimezoneSelect] : [WebTimezoneSelect]),
@@ -128,21 +122,7 @@ export const EventMeta = ({
   if (hideEventTypeDetails) {
     return null;
   }
-  // If we didn't pick a time slot yet, we load bookingData via SSR so bookingData should be set
-  // Otherwise we load seatedEventData from useBookerStore
-  const bookingSeatAttendeesQty = seatedEventData?.attendees || bookingData?.attendees.length;
-  const eventTotalSeats = seatedEventData?.seatsPerTimeSlot || event?.seatsPerTimeSlot;
 
-  const isHalfFull =
-    bookingSeatAttendeesQty && eventTotalSeats && bookingSeatAttendeesQty / eventTotalSeats >= 0.5;
-  const isNearlyFull =
-    bookingSeatAttendeesQty && eventTotalSeats && bookingSeatAttendeesQty / eventTotalSeats >= 0.83;
-
-  const colorClass = isNearlyFull
-    ? "text-rose-600"
-    : isHalfFull
-      ? "text-yellow-500"
-      : "text-bookinghighlight";
   const userLocale = locale ?? navigator.language;
   const translatedDescription = getTranslatedField(
     event?.fieldTranslations ?? [],
@@ -256,20 +236,6 @@ export const EventMeta = ({
                 </span>
               )}
             </EventMetaBlock>
-            {bookerState === "booking" && eventTotalSeats && bookingSeatAttendeesQty ? (
-              <EventMetaBlock icon="user" className={`${colorClass}`}>
-                <div className="text-bookinghighlight flex items-start text-sm">
-                  <p>
-                    <SeatsAvailabilityText
-                      showExact={!!seatedEventData.showAvailableSeatsCount}
-                      totalSeats={eventTotalSeats}
-                      bookedSeats={bookingSeatAttendeesQty || 0}
-                      variant="fraction"
-                    />
-                  </p>
-                </div>
-              </EventMetaBlock>
-            ) : null}
           </div>
           {children && <div className={classNames?.eventMetaChildren}>{children}</div>}
         </m.div>

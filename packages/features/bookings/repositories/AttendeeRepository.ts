@@ -43,24 +43,6 @@ export class AttendeeRepository implements IAttendeeRepository {
     });
   }
 
-  async findByBookingIdAndSeatReference({
-    bookingId,
-    seatReferenceUid,
-  }: {
-    bookingId: number;
-    seatReferenceUid: string;
-  }): Promise<{ email: string }[]> {
-    return this.prismaClient.attendee.findMany({
-      where: {
-        bookingId,
-        bookingSeat: {
-          referenceUid: seatReferenceUid,
-        },
-      },
-      select: { email: true },
-    });
-  }
-
   async findByBookingUidAndEmails({
     bookingUid,
     emails,

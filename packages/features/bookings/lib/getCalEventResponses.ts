@@ -16,7 +16,6 @@ export const getCalEventResponses = ({
   bookingFields,
   booking,
   responses,
-  seatsEnabled,
 }: {
   // If the eventType has been deleted and a booking is Accepted later on, then bookingFields will be null and we can't know the label of fields. So, we should store the label as well in the DB
   // Also, it is no longer straightforward to identify if a field is system field or not
@@ -36,7 +35,6 @@ export const getCalEventResponses = ({
     };
   }>;
   responses?: z.infer<typeof bookingResponsesDbSchema>;
-  seatsEnabled?: boolean;
 }) => {
   const calEventUserFieldsResponses = {} as NonNullable<CalendarEvent["userFieldsResponses"]>;
   const calEventResponses = {} as NonNullable<CalendarEvent["responses"]>;
@@ -70,10 +68,6 @@ export const getCalEventResponses = ({
         //TODO: This error must be thrown while saving event-type so that such an event-type can't be saved
         log.error(`Missing label for booking field "${field.name}"`);
         return;
-      }
-
-      if (field.name == "guests" && !!seatsEnabled) {
-        backwardCompatibleResponses[field.name] = [];
       }
 
       if (field.editable === "user" || field.editable === "user-readonly") {

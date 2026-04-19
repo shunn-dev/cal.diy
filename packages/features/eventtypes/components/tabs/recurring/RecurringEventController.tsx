@@ -46,7 +46,6 @@ export default function RecurringEventController({
   const [recurringEventState, setRecurringEventState] = useState<RecurringEvent | null>(
     formMethods.getValues("recurringEvent")
   );
-  const isSeatsOffered = !!formMethods.getValues("seatsPerTimeSlot");
   const hasBookingLimitPerBooker = !!formMethods.getValues("maxActiveBookingsPerBooker");
   /* Just yearly-0, monthly-1 and weekly-2 */
   const recurringEventFreqOptions = Object.entries(Frequency)
@@ -95,13 +94,9 @@ export default function RecurringEventController({
               }
               checked={!!recurringEventState}
               data-testid="recurring-event-check"
-              disabled={(!recurringEventState && isSeatsOffered) || hasBookingLimitPerBooker}
+              disabled={hasBookingLimitPerBooker}
               tooltip={
-                isSeatsOffered
-                  ? t("seats_doesnt_support_recurring")
-                  : hasBookingLimitPerBooker
-                    ? t("booking_limit_per_booker_doesnt_support_recurring")
-                    : undefined
+                hasBookingLimitPerBooker ? t("booking_limit_per_booker_doesnt_support_recurring") : undefined
               }
               onCheckedChange={(e) => {
                 if (!e) {

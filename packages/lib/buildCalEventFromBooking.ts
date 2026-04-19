@@ -35,8 +35,6 @@ type Organizer = {
 type EventType = {
   title: string;
   recurringEvent: Prisma.JsonValue | null;
-  seatsPerTimeSlot: number | null;
-  seatsShowAttendees: boolean | null;
   hideOrganizerEmail: boolean;
   customReplyToEmail: string | null;
 };
@@ -110,8 +108,6 @@ export const buildCalEventFromBooking = async ({
       : booking.user?.destinationCalendar
         ? [booking.user?.destinationCalendar]
         : [],
-    seatsPerTimeSlot: booking.eventType?.seatsPerTimeSlot,
-    seatsShowAttendees: booking.eventType?.seatsShowAttendees,
     customReplyToEmail: booking.eventType?.customReplyToEmail,
     iCalUID: booking.iCalUID ?? booking.uid,
     iCalSequence: booking.iCalSequence ?? 0,

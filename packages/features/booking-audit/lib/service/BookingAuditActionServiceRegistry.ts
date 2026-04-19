@@ -84,8 +84,6 @@ export class BookingAuditActionServiceRegistry {
       ["ATTENDEE_REMOVED", new AttendeeRemovedAuditActionService()],
       ["REASSIGNMENT", new ReassignmentAuditActionService()],
       ["LOCATION_CHANGED", new LocationChangedAuditActionService()],
-      ["SEAT_BOOKED", new SeatBookedAuditActionService()],
-      ["SEAT_RESCHEDULED", new SeatRescheduledAuditActionService()],
     ];
     this.actionServices = new Map(services);
   }

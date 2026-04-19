@@ -76,19 +76,12 @@ export const reportBookingHandler = async ({ ctx, input }: ReportBookingOptions)
     cancellationAttempted = true;
     try {
       const normalizedEmail = user.email.trim().toLowerCase();
-      const userSeat = booking.seatsReferences.find(
-        (seat: { attendee?: { email: string }; referenceUid?: string }) =>
-          seat.attendee?.email && seat.attendee.email.trim().toLowerCase() === normalizedEmail
-      );
-      const seatReferenceUid = userSeat?.referenceUid;
-
       await handleCancelBooking({
         bookingData: {
           uid: booking.uid,
           cancelledBy: user.email,
           skipCancellationReasonValidation: true,
           ...(booking.recurringEventId ? { cancelSubsequentBookings: true } : {}),
-          ...(seatReferenceUid ? { seatReferenceUid } : {}),
         },
         userId: user.id,
       });

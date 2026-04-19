@@ -395,7 +395,6 @@ class StripePaymentService implements IAbstractPaymentService {
       {
         bookingId: booking.id,
         paymentId: paymentData.id,
-        attendeeSeatId: event.attendeeSeatId || null,
       },
       {
         scheduledAt: scheduledEmailAt,

@@ -37,7 +37,6 @@ const eventTypeSelect: Prisma.EventTypeSelect = {
   schedulingType: true,
   teamId: true,
   users: { select: { username: true } },
-  seatsPerTimeSlot: true,
   slug: true,
   locations: true,
   userId: true,

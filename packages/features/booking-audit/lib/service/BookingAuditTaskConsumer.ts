@@ -383,8 +383,6 @@ export class BookingAuditTaskConsumer {
       case "REASSIGNMENT":
       case "LOCATION_CHANGED":
       case "NO_SHOW_UPDATED":
-      case "SEAT_BOOKED":
-      case "SEAT_RESCHEDULED":
         return "RECORD_UPDATED";
 
       // PENDING and AWAITING_HOST are not implemented as they represent initial states

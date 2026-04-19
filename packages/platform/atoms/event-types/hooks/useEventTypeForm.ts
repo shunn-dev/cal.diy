@@ -50,9 +50,6 @@ export const useEventTypeForm = ({
       scheduleName: eventType.scheduleName,
       periodDays: eventType.periodDays,
       requiresBookerEmailVerification: eventType.requiresBookerEmailVerification,
-      seatsPerTimeSlot: eventType.seatsPerTimeSlot,
-      seatsShowAttendees: eventType.seatsShowAttendees,
-      seatsShowAvailabilityCount: eventType.seatsShowAvailabilityCount,
       lockTimeZoneToggleOnBookingPage: eventType.lockTimeZoneToggleOnBookingPage,
       lockedTimeZone: eventType.lockedTimeZone || null,
       locations: eventType.locations || [],
@@ -117,7 +114,6 @@ export const useEventTypeForm = ({
               .filter((slug) => slug !== eventType.slug) ?? [],
         },
       })),
-      seatsPerTimeSlotEnabled: eventType.seatsPerTimeSlot,
       autoTranslateDescriptionEnabled: eventType.autoTranslateDescriptionEnabled,
       autoTranslateInstantMeetingTitleEnabled: eventType.autoTranslateInstantMeetingTitleEnabled ?? true,
       rescheduleWithSameRoundRobinHost: eventType.rescheduleWithSameRoundRobinHost,
@@ -292,9 +288,6 @@ export const useEventTypeForm = ({
       periodCountCalendarDays,
       beforeEventBuffer,
       afterEventBuffer,
-      seatsPerTimeSlot,
-      seatsShowAttendees,
-      seatsShowAvailabilityCount,
       bookingLimits,
       onlyShowFirstAvailableSlot,
       durationLimits,
@@ -307,8 +300,6 @@ export const useEventTypeForm = ({
       assignAllTeamMembers,
       // We don't need to send send these values to the backend
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      seatsPerTimeSlotEnabled,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       minimumBookingNoticeInDurationType,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       bookerLayouts,
@@ -319,13 +310,7 @@ export const useEventTypeForm = ({
     } = dirtyValues;
     if (length && !Number(length)) throw new Error(t("event_setup_length_error"));
 
-    const finalSeatsPerTimeSlot =
-      seatsPerTimeSlot === undefined ? eventType.seatsPerTimeSlot : seatsPerTimeSlot;
     const finalRecurringEvent = recurringEvent === undefined ? eventType.recurringEvent : recurringEvent;
-
-    if (finalSeatsPerTimeSlot && finalRecurringEvent) {
-      throw new Error(t("recurring_event_seats_error"));
-    }
 
     if (bookingLimits) {
       const isValid = validateIntervalLimitOrder(bookingLimits);
@@ -358,10 +343,6 @@ export const useEventTypeForm = ({
     // Ok to cast type here because this metadata will be updated as the event type metadata
     if (checkForMultiplePaymentApps(metadata)) throw new Error(t("event_setup_multiple_payment_apps_error"));
 
-    if (metadata?.apps?.stripe?.paymentOption === "HOLD" && seatsPerTimeSlot) {
-      throw new Error(t("seats_and_no_show_fee_error"));
-    }
-
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { availability, users, scheduleName, disabledCancelling, disabledRescheduling, ...rest } = input;
     // Strip children down to only the fields the server schema expects.
@@ -386,9 +367,6 @@ export const useEventTypeForm = ({
       durationLimits,
       eventTypeColor,
       customReplyToEmail,
-      seatsPerTimeSlot,
-      seatsShowAttendees,
-      seatsShowAvailabilityCount,
       metadata,
       customInputs,
       children: strippedChildren,

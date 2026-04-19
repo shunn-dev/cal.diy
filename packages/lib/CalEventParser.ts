@@ -34,7 +34,6 @@ export const getWhen = (
   calEvent: {
     organizer: Person;
     attendees?: Person[];
-    seatsPerTimeSlot?: number | null;
   },
   t: TFunction
 ) => {
@@ -42,16 +41,12 @@ export const getWhen = (
   const defaultTimezone = organizerTimezone;
   const attendeeTimezone = calEvent.attendees?.[0]?.timeZone ?? defaultTimezone;
 
-  return calEvent.seatsPerTimeSlot
-    ? `${t("organizer_timezone")}:\n${organizerTimezone}`
-    : `${t("invitee_timezone")}:\n${attendeeTimezone}`;
+  return `${t("invitee_timezone")}:\n${attendeeTimezone}`;
 };
 
 export const getWho = (
   calEvent: {
     attendees: Person[];
-    seatsPerTimeSlot?: number | null;
-    seatsShowAttendees?: boolean | null;
     organizer: Person;
     team?: {
       id: number;
@@ -62,9 +57,6 @@ export const getWho = (
   t: TFunction
 ) => {
   let attendeesFromCalEvent = [...calEvent.attendees];
-  if (calEvent.seatsPerTimeSlot && !calEvent.seatsShowAttendees) {
-    attendeesFromCalEvent = [];
-  }
   const attendees = attendeesFromCalEvent
     .map(
       (attendee) =>
@@ -219,10 +211,6 @@ export const getUid = (uid?: string | null): string => {
   return uid ?? translator.new();
 };
 
-const getSeatReferenceId = (attendeeSeatId?: string): string => {
-  return attendeeSeatId ? attendeeSeatId : "";
-};
-
 export const getBookingUrl = (calEvent: {
   platformClientId?: string | null;
   platformBookingUrl?: string | null;
@@ -230,14 +218,12 @@ export const getBookingUrl = (calEvent: {
   type: string;
   uid?: string | null;
   organizer: Person;
-  attendeeSeatId?: string;
 }) => {
-  const seatReferenceUid = getSeatReferenceId(calEvent.attendeeSeatId);
   if (calEvent.platformClientId) {
     if (!calEvent.platformBookingUrl) return "";
     return `${calEvent.platformBookingUrl}/${getUid(calEvent.uid)}?slug=${calEvent.type}&username=${
       calEvent.organizer.username
-    }${seatReferenceUid ? `&seatReferenceUid=${seatReferenceUid}` : ""}&changes=true`;
+    }&changes=true`;
   }
 
   return `${calEvent.bookerUrl ?? WEBAPP_URL}/booking/${getUid(calEvent.uid)}?changes=true`;
@@ -253,7 +239,6 @@ export const getPlatformManageLink = (
     recurringEvent?: RecurringEvent | null;
     bookerUrl?: string | null;
     uid?: string | null;
-    attendeeSeatId?: string;
     team?: {
       id: number;
     };
@@ -261,7 +246,6 @@ export const getPlatformManageLink = (
   t: TFunction
 ) => {
   const shouldDisplayReschedule = !calEvent.recurringEvent && calEvent.platformRescheduleUrl;
-  const seatUid = getSeatReferenceId(calEvent.attendeeSeatId);
 
   let res =
     calEvent.platformBookingUrl || shouldDisplayReschedule || calEvent.platformCancelUrl
@@ -270,9 +254,7 @@ export const getPlatformManageLink = (
   if (calEvent.platformBookingUrl) {
     res += `Check Here: ${calEvent.platformBookingUrl}/${getUid(calEvent.uid)}?slug=${
       calEvent.type
-    }&username=${calEvent.organizer.username}${calEvent?.team ? `&teamId=${calEvent.team.id}` : ""}${
-      seatUid ? `&seatReferenceUid=${seatUid}` : ""
-    }&changes=true${calEvent.platformCancelUrl || shouldDisplayReschedule ? ` ${t("or_lowercase")} ` : ""}`;
+    }&username=${calEvent.organizer.username}${calEvent?.team ? `&teamId=${calEvent.team.id}` : ""}&changes=true${calEvent.platformCancelUrl || shouldDisplayReschedule ? ` ${t("or_lowercase")} ` : ""}`;
   }
   if (calEvent.platformCancelUrl) {
     res += `${t("cancel")}: ${getCancelLink(calEvent)}`;
@@ -298,7 +280,6 @@ export const getManageLink = (
     recurringEvent?: RecurringEvent | null;
     bookerUrl?: string | null;
     uid?: string | null;
-    attendeeSeatId?: string;
     team?: {
       id: number;
     };
@@ -322,13 +303,11 @@ export const getPlatformCancelLink = (
     recurringEvent?: RecurringEvent | null;
     bookerUrl?: string | null;
     uid?: string | null;
-    attendeeSeatId?: string;
     team?: {
       id: number;
     };
   },
-  bookingUid: string,
-  seatUid?: string
+  bookingUid: string
 ): string => {
   if (calEvent.platformCancelUrl) {
     return buildPlatformCancelLink({
@@ -337,7 +316,6 @@ export const getPlatformCancelLink = (
       slug: calEvent.type,
       username: calEvent.organizer.username ?? undefined,
       isRecurring: !!calEvent.recurringEvent,
-      seatReferenceUid: seatUid,
       teamId: calEvent.team?.id,
     });
   }
@@ -353,7 +331,6 @@ export const getCancelLink = (
     recurringEvent?: RecurringEvent | null;
     bookerUrl?: string | null;
     uid?: string | null;
-    attendeeSeatId?: string;
     team?: {
       id: number;
     };
@@ -361,16 +338,14 @@ export const getCancelLink = (
   attendee?: Person
 ): string => {
   const Uid = getUid(calEvent.uid);
-  const seatReferenceUid = getSeatReferenceId(calEvent.attendeeSeatId);
   if (calEvent.platformClientId) {
-    return getPlatformCancelLink(calEvent, Uid, seatReferenceUid);
+    return getPlatformCancelLink(calEvent, Uid);
   }
 
   return buildStandardCancelLink({
     bookerUrl: calEvent.bookerUrl ?? WEBAPP_URL,
     uid: Uid,
     cancelledBy: attendee?.email,
-    seatReferenceUid: seatReferenceUid || undefined,
     isRecurring: !!calEvent.recurringEvent,
   });
 };
@@ -384,8 +359,7 @@ export const getPlatformRescheduleLink = (
       id: number;
     };
   },
-  bookingUid: string,
-  seatUid?: string
+  bookingUid: string
 ): string => {
   if (calEvent.platformRescheduleUrl) {
     return buildPlatformRescheduleLink({
@@ -393,7 +367,6 @@ export const getPlatformRescheduleLink = (
       uid: bookingUid,
       slug: calEvent.type,
       username: calEvent.organizer.username ?? undefined,
-      seatReferenceUid: seatUid,
       teamId: calEvent.team?.id,
     });
   }
@@ -414,24 +387,21 @@ export const getRescheduleLink = ({
       id: number;
     };
     uid?: string | null;
-    attendeeSeatId?: string;
     bookerUrl?: string | null;
   };
   allowRescheduleForCancelledBooking?: boolean;
   attendee?: Person;
 }): string => {
   const Uid = getUid(calEvent.uid);
-  const seatUid = getSeatReferenceId(calEvent.attendeeSeatId);
 
   if (calEvent.platformClientId) {
-    return getPlatformRescheduleLink(calEvent, Uid, seatUid);
+    return getPlatformRescheduleLink(calEvent, Uid);
   }
 
   return buildStandardRescheduleLink({
     bookerUrl: calEvent.bookerUrl ?? WEBAPP_URL,
     uid: Uid,
     rescheduledBy: attendee?.email,
-    seatReferenceUid: seatUid || undefined,
     allowRescheduleForCancelledBooking,
   });
 };
@@ -445,8 +415,6 @@ type RichDescriptionCalEvent = {
   cancellationReason?: string | null;
   title: string;
   attendees: Person[];
-  seatsPerTimeSlot?: number | null;
-  seatsShowAttendees?: boolean | null;
   team?: {
     id: number;
     members?: TeamMember[];
@@ -510,7 +478,6 @@ export const getRichDescriptionHTML = (
         {
           organizer: calEvent.organizer,
           attendees: calEvent.attendees,
-          seatsPerTimeSlot: calEvent.seatsPerTimeSlot,
         },
         t
       )
@@ -519,8 +486,6 @@ export const getRichDescriptionHTML = (
       getWho(
         {
           attendees: calEvent.attendees,
-          seatsPerTimeSlot: calEvent.seatsPerTimeSlot,
-          seatsShowAttendees: calEvent.seatsShowAttendees,
           organizer: calEvent.organizer,
           team: calEvent.team,
           hideOrganizerEmail: calEvent.hideOrganizerEmail,
@@ -570,15 +535,12 @@ export const getRichDescription = (
       {
         organizer: calEvent.organizer,
         attendees: calEvent.attendees,
-        seatsPerTimeSlot: calEvent.seatsPerTimeSlot,
       },
       t
     ),
     getWho(
       {
         attendees: calEvent.attendees,
-        seatsPerTimeSlot: calEvent.seatsPerTimeSlot,
-        seatsShowAttendees: calEvent.seatsShowAttendees,
         organizer: calEvent.organizer,
         team: calEvent.team,
         hideOrganizerEmail: calEvent.hideOrganizerEmail,
@@ -597,7 +559,7 @@ export const getRichDescription = (
     includeAppStatus ? getAppsStatus(t, calEvent.appsStatus) : "",
     // TODO: Only the original attendee can make changes to the event
     // Guests cannot
-    calEvent.seatsPerTimeSlot ? "" : getManageLink(calEvent, t),
+    getManageLink(calEvent, t),
     calEvent.paymentInfo ? `${t("pay_now")}:\n${calEvent.paymentInfo.link}` : "",
   ]
     .filter(Boolean) // Remove empty strings

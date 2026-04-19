@@ -135,10 +135,6 @@ export type FormValues = {
   periodDates: { startDate: Date; endDate: Date };
   rollingExcludeUnavailableDays: boolean;
 
-  seatsPerTimeSlot: number | null;
-  seatsShowAttendees: boolean | null;
-  seatsShowAvailabilityCount: boolean | null;
-  seatsPerTimeSlotEnabled: boolean;
   autoTranslateDescriptionEnabled: boolean;
   autoTranslateInstantMeetingTitleEnabled: boolean;
   fieldTranslations: EventTypeTranslation[];
@@ -187,7 +183,7 @@ export type FormValues = {
   enablePerHostLocations: boolean;
 };
 
-export type LocationFormValues = Pick<FormValues, "id" | "locations" | "bookingFields" | "seatsPerTimeSlot">;
+export type LocationFormValues = Pick<FormValues, "id" | "locations" | "bookingFields">;
 
 export type EventTypeAssignedUsers = {
   owner: {
@@ -361,15 +357,12 @@ export type EventTypeUpdateInput = {
   minimumBookingNotice?: number;
   beforeEventBuffer?: number;
   afterEventBuffer?: number;
-  seatsPerTimeSlot?: number | null;
   onlyShowFirstAvailableSlot?: boolean;
   showOptimizedSlots?: boolean | null;
   disableCancelling?: boolean | null;
   disableRescheduling?: boolean | null;
   requiresCancellationReason?: CancellationReasonRequirement | null;
   minimumRescheduleNotice?: number | null;
-  seatsShowAttendees?: boolean | null;
-  seatsShowAvailabilityCount?: boolean | null;
   scheduleId?: number | null;
   allowReschedulingCancelledBookings?: boolean | null;
   price?: number;

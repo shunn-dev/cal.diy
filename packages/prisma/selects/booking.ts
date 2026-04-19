@@ -117,8 +117,6 @@ export const bookingWithUserAndEventDetailsSelect = {
       title: true,
       metadata: true,
       recurringEvent: true,
-      seatsPerTimeSlot: true,
-      seatsShowAttendees: true,
       hideOrganizerEmail: true,
       customReplyToEmail: true,
     },

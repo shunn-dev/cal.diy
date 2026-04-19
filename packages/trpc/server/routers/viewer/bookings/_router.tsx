@@ -3,12 +3,10 @@ import authedProcedure from "../../../procedures/authedProcedure";
 import { createTeamPbacProcedure } from "../../../procedures/pbacProcedures";
 import publicProcedure from "../../../procedures/publicProcedure";
 import { router } from "../../../trpc";
-import { ZAddGuestsInputSchema } from "./addGuests.schema";
 import { ZConfirmInputSchema } from "./confirm.schema";
 import { ZEditLocationInputSchema } from "./editLocation.schema";
 import { ZFindInputSchema } from "./find.schema";
 import { ZGetInputSchema } from "./get.schema";
-import { ZGetBookingAttendeesInputSchema } from "./getBookingAttendees.schema";
 import { ZGetBookingDetailsInputSchema } from "./getBookingDetails.schema";
 import { ZGetBookingHistoryInputSchema } from "./getBookingHistory.schema";
 import { ZGetWrongAssignmentReportsInputSchema } from "./getWrongAssignmentReports.schema";
@@ -49,16 +47,6 @@ export const bookingsRouter = router({
     });
   }),
 
-  addGuests: authedProcedure.input(ZAddGuestsInputSchema).mutation(async ({ input, ctx }) => {
-    const { addGuestsHandler } = await import("./addGuests.handler");
-
-    return addGuestsHandler({
-      ctx,
-      input,
-      actionSource: "WEBAPP",
-    });
-  }),
-
   confirm: authedProcedure.input(ZConfirmInputSchema).mutation(async ({ input, ctx }) => {
     const { confirmHandler } = await import("./confirm.handler");
 
@@ -67,17 +55,6 @@ export const bookingsRouter = router({
       input,
     });
   }),
-
-  getBookingAttendees: authedProcedure
-    .input(ZGetBookingAttendeesInputSchema)
-    .query(async ({ input, ctx }) => {
-      const { getBookingAttendeesHandler } = await import("./getBookingAttendees.handler");
-
-      return getBookingAttendeesHandler({
-        ctx,
-        input,
-      });
-    }),
 
   getBookingDetails: authedProcedure.input(ZGetBookingDetailsInputSchema).query(async ({ input, ctx }) => {
     const { getBookingDetailsHandler } = await import("./getBookingDetails.handler");

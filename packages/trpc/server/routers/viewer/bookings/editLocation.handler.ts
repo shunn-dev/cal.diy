@@ -88,7 +88,6 @@ async function updateBookingLocationInDb({
   evt: Ensure<CalendarEvent, "location">;
   references: PartialReference[];
 }) {
-  const isSeatedEvent = !!evt.seatsPerTimeSlot;
   const bookingMetadataUpdate = {
     videoCallUrl: getVideoCallUrlFromCalEvent(evt),
   };
@@ -117,7 +116,7 @@ async function updateBookingLocationInDb({
         ...bookingMetadataUpdate,
       },
       referencesToCreate,
-      ...(!isSeatedEvent ? { responses } : {}),
+      ...{ responses },
       iCalSequence: (evt.iCalSequence || 0) + 1,
     },
   });
@@ -263,8 +262,6 @@ export function getLocationForOrganizerDefaultConferencingAppInEvtFormat({
 export async function editLocationHandler({ ctx, input, actionSource }: EditLocationOptions) {
   const { newLocation, credentialId: conferenceCredentialId } = input;
   const { booking, user: loggedInUser } = ctx;
-
-  const oldLocation = booking.location;
 
   const organizer = await new UserRepository(prisma).findByIdOrThrow({ id: booking.userId || 0 });
   const organizationId = booking.user?.profiles?.[0]?.organizationId ?? null;

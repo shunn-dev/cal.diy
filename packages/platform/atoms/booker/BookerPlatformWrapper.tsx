@@ -26,10 +26,6 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import { shallow } from "zustand/shallow";
 import { useCreateBooking } from "../hooks/bookings/useCreateBooking";
 import { useCreateRecurringBooking } from "../hooks/bookings/useCreateRecurringBooking";
-import {
-  QUERY_KEY as BOOKING_RESCHEDULE_KEY,
-  useGetBookingForReschedule,
-} from "../hooks/bookings/useGetBookingForReschedule";
 import { useHandleBookEvent } from "../hooks/bookings/useHandleBookEvent";
 import { useAtomGetPublicEvent } from "../hooks/event-types/public/useAtomGetPublicEvent";
 import { useAtomsContext } from "../hooks/useAtomsContext";
@@ -134,12 +130,6 @@ const BookerPlatformWrapperComponent = (
     };
   }, [onBookerStateChange, getStateValues, debouncedStateChange, bookerStoreContext]);
 
-  useGetBookingForReschedule({
-    uid: props.rescheduleUid ?? props.bookingUid ?? "",
-    onSuccess: (data) => {
-      setBookingData(data);
-    },
-  });
   const queryClient = useQueryClient();
 
   const username = useMemo(() => {
@@ -476,10 +466,6 @@ const BookerPlatformWrapperComponent = (
       setSelectedMonth(null);
       if (props.rescheduleUid) {
         // clean booking data from cache
-        queryClient.removeQueries({
-          queryKey: [BOOKING_RESCHEDULE_KEY, props.rescheduleUid],
-          exact: true,
-        });
         setBookingData(null);
       }
     };

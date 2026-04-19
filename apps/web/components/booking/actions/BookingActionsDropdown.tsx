@@ -1,5 +1,4 @@
 import { useLocale } from "@calcom/lib/hooks/useLocale";
-import type { bookingMetadataSchema } from "@calcom/prisma/zod-utils";
 import { trpc } from "@calcom/trpc/react";
 import classNames from "@calcom/ui/classNames";
 import { Button } from "@calcom/ui/components/button";
@@ -17,7 +16,6 @@ import {
 import type { ActionType } from "@calcom/ui/components/table";
 import { showToast } from "@calcom/ui/components/toast";
 import { Tooltip } from "@calcom/ui/components/tooltip";
-import { AddGuestsDialog } from "@components/dialog/AddGuestsDialog";
 import { CancelBookingDialog } from "@components/dialog/CancelBookingDialog";
 import { ChargeCardDialog } from "@components/dialog/ChargeCardDialog";
 import { EditLocationDialog } from "@components/dialog/EditLocationDialog";
@@ -25,9 +23,7 @@ import { ReassignDialog } from "@components/dialog/ReassignDialog";
 import { RejectionReasonDialog } from "@components/dialog/RejectionReasonDialog";
 import { ReportBookingDialog } from "@components/dialog/ReportBookingDialog";
 import { RescheduleDialog } from "@components/dialog/RescheduleDialog";
-import { WrongAssignmentDialog } from "@components/dialog/WrongAssignmentDialog";
 import { useState } from "react";
-import type { z } from "zod";
 import { useBookingConfirmation } from "../hooks/useBookingConfirmation";
 import type { BookingItemProps } from "../types";
 import { useBookingActionsStoreContext } from "./BookingActionsStoreProvider";
@@ -177,11 +173,6 @@ export function BookingActionsDropdown({
     if (isBookingInPast) return "past";
     return "upcoming";
   };
-
-  const userEmail = booking.loggedInUser.userEmail;
-  const userSeat = booking.seatsReferences.find((seat) => !!userEmail && seat.attendee?.email === userEmail);
-  const isAttendee = !!userSeat;
-
   // Check if the logged-in user is the host/owner of the booking
   const isHost = booking.loggedInUser.userId === booking.user?.id;
 
@@ -192,10 +183,6 @@ export function BookingActionsDropdown({
 
   const isDisabledCancelling = booking.eventType.disableCancelling;
   const isDisabledRescheduling = booking.eventType.disableRescheduling;
-
-  const getSeatReferenceUid = () => {
-    return userSeat?.referenceUid;
-  };
 
   const saveLocation = async ({
     newLocation,
@@ -236,10 +223,8 @@ export function BookingActionsDropdown({
     isDisabledRescheduling,
     isCalVideoLocation,
     showPendingPayment,
-    isAttendee,
     cardCharged,
     attendeeList,
-    getSeatReferenceUid,
     t,
   } as BookingActionContext;
 
@@ -423,11 +408,6 @@ export function BookingActionsDropdown({
         setShowLocationModal={setIsOpenLocationDialog}
         teamId={booking.eventType?.team?.id}
       />
-      <AddGuestsDialog
-        isOpenDialog={isOpenAddGuestsDialog}
-        setIsOpenDialog={setIsOpenAddGuestsDialog}
-        bookingId={booking.id}
-      />
       <ReportBookingDialog
         isOpenDialog={isOpenReportDialog}
         setIsOpenDialog={setIsOpenReportDialog}
@@ -471,7 +451,6 @@ export function BookingActionsDropdown({
         team={booking.eventType?.team?.name}
         teamId={booking.eventType?.team?.id}
         allRemainingBookings={isTabRecurring && isRecurring}
-        seatReferenceUid={getSeatReferenceUid()}
         currentUserEmail={booking.loggedInUser.userEmail}
         bookingCancelledEventProps={{
           booking: booking,

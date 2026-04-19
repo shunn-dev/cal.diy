@@ -19,18 +19,11 @@ export default class AttendeeScheduledEmail extends BaseEmail {
     let shouldShowAttendees: boolean;
     if (showAttendees !== undefined) {
       shouldShowAttendees = showAttendees;
-    } else if (calEvent.seatsPerTimeSlot) {
-      shouldShowAttendees = calEvent.seatsShowAttendees ?? false;
     } else {
       shouldShowAttendees = true;
     }
 
-    if (!shouldShowAttendees && calEvent.seatsPerTimeSlot) {
-      this.calEvent = cloneDeep(calEvent);
-      this.calEvent.attendees = [attendee];
-    } else {
-      this.calEvent = calEvent;
-    }
+    this.calEvent = calEvent;
     this.name = "SEND_BOOKING_CONFIRMATION";
     this.attendee = attendee;
     this.t = attendee.language.translate;

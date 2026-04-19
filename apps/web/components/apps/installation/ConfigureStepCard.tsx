@@ -28,7 +28,6 @@ export type TFormType = {
   metadata: z.infer<typeof EventTypeMetaDataSchema>;
   locations: LocationObject[];
   bookingFields: z.infer<typeof eventTypeBookingFields>;
-  seatsPerTimeSlot: number | null;
 };
 
 export type ConfigureStepCardProps = {
@@ -73,7 +72,6 @@ const EventTypeAppSettingsForm = forwardRef<HTMLButtonElement, EventTypeAppSetti
         metadata: eventType?.metadata ?? undefined,
         locations: eventType?.locations ?? undefined,
         bookingFields: eventType?.bookingFields ?? undefined,
-        seatsPerTimeSlot: eventType?.seatsPerTimeSlot ?? undefined,
       },
       resolver: zodResolver(
         z.object({

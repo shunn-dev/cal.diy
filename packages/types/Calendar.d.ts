@@ -8,7 +8,6 @@ import type z from "zod";
 import type { bookingResponse } from "@calcom/features/bookings/lib/getBookingResponsesSchema";
 import type { TimeFormat } from "@calcom/lib/timeFormat";
 import type {
-  BookingSeat,
   DestinationCalendar,
   Prisma,
   SelectedCalendar as _SelectedCalendar,
@@ -40,7 +39,6 @@ export type Person = {
   bookingId?: number | null;
   locale?: string | null;
   timeFormat?: TimeFormat;
-  bookingSeat?: BookingSeat | null;
   phoneNumber?: string | null;
 };
 
@@ -199,10 +197,6 @@ export interface CalendarEvent {
   recurringEvent?: RecurringEvent | null;
   eventTypeId?: number | null;
   appsStatus?: AppsStatus[];
-  seatsShowAttendees?: boolean | null;
-  seatsShowAvailabilityCount?: boolean | null;
-  attendeeSeatId?: string;
-  seatsPerTimeSlot?: number | null;
   schedulingType?: SchedulingType | null;
   iCalUID?: string | null;
   iCalSequence?: number | null;

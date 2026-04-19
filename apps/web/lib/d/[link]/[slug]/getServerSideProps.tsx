@@ -1,6 +1,6 @@
 import { getServerSession } from "@calcom/features/auth/lib/getServerSession";
 import type { GetBookingType } from "@calcom/features/bookings/lib/get-booking";
-import { getBookingForReschedule, getMultipleDurationValue } from "@calcom/features/bookings/lib/get-booking";
+import { getBooking, getMultipleDurationValue } from "@calcom/features/bookings/lib/get-booking";
 import { EventRepository } from "@calcom/features/eventtypes/repositories/EventRepository";
 import { HashedLinkService } from "@calcom/features/hashedLink/lib/service/HashedLinkService";
 import {
@@ -105,7 +105,7 @@ async function getUserPageProps(context: GetServerSidePropsContext) {
 
   let booking: GetBookingType | null = null;
   if (rescheduleUid) {
-    booking = await getBookingForReschedule(`${rescheduleUid}`, session?.user?.id);
+    booking = await getBooking(`${rescheduleUid}`);
   }
 
   const isTeamEvent = !!hashedLink.eventType?.team?.id;

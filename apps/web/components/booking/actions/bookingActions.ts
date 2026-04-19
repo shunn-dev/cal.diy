@@ -1,7 +1,6 @@
 import { isWithinMinimumRescheduleNotice } from "@calcom/features/bookings/lib/reschedule/isWithinMinimumRescheduleNotice";
 import { BookingStatus, SchedulingType } from "@calcom/prisma/enums";
 import type { ActionType } from "@calcom/ui/components/table";
-
 import type { BookingItemProps } from "../types";
 
 export interface BookingActionContext {
@@ -21,7 +20,6 @@ export interface BookingActionContext {
   isDisabledRescheduling: boolean;
   isCalVideoLocation: boolean;
   showPendingPayment: boolean;
-  isAttendee: boolean;
   cardCharged: boolean;
   attendeeList: Array<{
     name: string;
@@ -30,7 +28,6 @@ export interface BookingActionContext {
     noShow: boolean;
     phoneNumber: string | null;
   }>;
-  getSeatReferenceUid: () => string | undefined;
   t: (key: string) => string;
 }
 
@@ -95,9 +92,7 @@ export function getVideoOptionsActions(context: BookingActionContext): ActionTyp
 }
 
 export function getEditEventActions(context: BookingActionContext): ActionType[] {
-  const { booking, isBookingInPast, isDisabledRescheduling, getSeatReferenceUid, isAttendee, t } = context;
-  const seatReferenceUid = getSeatReferenceUid();
-
+  const { booking, isBookingInPast, isDisabledRescheduling, t } = context;
   const isReassignableRoundRobin =
     booking.eventType.schedulingType === SchedulingType.ROUND_ROBIN &&
     (!booking.eventType.hostGroups || booking.eventType.hostGroups.length <= 1);
@@ -109,11 +104,7 @@ export function getEditEventActions(context: BookingActionContext): ActionType[]
       id: "reschedule",
       icon: "clock",
       label: t("reschedule_booking"),
-      href: `/reschedule/${booking.uid}${
-        booking.seatsReferences.length && isAttendee && seatReferenceUid
-          ? `?seatReferenceUid=${seatReferenceUid}`
-          : ""
-      }`,
+      href: `/reschedule/${booking.uid}`,
       disabled: isActionDisabled("reschedule", {
         ...context,
         booking,
@@ -126,13 +117,12 @@ export function getEditEventActions(context: BookingActionContext): ActionType[]
       icon: "send",
       iconClassName: "rotate-45 w-[16px] -translate-x-0.5 ",
       label: t("send_reschedule_request"),
-      disabled:
-        isActionDisabled("reschedule_request", {
-          ...context,
-          booking,
-          isBookingInPast,
-          isDisabledRescheduling,
-        }) || booking.seatsReferences.length > 0,
+      disabled: isActionDisabled("reschedule_request", {
+        ...context,
+        booking,
+        isBookingInPast,
+        isDisabledRescheduling,
+      }),
     },
     {
       id: "change_location",
@@ -220,26 +210,16 @@ export function shouldShowIndividualReportButton(context: BookingActionContext):
 }
 
 export function isActionDisabled(actionId: string, context: BookingActionContext): boolean {
-  const {
-    booking,
-    isBookingInPast,
-    isDisabledRescheduling,
-    isDisabledCancelling,
-    isAttendee,
-    isCancelled,
-    isRejected,
-  } = context;
+  const { booking, isBookingInPast, isDisabledRescheduling, isDisabledCancelling, isCancelled, isRejected } =
+    context;
 
   switch (actionId) {
     case "reschedule":
-    case "reschedule_request":
+    case "reschedule_request": {
       // Only apply minimum reschedule notice restriction if user is NOT the organizer
       // If user is an attendee (or not authenticated), apply the restriction
       const isUserOrganizer =
-        !isAttendee &&
-        booking.loggedInUser?.userId &&
-        booking.user?.id &&
-        booking.loggedInUser.userId === booking.user.id;
+        booking.loggedInUser?.userId && booking.user?.id && booking.loggedInUser.userId === booking.user.id;
       const isWithinMinimumNotice =
         !isUserOrganizer &&
         isWithinMinimumRescheduleNotice(
@@ -253,6 +233,7 @@ export function isActionDisabled(actionId: string, context: BookingActionContext
         isDisabledRescheduling ||
         isWithinMinimumNotice
       );
+    }
     case "cancel":
       return isDisabledCancelling || isBookingInPast || isCancelled || isRejected;
     case "view_recordings":

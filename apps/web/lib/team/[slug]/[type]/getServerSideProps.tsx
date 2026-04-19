@@ -1,5 +1,5 @@
 import { getServerSession } from "@calcom/features/auth/lib/getServerSession";
-import { getBookingForReschedule } from "@calcom/features/bookings/lib/get-booking";
+import { getBooking } from "@calcom/features/bookings/lib/get-booking";
 import { getBrandingForEventType } from "@calcom/features/profile/lib/getBranding";
 import { shouldHideBrandingForTeamEvent } from "@calcom/features/profile/lib/hideBranding";
 import { getPlaceholderAvatar } from "@calcom/lib/defaultAvatarImage";
@@ -84,7 +84,7 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
 
   // Run independent queries in parallel — these all depend on team/eventData but not on each other
   const log = logger.getSubLogger({ prefix: ["team-event-ssr", `${teamSlug}/${meetingSlug}`] });
-  const [eventHostsUserData, crmResult, booking] = await Promise.all([
+  const [eventHostsUserData, booking] = await Promise.all([
     getUsersData(
       team.isPrivate,
       eventTypeId,
@@ -93,17 +93,7 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
       log.error("Failed to get users data", err);
       throw err;
     }),
-    Promise.resolve(
-      null as { email: string; recordType: string; crmAppSlug: string; recordId: string } | null
-    ),
-    rescheduleUid
-      ? getServerSession({ req })
-          .then((session) => getBookingForReschedule(`${rescheduleUid}`, session?.user?.id))
-          .catch((err) => {
-            log.error("Failed to get booking for reschedule", err);
-            throw err;
-          })
-      : Promise.resolve(null),
+    rescheduleUid ? getBooking(`${rescheduleUid}`) : Promise.resolve(null),
   ]);
 
   if (
@@ -118,11 +108,6 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
       },
     };
   }
-
-  const teamMemberEmail = crmResult?.email ?? crmContactOwnerEmailStr;
-  const crmOwnerRecordType = crmResult?.recordType ?? crmOwnerRecordTypeStr;
-  const crmAppSlug = crmResult?.crmAppSlug ?? crmAppSlugStr;
-  const crmRecordId = crmResult?.recordId ?? crmRecordIdStr;
 
   const organizationSettings = {} as { allowSEOIndexing?: boolean };
   const allowSEOIndexing = organizationSettings?.allowSEOIndexing ?? false;
@@ -174,10 +159,6 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
       }),
       themeBasis: null,
       orgBannerUrl: team.parent?.bannerUrl ?? "",
-      teamMemberEmail,
-      crmOwnerRecordType,
-      crmAppSlug,
-      crmRecordId,
       isSEOIndexable: allowSEOIndexing,
     },
   };

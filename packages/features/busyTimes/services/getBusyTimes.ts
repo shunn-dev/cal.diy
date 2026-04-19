@@ -37,18 +37,11 @@ export class BusyTimesService {
     afterEventBuffer?: number;
     endTime: string;
     selectedCalendars: SelectedCalendar[];
-    seatedEvent?: boolean;
     rescheduleUid?: string | null;
     duration?: number | null;
     currentBookings?:
       | (Pick<Booking, "id" | "uid" | "userId" | "startTime" | "endTime" | "title"> & {
-          eventType: Pick<
-            EventType,
-            "id" | "beforeEventBuffer" | "afterEventBuffer" | "seatsPerTimeSlot"
-          > | null;
-          _count?: {
-            seatsReferences: number;
-          };
+          eventType: Pick<EventType, "id" | "beforeEventBuffer" | "afterEventBuffer"> | null;
         })[]
       | null;
     bypassBusyCalendarTimes: boolean;
@@ -66,7 +59,6 @@ export class BusyTimesService {
       beforeEventBuffer,
       afterEventBuffer,
       selectedCalendars,
-      seatedEvent,
       rescheduleUid,
       duration,
       bypassBusyCalendarTimes = false,
@@ -124,7 +116,6 @@ export class BusyTimesService {
         eventTypeId,
         startDate: startTimeAdjustedWithMaxBuffer,
         endDate: endTimeAdjustedWithMaxBuffer,
-        seatedEvent,
       });
     }
 
@@ -135,40 +126,6 @@ export class BusyTimesService {
       const minutesToBlockBeforeEvent = (eventType?.beforeEventBuffer || 0) + (afterEventBuffer || 0);
       const minutesToBlockAfterEvent = (eventType?.afterEventBuffer || 0) + (beforeEventBuffer || 0);
 
-      if (rest._count?.seatsReferences) {
-        const bookedAt = `${dayjs(startTime).utc().format()}<>${dayjs(endTime).utc().format()}`;
-        bookingSeatCountMap[bookedAt] = bookingSeatCountMap[bookedAt] || 0;
-        bookingSeatCountMap[bookedAt]++;
-        // Seat references on the current event are non-blocking until the event is fully booked.
-        if (
-          // there are still seats available.
-          bookingSeatCountMap[bookedAt] < (eventType?.seatsPerTimeSlot || 1) &&
-          // and this is the seated event, other event types should be blocked.
-          eventTypeId === eventType?.id
-        ) {
-          // then we ONLY add the before/after buffer times as busy times.
-          if (minutesToBlockBeforeEvent) {
-            aggregate.push({
-              start: dayjs(startTime).subtract(minutesToBlockBeforeEvent, "minute").toDate(),
-              end: dayjs(startTime).toDate(),
-              title: "busy_time.buffer_time",
-              source: "Buffer Time for seated event (before)",
-            });
-          }
-          if (minutesToBlockAfterEvent) {
-            aggregate.push({
-              start: dayjs(endTime).toDate(),
-              end: dayjs(endTime).add(minutesToBlockAfterEvent, "minute").toDate(),
-              title: "busy_time.buffer_time",
-              source: "Buffer Time for seated event (after)",
-            });
-          }
-          return aggregate;
-        }
-        // if it does get blocked at this point; we remove the bookingSeatCountMap entry
-        // doing this allows using the map later to remove the ranges from calendar busy times.
-        delete bookingSeatCountMap[bookedAt];
-      }
       // rescheduling the same booking to the same time should be possible. Why?
       if (rest.uid === rescheduleUid) {
         return aggregate;

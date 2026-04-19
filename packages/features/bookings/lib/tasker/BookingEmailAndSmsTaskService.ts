@@ -105,10 +105,7 @@ export class BookingEmailAndSmsTaskService implements BookingTasks {
   async reschedule(payload: Parameters<BookingTasks["reschedule"]>[0]) {
     const { booking, eventType, calendarEvent } = await this._getVerifiedBookingData(payload);
 
-    const originalBookingData = await getOriginalRescheduledBooking(
-      booking.uid,
-      !!booking.eventType?.seatsPerTimeSlot
-    );
+    const originalBookingData = await getOriginalRescheduledBooking(booking.uid);
 
     const changedOrganizer =
       !!originalBookingData &&

@@ -54,8 +54,6 @@ const createMockStore = (initialState?: Partial<BookerStore>): StoreApi<BookerSt
     formValues: {},
     setFormValues: vi.fn(),
     isTeamEvent: false,
-    seatedEventData: {},
-    setSeatedEventData: vi.fn(),
     org: null,
     setOrg: vi.fn(),
     timezone: null,

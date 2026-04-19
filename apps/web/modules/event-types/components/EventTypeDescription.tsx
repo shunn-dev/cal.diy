@@ -16,9 +16,7 @@ import { Badge } from "@calcom/ui/components/badge";
 export type EventTypeDescriptionProps = {
   eventType: Pick<
     EventType,
-    | Exclude<keyof typeof baseEventTypeSelect, "recurringEvent" | "description">
-    | "metadata"
-    | "seatsPerTimeSlot"
+    Exclude<keyof typeof baseEventTypeSelect, "recurringEvent" | "description"> | "metadata"
   > & {
     descriptionAsSafeHTML?: string | null;
     recurringEvent: Prisma.JsonValue;
@@ -131,13 +129,6 @@ export const EventTypeDescription = ({
           ) : (
             <></>
           )}
-          {eventType?.seatsPerTimeSlot ? (
-            <li>
-              <Badge variant="gray" startIcon="user">
-                <p>{t("event_type_seats", { numberOfSeats: eventType.seatsPerTimeSlot })} </p>
-              </Badge>
-            </li>
-          ) : null}
         </ul>
       </div>
     </>

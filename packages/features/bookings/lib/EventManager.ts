@@ -656,13 +656,6 @@ export default class EventManager {
         },
         destinationCalendar: true,
         payment: true,
-        eventType: {
-          select: {
-            seatsPerTimeSlot: true,
-            seatsShowAttendees: true,
-            seatsShowAvailabilityCount: true,
-          },
-        },
       },
     });
 

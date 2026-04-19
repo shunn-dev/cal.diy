@@ -99,12 +99,10 @@ export const getPublicEventSelect = (fetchAllUsers: boolean) => {
     recurringEvent: true,
     price: true,
     currency: true,
-    seatsPerTimeSlot: true,
     disableCancelling: true,
     disableRescheduling: true,
     minimumRescheduleNotice: true,
     allowReschedulingCancelledBookings: true,
-    seatsShowAvailabilityCount: true,
     bookingFields: true,
     teamId: true,
     team: {

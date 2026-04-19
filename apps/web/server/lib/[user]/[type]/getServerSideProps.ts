@@ -1,6 +1,6 @@
 import { getServerSession } from "@calcom/features/auth/lib/getServerSession";
 import type { GetBookingType } from "@calcom/features/bookings/lib/get-booking";
-import { getBookingForReschedule, getBookingForSeatedEvent } from "@calcom/features/bookings/lib/get-booking";
+import { getBooking } from "@calcom/features/bookings/lib/get-booking";
 import { getUsernameList } from "@calcom/features/eventtypes/lib/defaultEvents";
 import type { getPublicEvent } from "@calcom/features/eventtypes/lib/getPublicEvent";
 import { EventRepository } from "@calcom/features/eventtypes/repositories/EventRepository";
@@ -31,17 +31,15 @@ type Props = {
 async function processReschedule({
   props,
   rescheduleUid,
-  session,
   allowRescheduleForCancelledBooking,
 }: {
   props: Props;
-  session: Session | null;
   rescheduleUid: string | string[] | undefined;
   allowRescheduleForCancelledBooking?: boolean;
 }) {
   if (!rescheduleUid) return;
 
-  const booking = await getBookingForReschedule(`${rescheduleUid}`, session?.user?.id);
+  const booking = await getBooking(`${rescheduleUid}`);
 
   if (booking?.eventType?.disableRescheduling) {
     return {
@@ -85,30 +83,6 @@ async function processReschedule({
       destination: redirectEventTypeTarget.slug,
     },
   };
-}
-
-async function processSeatedEvent({
-  props,
-  bookingUid,
-  allowRescheduleForCancelledBooking,
-}: {
-  props: Props;
-  bookingUid: string | string[] | undefined;
-  allowRescheduleForCancelledBooking?: boolean;
-}) {
-  if (!bookingUid) return;
-  const booking = await getBookingForSeatedEvent(`${bookingUid}`);
-  if (booking?.status === BookingStatus.CANCELLED && !allowRescheduleForCancelledBooking) {
-    return {
-      redirect: {
-        permanent: false,
-        destination: `${props.slug}`,
-      },
-    };
-  } else {
-    props.booking = booking;
-    props.bookingUid = Array.isArray(bookingUid) ? bookingUid[0] : bookingUid;
-  }
 }
 
 async function getDynamicGroupPageProps(context: GetServerSidePropsContext) {
@@ -187,20 +161,10 @@ async function getDynamicGroupPageProps(context: GetServerSidePropsContext) {
     const processRescheduleResult = await processReschedule({
       props,
       rescheduleUid,
-      session,
       allowRescheduleForCancelledBooking,
     });
     if (processRescheduleResult) {
       return processRescheduleResult;
-    }
-  } else if (bookingUid) {
-    const processSeatResult = await processSeatedEvent({
-      props,
-      bookingUid,
-      allowRescheduleForCancelledBooking,
-    });
-    if (processSeatResult) {
-      return processSeatResult;
     }
   }
 
@@ -282,20 +246,10 @@ async function getUserPageProps(context: GetServerSidePropsContext) {
     const processRescheduleResult = await processReschedule({
       props,
       rescheduleUid,
-      session,
       allowRescheduleForCancelledBooking,
     });
     if (processRescheduleResult) {
       return processRescheduleResult;
-    }
-  } else if (bookingUid) {
-    const processSeatResult = await processSeatedEvent({
-      props,
-      bookingUid,
-      allowRescheduleForCancelledBooking,
-    });
-    if (processSeatResult) {
-      return processSeatResult;
     }
   }
 

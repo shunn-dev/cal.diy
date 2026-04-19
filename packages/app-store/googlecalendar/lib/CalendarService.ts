@@ -199,7 +199,7 @@ class GoogleCalendarService implements Calendar {
       },
       attendees: this.getAttendees({ event: calEvent, hostExternalCalendarId: externalCalendarId }),
       reminders: this.getReminders(customReminderMinutes),
-      guestsCanSeeOtherGuests: calEvent.seatsPerTimeSlot ? calEvent.seatsShowAttendees : true,
+      guestsCanSeeOtherGuests: true,
       iCalUID: calEvent.iCalUID,
     };
     if (calEvent.hideCalendarEventDetails) {
@@ -378,7 +378,7 @@ class GoogleCalendarService implements Calendar {
       },
       attendees: this.getAttendees({ event, hostExternalCalendarId: externalCalendarId }),
       reminders: this.getReminders(customReminderMinutes),
-      guestsCanSeeOtherGuests: event.seatsPerTimeSlot ? event.seatsShowAttendees : true,
+      guestsCanSeeOtherGuests: true,
     };
 
     if (event.location) {

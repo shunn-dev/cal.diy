@@ -3,7 +3,6 @@ import type { Dayjs } from "@calcom/dayjs";
 import dayjs from "@calcom/dayjs";
 import { getAggregatedAvailability } from "@calcom/features/availability/lib/getAggregatedAvailability/getAggregatedAvailability";
 import type {
-  CurrentSeats,
   EventType,
   GetAvailabilityUser,
   UserAvailabilityService,
@@ -210,28 +209,6 @@ export class AvailableSlotsService {
     });
   }
   private getDynamicEventType = withReporting(this._getDynamicEventType.bind(this), "getDynamicEventType");
-
-  private applyOccupiedSeatsToCurrentSeats(
-    currentSeats: CurrentSeats,
-    occupiedSeats: { slotUtcStartDate: Date }[]
-  ) {
-    const occupiedSeatsMap = new Map<string, number>();
-
-    occupiedSeats.forEach((item) => {
-      const dateKey = item.slotUtcStartDate.toISOString();
-      occupiedSeatsMap.set(dateKey, (occupiedSeatsMap.get(dateKey) || 0) + 1);
-    });
-
-    occupiedSeatsMap.forEach((count, date) => {
-      currentSeats.push({
-        uid: uuid(),
-        startTime: dayjs(date).toDate(),
-        _count: { attendees: count },
-      });
-    });
-
-    return currentSeats;
-  }
 
   private async _getEventType(
     input: TGetScheduleInputSchema,
@@ -715,7 +692,6 @@ export class AvailableSlotsService {
     });
 
     const durationToUse = input.duration || 0;
-    let currentSeats: CurrentSeats | undefined;
 
     const startTimeDate =
       input.rescheduleUid && durationToUse
@@ -734,7 +710,6 @@ export class AvailableSlotsService {
         startDate: startTimeDate,
         endDate: endTimeDate,
         eventTypeId: eventType.id,
-        seatedEvent: Boolean(eventType.seatsPerTimeSlot),
         userIdAndEmailMap,
       }),
       this.getOOODates(startTimeDate, endTimeDate, allUserIds),
@@ -823,7 +798,6 @@ export class AvailableSlotsService {
       },
       initialData: {
         eventType,
-        currentSeats,
         rescheduleUid: input.rescheduleUid,
         busyTimesFromLimitsBookings: busyTimesFromLimitsBookingsAllUsers,
         busyTimesFromLimits: busyTimesFromLimitsMap,
@@ -832,12 +806,8 @@ export class AvailableSlotsService {
     });
     /* We get all users working hours and busy slots */
     const allUsersAvailability = premappedUsersAvailability.map(
-      (
-        { busy, dateRanges, oooExcludedDateRanges, currentSeats: _currentSeats, timeZone, datesOutOfOffice },
-        index
-      ) => {
+      ({ busy, dateRanges, oooExcludedDateRanges, timeZone, datesOutOfOffice }, index) => {
         const currentUser = users[index];
-        if (!currentSeats && _currentSeats) currentSeats = _currentSeats;
         return {
           timeZone,
           dateRanges,
@@ -852,7 +822,6 @@ export class AvailableSlotsService {
     return {
       allUsersAvailability,
       usersWithCredentials,
-      currentSeats,
     };
   }
 
@@ -1004,26 +973,25 @@ export class AvailableSlotsService {
     const hasFallbackRRHosts =
       eligibleFallbackRRHosts.length > 0 && eligibleFallbackRRHosts.length > eligibleQualifiedRRHosts.length;
 
-    let { allUsersAvailability, usersWithCredentials, currentSeats } =
-      await this.calculateHostsAndAvailabilities({
-        input,
-        eventType,
-        hosts: allHosts,
-        loggerWithEventDetails,
-        // adjust start time so we can check for available slots in the first two weeks
-        startTime:
-          hasFallbackRRHosts && startTime.isBefore(twoWeeksFromNow)
-            ? this.getStartTime(dayjs().format(), input.timeZone, eventType.minimumBookingNotice)
-            : startTime,
-        // adjust end time so we can check for available slots in the first two weeks
-        endTime:
-          hasFallbackRRHosts && endTime.isBefore(twoWeeksFromNow)
-            ? this.getStartTime(twoWeeksFromNow.format(), input.timeZone, eventType.minimumBookingNotice)
-            : endTime,
-        bypassBusyCalendarTimes,
-        silentCalendarFailures,
-        mode,
-      });
+    let { allUsersAvailability, usersWithCredentials } = await this.calculateHostsAndAvailabilities({
+      input,
+      eventType,
+      hosts: allHosts,
+      loggerWithEventDetails,
+      // adjust start time so we can check for available slots in the first two weeks
+      startTime:
+        hasFallbackRRHosts && startTime.isBefore(twoWeeksFromNow)
+          ? this.getStartTime(dayjs().format(), input.timeZone, eventType.minimumBookingNotice)
+          : startTime,
+      // adjust end time so we can check for available slots in the first two weeks
+      endTime:
+        hasFallbackRRHosts && endTime.isBefore(twoWeeksFromNow)
+          ? this.getStartTime(twoWeeksFromNow.format(), input.timeZone, eventType.minimumBookingNotice)
+          : endTime,
+      bypassBusyCalendarTimes,
+      silentCalendarFailures,
+      mode,
+    });
 
     let aggregatedAvailability = getAggregatedAvailability(allUsersAvailability, eventType.schedulingType);
 
@@ -1075,18 +1043,17 @@ export class AvailableSlotsService {
 
       if (diff > 0) {
         // if the first available slot is more than 2 weeks from now, round robin as normal
-        ({ allUsersAvailability, usersWithCredentials, currentSeats } =
-          await this.calculateHostsAndAvailabilities({
-            input,
-            eventType,
-            hosts: [...eligibleFallbackRRHosts, ...eligibleFixedHosts],
-            loggerWithEventDetails,
-            startTime,
-            endTime,
-            bypassBusyCalendarTimes,
-            silentCalendarFailures,
-            mode,
-          }));
+        ({ allUsersAvailability, usersWithCredentials } = await this.calculateHostsAndAvailabilities({
+          input,
+          eventType,
+          hosts: [...eligibleFallbackRRHosts, ...eligibleFixedHosts],
+          loggerWithEventDetails,
+          startTime,
+          endTime,
+          bypassBusyCalendarTimes,
+          silentCalendarFailures,
+          mode,
+        }));
         aggregatedAvailability = getAggregatedAvailability(allUsersAvailability, eventType.schedulingType);
       }
     }
@@ -1174,47 +1141,13 @@ export class AvailableSlotsService {
 
     const availabilityCheckProps = {
       eventLength: input.duration || eventType.length,
-      currentSeats,
     };
 
     if (reservedSlots?.length > 0) {
-      let occupiedSeats: typeof reservedSlots = reservedSlots.filter(
-        (item) => item.isSeat && item.eventTypeId === eventType.id
-      );
-      if (occupiedSeats?.length) {
-        const addedToCurrentSeats: string[] = [];
-        if (typeof availabilityCheckProps.currentSeats !== "undefined") {
-          availabilityCheckProps.currentSeats = availabilityCheckProps.currentSeats.map((item) => {
-            const attendees =
-              occupiedSeats.filter(
-                (seat) => seat.slotUtcStartDate.toISOString() === item.startTime.toISOString()
-              )?.length || 0;
-            if (attendees) addedToCurrentSeats.push(item.startTime.toISOString());
-            return {
-              ...item,
-              _count: {
-                attendees: item._count.attendees + attendees,
-              },
-            };
-          });
-          occupiedSeats = occupiedSeats.filter(
-            (item) => !addedToCurrentSeats.includes(item.slotUtcStartDate.toISOString())
-          );
-        }
-
-        availabilityCheckProps.currentSeats = this.applyOccupiedSeatsToCurrentSeats(
-          availabilityCheckProps.currentSeats || [],
-          occupiedSeats
-        );
-
-        currentSeats = availabilityCheckProps.currentSeats;
-      }
-      const busySlotsFromReservedSlots = reservedSlots.reduce<EventBusyDate[]>((r, c) => {
-        if (!c.isSeat) {
-          r.push({ start: c.slotUtcStartDate, end: c.slotUtcEndDate });
-        }
-        return r;
-      }, []);
+      const busySlotsFromReservedSlots = reservedSlots.map((slot) => ({
+        start: slot.slotUtcStartDate,
+        end: slot.slotUtcEndDate,
+      }));
 
       availableTimeSlots = availableTimeSlots
         .map((slot) => {
@@ -1255,21 +1188,9 @@ export class AvailableSlotsService {
     });
 
     function _mapSlotsToDate() {
-      const currentSeatsMap = new Map();
-
-      if (currentSeats && currentSeats.length > 0) {
-        currentSeats.forEach((booking) => {
-          const timeKey = booking.startTime.toISOString();
-          currentSeatsMap.set(timeKey, {
-            attendees: booking._count.attendees,
-            uid: booking.uid,
-          });
-        });
-      }
-
       return availableTimeSlots.reduce(
         (
-          r: Record<string, { time: string; attendees?: number; bookingUid?: string }[]>,
+          r: Record<string, Array<Omit<(typeof availableTimeSlots)[number], "time"> & { time: string }>>,
           { time, ...passThroughProps }
         ) => {
           // This used to be _time.tz(input.timeZone) but Dayjs tz() is slow.
@@ -1282,15 +1203,9 @@ export class AvailableSlotsService {
             return r;
           }
 
-          const existingBooking = currentSeatsMap.get(timeISO);
-
           r[dateString].push({
             ...passThroughProps,
             time: timeISO,
-            ...(existingBooking && {
-              attendees: existingBooking.attendees,
-              bookingUid: existingBooking.uid,
-            }),
           });
           return r;
         },

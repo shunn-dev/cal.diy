@@ -25,9 +25,7 @@ export type BookingAuditAction =
   | "REASSIGNMENT"
   | "LOCATION_CHANGED"
   | "NO_SHOW_UPDATED"
-  | "RESCHEDULE_REQUESTED"
-  | "SEAT_BOOKED"
-  | "SEAT_RESCHEDULED";
+  | "RESCHEDULE_REQUESTED";
 export type BookingAuditCreateInput = {
   bookingUid: string;
   actorId: string;

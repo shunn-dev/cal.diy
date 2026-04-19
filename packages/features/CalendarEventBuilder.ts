@@ -10,14 +10,7 @@ import {
 import { getTranslation } from "@calcom/i18n/server";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
 import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
-import type {
-  Attendee,
-  BookingReference,
-  BookingSeat,
-  DestinationCalendar,
-  Prisma,
-  User,
-} from "@calcom/prisma/client";
+import type { Attendee, BookingReference, DestinationCalendar, Prisma, User } from "@calcom/prisma/client";
 import type { SchedulingType } from "@calcom/prisma/enums";
 import { bookingResponses as bookingResponsesSchema } from "@calcom/prisma/zod-utils";
 import type { AppsStatus, CalEventResponses, CalendarEvent, Person } from "@calcom/types/Calendar";
@@ -49,12 +42,7 @@ async function _buildPersonFromUser(
 }
 
 async function _buildPersonFromAttendee(
-  attendee: Pick<Attendee, "locale" | "name" | "timeZone" | "email" | "phoneNumber"> & {
-    bookingSeat: Pick<
-      BookingSeat,
-      "id" | "referenceUid" | "bookingId" | "metadata" | "data" | "attendeeId"
-    > | null;
-  }
+  attendee: Pick<Attendee, "locale" | "name" | "timeZone" | "email" | "phoneNumber">
 ) {
   const translate = await getTranslation(attendee.locale ?? "en", "common");
 
@@ -64,7 +52,6 @@ async function _buildPersonFromAttendee(
     timeZone: attendee.timeZone,
     language: { translate, locale: attendee.locale ?? "en" },
     phoneNumber: attendee.phoneNumber,
-    bookingSeat: attendee.bookingSeat,
   } satisfies Person;
 }
 
@@ -116,7 +103,6 @@ export class CalendarEventBuilder {
       iCalUID,
       iCalSequence,
       oneTimePassword,
-      seatsReferences,
       assignmentReason,
     } = booking;
 
@@ -180,9 +166,6 @@ export class CalendarEventBuilder {
         hideCalendarEventDetails: eventType.hideCalendarEventDetails,
         hideOrganizerEmail: eventType.hideOrganizerEmail,
         schedulingType: eventType.schedulingType,
-        seatsPerTimeSlot: eventType.seatsPerTimeSlot,
-        seatsShowAttendees: !!eventType.seatsShowAttendees,
-        seatsShowAvailabilityCount: !!eventType.seatsShowAvailabilityCount,
         customReplyToEmail: eventType.customReplyToEmail,
         disableRescheduling: eventType.disableRescheduling ?? false,
         disableCancelling: eventType.disableCancelling ?? false,
@@ -229,17 +212,6 @@ export class CalendarEventBuilder {
           },
         } satisfies EventTypeBrandingData)
       );
-
-    // Seats
-    if (seatsReferences?.length && bookingResponses) {
-      const currentSeat = seatsReferences.find(
-        (s) =>
-          s.attendee.email === bookingResponses.email ||
-          (bookingResponses.attendeePhoneNumber &&
-            s.attendee.phoneNumber === bookingResponses.attendeePhoneNumber)
-      );
-      if (currentSeat) builder.withAttendeeSeatId(currentSeat.referenceUid);
-    }
 
     // Video
     if (videoCallData?.url) {
@@ -311,9 +283,6 @@ export class CalendarEventBuilder {
     hideCalendarEventDetails?: boolean;
     hideOrganizerEmail?: boolean;
     schedulingType?: SchedulingType | null;
-    seatsPerTimeSlot?: number | null;
-    seatsShowAttendees?: boolean | null;
-    seatsShowAvailabilityCount?: boolean | null;
     customReplyToEmail?: string | null;
     disableRescheduling?: boolean;
     disableCancelling?: boolean;
@@ -326,10 +295,6 @@ export class CalendarEventBuilder {
       hideCalendarEventDetails: eventType.hideCalendarEventDetails,
       hideOrganizerEmail: eventType.hideOrganizerEmail,
       schedulingType: eventType.schedulingType,
-      seatsPerTimeSlot: eventType.seatsPerTimeSlot,
-      // if seats are not enabled we should default true
-      seatsShowAttendees: eventType.seatsPerTimeSlot ? eventType.seatsShowAttendees : true,
-      seatsShowAvailabilityCount: eventType.seatsPerTimeSlot ? eventType.seatsShowAvailabilityCount : true,
       customReplyToEmail: eventType.customReplyToEmail,
       disableRescheduling: eventType.disableRescheduling ?? false,
       disableCancelling: eventType.disableCancelling ?? false,
@@ -457,14 +422,6 @@ export class CalendarEventBuilder {
     this.event = {
       ...this.event,
       recurringEvent,
-    };
-    return this;
-  }
-
-  withAttendeeSeatId(attendeeSeatId?: string) {
-    this.event = {
-      ...this.event,
-      attendeeSeatId,
     };
     return this;
   }

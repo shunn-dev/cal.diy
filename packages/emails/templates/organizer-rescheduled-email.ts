@@ -26,11 +26,7 @@ export default class OrganizerRescheduledEmail extends OrganizerScheduledEmail {
         title: this.calEvent.title,
         date: this.getFormattedDate(),
       })}`,
-      html: await this.getHtml(
-        { ...this.calEvent, attendeeSeatId: undefined },
-        this.calEvent.organizer,
-        this.teamMember
-      ),
+      html: await this.getHtml({ ...this.calEvent }, this.calEvent.organizer, this.teamMember),
       text: this.getTextBody("event_has_been_rescheduled"),
     };
   }

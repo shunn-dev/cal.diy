@@ -12,7 +12,6 @@ import { z } from "zod";
 import BookingPageTagManager from "@calcom/app-store/BookingPageTagManager";
 import type { getEventLocationValue } from "@calcom/app-store/locations";
 import { getSuccessPageLocationMessage, guessEventLocationType } from "@calcom/app-store/locations";
-import { getEventTypeAppData } from "@calcom/app-store/utils";
 import { eventTypeMetaDataSchemaWithTypedApps } from "@calcom/app-store/zod-utils";
 import type { ConfigType } from "@calcom/dayjs";
 import dayjs from "@calcom/dayjs";
@@ -74,7 +73,6 @@ const querySchema = z.object({
   reschedule: stringToBoolean,
   isSuccessBookingPage: stringToBoolean,
   formerTime: z.string().optional(),
-  seatReferenceUid: z.string().optional(),
   rating: z.string().optional(),
   noShow: stringToBoolean,
   redirect_status: z.string().optional(),
@@ -116,7 +114,6 @@ export default function Success(props: PageProps) {
     cancel: isCancellationMode,
     formerTime,
     email,
-    seatReferenceUid,
     noShow,
     rating,
     redirect_status,
@@ -266,11 +263,7 @@ export default function Success(props: PageProps) {
   const needsConfirmation = bookingInfo.status === BookingStatus.PENDING && eventType.requiresConfirmation;
   const userIsOwner = !!(session?.user?.id && eventType.owner?.id === session.user.id);
   const isLoggedIn = session?.user;
-  const isCancelled =
-    status === "CANCELLED" ||
-    status === "REJECTED" ||
-    (!!seatReferenceUid &&
-      !bookingInfo.seatsReferences.some((reference) => reference.referenceUid === seatReferenceUid));
+  const isCancelled = status === "CANCELLED" || status === "REJECTED";
 
   useEffect(() => {
     setDate(date.tz(localStorage.getItem("timeOption.preferredTimeZone") || CURRENT_TIMEZONE));
@@ -367,8 +360,6 @@ export default function Success(props: PageProps) {
 
   const isRecurringBooking = props.recurringBookings;
   const needsConfirmationAndReschedulable = needsConfirmation && isReschedulable;
-  const isNotAttendingSeatedEvent = isCancelled && seatReferenceUid;
-  const isEventCancelled = isCancelled && !seatReferenceUid;
   const isPastBooking = isBookingInPast;
   const isRerouting = searchParams?.get("booking.rerouting") === "true";
   const isRescheduled = bookingInfo?.rescheduled;
@@ -418,15 +409,11 @@ export default function Success(props: PageProps) {
       return t("This meeting has been rerouted");
     }
 
-    if (isNotAttendingSeatedEvent) {
-      return t("no_longer_attending");
-    }
-
     if (isRescheduled) {
       return t("your_event_has_been_rescheduled");
     }
 
-    if (isEventCancelled) {
+    if (isCancelled) {
       return t("event_cancelled");
     }
 
@@ -840,7 +827,7 @@ export default function Success(props: PageProps) {
                                     !isRescheduleDisabled && (
                                       <span className="text-default inline">
                                         <Link
-                                          href={`/reschedule/${seatReferenceUid || bookingInfo?.uid}${
+                                          href={`/reschedule/${bookingInfo?.uid}${
                                             currentUserEmail
                                               ? `?rescheduledBy=${encodeURIComponent(currentUserEmail)}`
                                               : ""
@@ -891,7 +878,6 @@ export default function Success(props: PageProps) {
                             setIsCancellationMode={setIsCancellationMode}
                             theme={isSuccessBookingPage ? props.profile.theme : "light"}
                             allRemainingBookings={allRemainingBookings}
-                            seatReferenceUid={seatReferenceUid}
                             bookingCancelledEventProps={bookingCancelledEventProps}
                             currentUserEmail={currentUserEmail}
                             isHost={isHost}
@@ -1033,9 +1019,7 @@ export default function Success(props: PageProps) {
                         description={t("no_show_description")}
                         buttonRaw={
                           !props.recurringBookings ? (
-                            <Button href={`/reschedule/${seatReferenceUid || bookingInfo?.uid}`}>
-                              {t("reschedule")}
-                            </Button>
+                            <Button href={`/reschedule/${bookingInfo?.uid}`}>{t("reschedule")}</Button>
                           ) : undefined
                         }
                       />

@@ -9,7 +9,6 @@ export interface IGetAvailableSlots {
     string,
     {
       time: string;
-      attendees?: number | undefined;
       bookingUid?: string | undefined;
       away?: boolean | undefined;
       fromUser?: IFromUser | undefined;

@@ -757,9 +757,6 @@ export class EventTypeRepository implements IEventTypesRepository {
         },
       },
       destinationCalendar: true,
-      seatsPerTimeSlot: true,
-      seatsShowAttendees: true,
-      seatsShowAvailabilityCount: true,
       webhooks: {
         select: {
           id: true,
@@ -1036,9 +1033,6 @@ export class EventTypeRepository implements IEventTypesRepository {
         },
       },
       destinationCalendar: true,
-      seatsPerTimeSlot: true,
-      seatsShowAttendees: true,
-      seatsShowAvailabilityCount: true,
       webhooks: {
         select: {
           id: true,
@@ -1250,7 +1244,6 @@ export class EventTypeRepository implements IEventTypesRepository {
         minimumBookingNotice: true,
         length: true,
         offsetStart: true,
-        seatsPerTimeSlot: true,
         timeZone: true,
         slotInterval: true,
         beforeEventBuffer: true,
@@ -1387,7 +1380,6 @@ export class EventTypeRepository implements IEventTypesRepository {
       where: { id },
       select: {
         id: true,
-        seatsPerTimeSlot: true,
         bookingLimits: true,
         useEventLevelSelectedCalendars: true,
         parent: {

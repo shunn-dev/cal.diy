@@ -328,7 +328,6 @@ export const bookingCancelSchema = z.object({
   cancellationReason: z.string().optional(),
   skipCancellationReasonValidation: z.boolean().optional(),
   skipCalendarSyncTaskCancellation: z.boolean().optional(),
-  seatReferenceUid: z.string().optional(),
   cancelledBy: z.string().email({ message: "Invalid email" }).optional(),
   internalNote: z
     .object({
@@ -338,10 +337,6 @@ export const bookingCancelSchema = z.object({
     })
     .optional()
     .nullable(),
-});
-
-export const bookingCancelAttendeeSeatSchema = z.object({
-  seatReferenceUid: z.string(),
 });
 
 export const bookingCancelInput = bookingCancelSchema.refine(
@@ -706,9 +701,6 @@ export const allManagedEventTypeProps: { [k in keyof Omit<Prisma.EventTypeSelect
   beforeEventBuffer: true,
   afterEventBuffer: true,
   successRedirectUrl: true,
-  seatsPerTimeSlot: true,
-  seatsShowAttendees: true,
-  seatsShowAvailabilityCount: true,
   forwardParamsSuccessRedirect: true,
   periodType: true,
   hashedLink: true,
@@ -787,9 +779,6 @@ export const allManagedEventTypePropsForZod = {
   beforeEventBuffer: true,
   afterEventBuffer: true,
   successRedirectUrl: true,
-  seatsPerTimeSlot: true,
-  seatsShowAttendees: true,
-  seatsShowAvailabilityCount: true,
   forwardParamsSuccessRedirect: true,
   periodType: true,
   periodStartDate: true,
@@ -867,11 +856,6 @@ export type ZVerifyCodeInputSchema = z.infer<typeof ZVerifyCodeInputSchema>;
 export const coerceToDate = z.coerce.date();
 export const getStringAsNumberRequiredSchema = (t: TFunction) =>
   z.string().min(1, t("error_required_field")).pipe(z.coerce.number());
-
-export const bookingSeatDataSchema = z.object({
-  description: z.string().optional(),
-  responses: bookingResponses,
-});
 
 // Schema for decrypted service account key
 export const serviceAccountKeySchema = z

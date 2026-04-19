@@ -171,10 +171,6 @@ function BookingListItem(booking: BookingItemProps) {
   const isTabRecurring = booking.listingStatus === "recurring";
   const isTabUnconfirmed = booking.listingStatus === "unconfirmed";
 
-  const userSeat = booking.seatsReferences.find((seat) => !!userEmail && seat.attendee?.email === userEmail);
-
-  const isAttendee = !!userSeat;
-
   const paymentAppData = getPaymentAppData(booking.eventType);
 
   const location = booking.location as ReturnType<typeof getEventLocationValue>;
@@ -197,10 +193,6 @@ function BookingListItem(booking: BookingItemProps) {
   const isDisabledRescheduling = booking.eventType.disableRescheduling;
   const cardCharged = booking?.payment[0]?.success;
 
-  const getSeatReferenceUid = () => {
-    return userSeat?.referenceUid;
-  };
-
   const actionContext: BookingActionContext = {
     booking,
     isUpcoming,
@@ -221,10 +213,8 @@ function BookingListItem(booking: BookingItemProps) {
       booking.location === "integrations:daily" ||
       (typeof booking.location === "string" && booking.location.trim() === ""),
     showPendingPayment: paymentAppData.enabled && booking.payment.length && !booking.paid,
-    isAttendee,
     cardCharged,
     attendeeList,
-    getSeatReferenceUid,
     t,
   } as BookingActionContext;
 

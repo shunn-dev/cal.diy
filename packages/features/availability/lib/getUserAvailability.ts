@@ -131,16 +131,9 @@ export type GetUserAvailabilityInitialData = {
     travelSchedules: TravelSchedule[];
   } | null;
   eventType?: EventType;
-  currentSeats?: CurrentSeats;
   rescheduleUid?: string | null;
   currentBookings?: (Pick<Booking, "id" | "uid" | "userId" | "startTime" | "endTime" | "title"> & {
-    eventType: Pick<
-      PrismaEventType,
-      "id" | "beforeEventBuffer" | "afterEventBuffer" | "seatsPerTimeSlot"
-    > | null;
-    _count?: {
-      seatsReferences: number;
-    };
+    eventType: Pick<PrismaEventType, "id" | "beforeEventBuffer" | "afterEventBuffer"> | null;
   })[];
   outOfOfficeDays?: (Pick<OutOfOfficeEntry, "id" | "start" | "end" | "notes" | "showNotePublicly"> & {
     user: Pick<User, "id" | "name">;
@@ -164,10 +157,6 @@ export type GetUserAvailabilityInitialData = {
 
 export type GetAvailabilityUser = GetUserAvailabilityInitialData["user"];
 
-export type CurrentSeats = Awaited<
-  ReturnType<(typeof UserAvailabilityService)["prototype"]["_getCurrentSeats"]>
->;
-
 type UserAvailabilityBusyDetails = Optional<EventBusyDetails, "source">;
 
 export type GetUserAvailabilityResult = {
@@ -183,15 +172,6 @@ export type GetUserAvailabilityResult = {
   }[];
   workingHours: WorkingHoursWithUserId[];
   dateOverrides: TimeRange[];
-  currentSeats:
-    | {
-        uid: string;
-        startTime: Date;
-        _count: {
-          attendees: number;
-        };
-      }[]
-    | null;
   datesOutOfOffice?: IOutOfOfficeData;
 };
 
@@ -391,12 +371,6 @@ export class UserAvailabilityService {
 
     let eventType: EventType | null = initialData?.eventType || null;
     if (!eventType && eventTypeId) eventType = await this.getEventType(eventTypeId);
-    /* Current logic is if a booking is in a time slot mark it as busy, but seats can have more than one attendee so grab
-    current bookings with a seats event type and display them on the calendar, even if they are full */
-    let currentSeats: CurrentSeats | null = initialData?.currentSeats || null;
-    if (!currentSeats && eventType?.seatsPerTimeSlot) {
-      currentSeats = await this.getCurrentSeats(eventType, dateFrom, dateTo);
-    }
 
     const { isDefaultSchedule, isTimezoneSet, schedule } = detectEventTypeScheduleForUser({
       eventType,
@@ -525,7 +499,6 @@ export class UserAvailabilityService {
         oooExcludedDateRanges: [],
         workingHours: [],
         dateOverrides: [],
-        currentSeats: [],
         datesOutOfOffice: undefined,
       };
 
@@ -595,7 +568,6 @@ export class UserAvailabilityService {
         beforeEventBuffer,
         afterEventBuffer,
         selectedCalendars,
-        seatedEvent: !!eventType?.seatsPerTimeSlot,
         rescheduleUid: initialData?.rescheduleUid || null,
         duration,
         currentBookings: initialData?.currentBookings,
@@ -612,7 +584,6 @@ export class UserAvailabilityService {
         oooExcludedDateRanges: [],
         workingHours: [],
         dateOverrides: [],
-        currentSeats: [],
         datesOutOfOffice: undefined,
       };
     }
@@ -655,7 +626,6 @@ export class UserAvailabilityService {
       oooExcludedDateRanges: dateRangesInWhichUserIsAvailableWithoutOOO,
       workingHours,
       dateOverrides,
-      currentSeats,
       datesOutOfOffice,
     };
 

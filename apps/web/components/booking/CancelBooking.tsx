@@ -94,7 +94,6 @@ type Props = {
   setIsCancellationMode: (value: boolean) => void;
   theme: string | null;
   allRemainingBookings: boolean;
-  seatReferenceUid?: string;
   currentUserEmail?: string;
   bookingCancelledEventProps: {
     booking: unknown;
@@ -118,14 +117,8 @@ export default function CancelBooking(props: Props) {
   const [cancellationReason, setCancellationReason] = useState<string>("");
   const { t } = useLocale();
   const refreshData = useRefreshData();
-  const {
-    booking,
-    allRemainingBookings,
-    seatReferenceUid,
-    bookingCancelledEventProps,
-    currentUserEmail,
-    eventTypeMetadata,
-  } = props;
+  const { booking, allRemainingBookings, bookingCancelledEventProps, currentUserEmail, eventTypeMetadata } =
+    props;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(booking ? null : t("booking_already_cancelled"));
   const [internalNote, setInternalNote] = useState<{ id: number; name: string } | null>(null);
@@ -287,8 +280,6 @@ export default function CancelBooking(props: Props) {
                       uid: booking?.uid,
                       cancellationReason: cancellationReason,
                       allRemainingBookings,
-                      // @NOTE: very important this shouldn't cancel with number ID use uid instead
-                      seatReferenceUid,
                       cancelledBy: currentUserEmail,
                       internalNote: internalNote,
                       csrfToken,

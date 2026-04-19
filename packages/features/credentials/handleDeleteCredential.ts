@@ -264,8 +264,6 @@ const handleDeleteCredential = async ({
                   recurringEvent: true,
                   title: true,
                   bookingFields: true,
-                  seatsPerTimeSlot: true,
-                  seatsShowAttendees: true,
                   eventName: true,
                   hideOrganizerEmail: true,
                   team: {
@@ -366,8 +364,6 @@ const handleDeleteCredential = async ({
                     ? [booking.user?.destinationCalendar]
                     : [],
                 cancellationReason: "Payment method removed by organizer",
-                seatsPerTimeSlot: booking.eventType?.seatsPerTimeSlot,
-                seatsShowAttendees: booking.eventType?.seatsShowAttendees,
                 hideOrganizerEmail: booking.eventType?.hideOrganizerEmail,
                 team: booking.eventType?.team
                   ? {

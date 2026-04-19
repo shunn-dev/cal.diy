@@ -191,16 +191,6 @@ const selectStatementToGetBookingForCalEventBuilder = {
       timeZone: true,
       locale: true,
       phoneNumber: true,
-      bookingSeat: {
-        select: {
-          id: true,
-          referenceUid: true,
-          bookingId: true,
-          attendeeId: true,
-          data: true,
-          metadata: true,
-        },
-      },
     },
   },
   user: {
@@ -238,9 +228,6 @@ const selectStatementToGetBookingForCalEventBuilder = {
       hideCalendarEventDetails: true,
       hideOrganizerEmail: true,
       schedulingType: true,
-      seatsPerTimeSlot: true,
-      seatsShowAttendees: true,
-      seatsShowAvailabilityCount: true,
       customReplyToEmail: true,
       disableRescheduling: true,
       disableCancelling: true,
@@ -315,13 +302,6 @@ const selectStatementToGetBookingForCalEventBuilder = {
       meetingPassword: true,
       meetingUrl: true,
       uid: true,
-    },
-  },
-  seatsReferences: {
-    select: {
-      id: true,
-      referenceUid: true,
-      attendee: { select: { id: true, email: true, phoneNumber: true } },
     },
   },
   assignmentReason: {
@@ -612,16 +592,6 @@ export class BookingRepository implements IBookingRepository {
             email: true,
           },
         },
-        seatsReferences: {
-          select: {
-            referenceUid: true,
-            attendee: {
-              select: {
-                email: true,
-              },
-            },
-          },
-        },
         report: {
           select: {
             id: true,
@@ -684,7 +654,6 @@ export class BookingRepository implements IBookingRepository {
 
   private async _findAllExistingBookingsForEventTypeBetween({
     eventTypeId,
-    seatedEvent = false,
     startDate,
     endDate,
     userIdAndEmailMap,
@@ -692,7 +661,6 @@ export class BookingRepository implements IBookingRepository {
     startDate: Date;
     endDate: Date;
     eventTypeId?: number | null;
-    seatedEvent?: boolean;
     userIdAndEmailMap: Map<number, string>;
   }) {
     const sharedQuery = {
@@ -717,20 +685,12 @@ export class BookingRepository implements IBookingRepository {
           onlyShowFirstAvailableSlot: true,
           afterEventBuffer: true,
           beforeEventBuffer: true,
-          seatsPerTimeSlot: true,
           requiresConfirmationWillBlockSlot: true,
           requiresConfirmation: true,
           allowReschedulingPastBookings: true,
           hideOrganizerEmail: true,
         },
       },
-      ...(seatedEvent && {
-        _count: {
-          select: {
-            seatsReferences: true,
-          },
-        },
-      }),
     } satisfies Prisma.BookingSelect;
 
     const currentBookingsAllUsersQueryOne = this.prismaClient.booking.findMany({
@@ -1166,7 +1126,7 @@ export class BookingRepository implements IBookingRepository {
     ];
   }
 
-  async findOriginalRescheduledBooking(uid: string, seatsEventType?: boolean) {
+  async findOriginalRescheduledBooking(uid: string) {
     return await this.prismaClient.booking.findFirst({
       where: {
         uid: uid,
@@ -1182,7 +1142,6 @@ export class BookingRepository implements IBookingRepository {
             locale: true,
             timeZone: true,
             phoneNumber: true,
-            ...(seatsEventType && { bookingSeat: true, id: true }),
           },
         },
         user: {
@@ -1647,8 +1606,6 @@ export class BookingRepository implements IBookingRepository {
             title: true,
             hideOrganizerEmail: true,
             recurringEvent: true,
-            seatsPerTimeSlot: true,
-            seatsShowAttendees: true,
             customReplyToEmail: true,
             metadata: true,
             schedulingType: true,

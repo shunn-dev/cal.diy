@@ -22,7 +22,6 @@ import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
 import { getTranslation } from "@calcom/i18n/server";
 import logger from "@calcom/lib/logger";
-import { safeStringify } from "@calcom/lib/safeStringify";
 import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 import type { TraceContext } from "@calcom/lib/tracing";
 import { prisma } from "@calcom/prisma";
@@ -95,8 +94,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
           disableCancelling: true,
           disableRescheduling: true,
           customReplyToEmail: true,
-          seatsPerTimeSlot: true,
-          seatsShowAttendees: true,
           metadata: true,
           locations: true,
           team: {
@@ -267,8 +264,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
     hideCalendarEventDetails: booking.eventType?.hideCalendarEventDetails,
     eventTypeId: booking.eventType?.id,
     customReplyToEmail: booking.eventType?.customReplyToEmail,
-    seatsPerTimeSlot: booking.eventType?.seatsPerTimeSlot,
-    seatsShowAttendees: booking.eventType?.seatsShowAttendees,
     disableCancelling: booking.eventType?.disableCancelling ?? false,
     disableRescheduling: booking.eventType?.disableRescheduling ?? false,
     team: booking.eventType?.team

@@ -109,10 +109,6 @@ const BookerComponent = ({
     bookerLayouts,
   } = bookerLayout;
 
-  const [seatedEventData, setSeatedEventData] = useBookerStoreContext(
-    (state) => [state.seatedEventData, state.setSeatedEventData],
-    shallow
-  );
   const { selectedTimeslot, setSelectedTimeslot, allSelectedTimeslots } = slots;
   const [dayCount, setDayCount] = useBookerStoreContext(
     (state) => [state.dayCount, state.setDayCount],
@@ -244,13 +240,6 @@ const BookerComponent = ({
             // Ensures that user has latest available slots when they want to re-choose from the slots
             schedule?.invalidate();
           }
-          if (seatedEventData.bookingUid) {
-            setSeatedEventData({
-              ...seatedEventData,
-              bookingUid: undefined,
-              attendees: undefined,
-            });
-          }
         }}
         onSubmit={() => (renderConfirmNotVerifyEmailButtonCond ? handleBookEvent() : handleVerifyEmail())}
         errorRef={bookerFormErrorRef}
@@ -283,8 +272,6 @@ const BookerComponent = ({
     key,
     loadingStates,
     renderConfirmNotVerifyEmailButtonCond,
-    seatedEventData,
-    setSeatedEventData,
     setSelectedTimeslot,
     isPlatform,
     shouldRenderCaptcha,
@@ -483,9 +470,7 @@ const BookerComponent = ({
                 limitHeight={layout === BookerLayouts.MONTH_VIEW}
                 schedule={schedule}
                 isLoading={schedule.isPending}
-                seatsPerTimeSlot={event.data?.seatsPerTimeSlot}
                 unavailableTimeSlots={unavailableTimeSlots}
-                showAvailableSeatsCount={event.data?.seatsShowAvailabilityCount}
                 event={event}
                 loadingStates={loadingStates}
                 renderConfirmNotVerifyEmailButtonCond={renderConfirmNotVerifyEmailButtonCond}
@@ -573,9 +558,7 @@ const BookerComponent = ({
             limitHeight={layout === BookerLayouts.MONTH_VIEW}
             schedule={schedule}
             isLoading={schedule.isPending}
-            seatsPerTimeSlot={event.data?.seatsPerTimeSlot}
             unavailableTimeSlots={unavailableTimeSlots}
-            showAvailableSeatsCount={event.data?.seatsShowAvailabilityCount}
             event={event}
             loadingStates={loadingStates}
             renderConfirmNotVerifyEmailButtonCond={renderConfirmNotVerifyEmailButtonCond}

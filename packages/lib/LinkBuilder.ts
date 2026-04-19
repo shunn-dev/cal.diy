@@ -26,7 +26,6 @@ export function buildPlatformCancelLink({
   slug,
   username,
   isRecurring,
-  seatReferenceUid,
   teamId,
 }: {
   platformCancelUrl: string;
@@ -34,7 +33,6 @@ export function buildPlatformCancelLink({
   slug?: string | null;
   username?: string;
   isRecurring?: boolean;
-  seatReferenceUid?: string;
   teamId?: number;
 }): string {
   const platformCancelLink = new URL(`${platformCancelUrl}/${uid}`);
@@ -47,9 +45,6 @@ export function buildPlatformCancelLink({
   }
   platformCancelLink.searchParams.append("cancel", "true");
   platformCancelLink.searchParams.append("allRemainingBookings", String(!!isRecurring));
-  if (seatReferenceUid) {
-    platformCancelLink.searchParams.append("seatReferenceUid", seatReferenceUid);
-  }
   if (teamId) {
     platformCancelLink.searchParams.append("teamId", teamId.toString());
   }
@@ -99,13 +94,11 @@ export function buildStandardCancelLink({
   bookerUrl,
   uid,
   cancelledBy,
-  seatReferenceUid,
   isRecurring,
 }: {
   bookerUrl: string;
   uid: string | null | undefined;
   cancelledBy?: string | null;
-  seatReferenceUid?: string;
   isRecurring?: boolean;
 }): string {
   const cancelLink = new URL(`${bookerUrl}/booking/${uid}`);
@@ -113,9 +106,6 @@ export function buildStandardCancelLink({
   cancelLink.searchParams.append("allRemainingBookings", String(!!isRecurring));
   if (cancelledBy) {
     cancelLink.searchParams.append("cancelledBy", cancelledBy);
-  }
-  if (seatReferenceUid) {
-    cancelLink.searchParams.append("seatReferenceUid", seatReferenceUid);
   }
   return cancelLink.toString();
 }
@@ -127,26 +117,20 @@ export function buildStandardRescheduleLink({
   bookerUrl,
   uid,
   rescheduledBy,
-  seatReferenceUid,
   allowRescheduleForCancelledBooking,
 }: {
   bookerUrl: string;
   uid: string | null | undefined;
   rescheduledBy?: string | null;
-  seatReferenceUid?: string;
   allowRescheduleForCancelledBooking?: boolean;
 }): string {
-  const uidForReschedule = seatReferenceUid || uid;
-  const url = new URL(`${bookerUrl}/reschedule/${uidForReschedule}`);
+  const url = new URL(`${bookerUrl}/reschedule/${uid}`);
 
   if (allowRescheduleForCancelledBooking) {
     url.searchParams.append("allowRescheduleForCancelledBooking", "true");
   }
   if (rescheduledBy) {
     url.searchParams.append("rescheduledBy", rescheduledBy);
-  }
-  if (seatReferenceUid) {
-    url.searchParams.append("seatReferenceUid", seatReferenceUid);
   }
 
   return url.toString();
@@ -176,7 +160,6 @@ export function buildCancelLink(params: CancelLinkParams): string {
       slug,
       username,
       isRecurring,
-      seatReferenceUid,
       teamId,
     });
   }
@@ -185,7 +168,6 @@ export function buildCancelLink(params: CancelLinkParams): string {
     bookerUrl,
     uid,
     cancelledBy,
-    seatReferenceUid,
     isRecurring,
   });
 }
@@ -222,7 +204,6 @@ export function buildRescheduleLink(params: RescheduleLinkParams): string {
     bookerUrl,
     uid,
     rescheduledBy,
-    seatReferenceUid,
     allowRescheduleForCancelledBooking,
   });
 }

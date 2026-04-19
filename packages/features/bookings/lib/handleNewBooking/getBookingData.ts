@@ -63,7 +63,6 @@ const _getBookingData = async <T extends z.ZodType>({
     getCalEventResponses({
       bookingFields: eventType.bookingFields,
       responses,
-      seatsEnabled: !!eventType.seatsPerTimeSlot,
     });
   // Extract location value, but ignore optionValue when location is organizer's default app
   let locationValue = "";

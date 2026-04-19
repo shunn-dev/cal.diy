@@ -8,12 +8,10 @@ import { buildEventUrlFromBooking } from "@calcom/features/bookings/lib/buildEve
 import { determineReschedulePreventionRedirect } from "@calcom/features/bookings/lib/reschedule/determineReschedulePreventionRedirect";
 import { getDefaultEvent } from "@calcom/features/eventtypes/lib/defaultEvents";
 import { UserRepository } from "@calcom/features/users/repositories/UserRepository";
-import { maybeGetBookingUidFromSeat } from "@calcom/lib/server/maybeGetBookingUidFromSeat";
 import prisma, { bookingMinimalSelect } from "@calcom/prisma";
 
 const querySchema = z.object({
   uid: z.string(),
-  seatReferenceUid: z.string().optional(),
   rescheduledBy: z.string().optional(),
   allowRescheduleForCancelledBooking: z
     .string()
@@ -26,7 +24,6 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 
   const {
     uid: bookingUid,
-    seatReferenceUid,
     rescheduledBy,
     /**
      * This is for the case of request-reschedule where the booking is cancelled
@@ -35,15 +32,10 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
   } = querySchema.parse(context.query);
 
   const coepFlag = context.query["flag.coep"];
-  const {
-    uid,
-    seatReferenceUid: maybeSeatReferenceUid,
-    bookingSeat,
-  } = await maybeGetBookingUidFromSeat(prisma, seatReferenceUid ? seatReferenceUid : bookingUid);
 
   const booking = await prisma.booking.findUnique({
     where: {
-      uid,
+      uid: bookingUid,
     },
     select: {
       ...bookingMinimalSelect,
@@ -68,7 +60,6 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
               slug: true,
             },
           },
-          seatsPerTimeSlot: true,
           userId: true,
           owner: {
             select: {
@@ -122,7 +113,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
   // Check if reschedule should be prevented based on booking status and event type settings
   const reschedulePreventionRedirectUrl = determineReschedulePreventionRedirect({
     booking: {
-      uid,
+      uid: bookingUid,
       status: booking.status,
       startTime: booking.startTime,
       endTime: booking.endTime,
@@ -139,7 +130,6 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     eventUrl,
     forceRescheduleForCancelledBooking: allowRescheduleForCancelledBooking,
     currentUserId: session?.user?.id ?? null,
-    bookingSeat,
   });
 
   if (reschedulePreventionRedirectUrl) {
@@ -151,36 +141,9 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     };
   }
 
-  // if booking event type is for a seated event and no seat reference uid is provided, throw not found
-  if (booking?.eventType?.seatsPerTimeSlot && !maybeSeatReferenceUid) {
-    const userId = session?.user?.id;
-
-    if (!userId && !seatReferenceUid) {
-      return {
-        redirect: {
-          destination: `/auth/login?callbackUrl=/reschedule/${bookingUid}`,
-          permanent: false,
-        },
-      };
-    }
-    const userIsHost = booking?.eventType.hosts.find((host) => {
-      if (host.user.id === userId) return true;
-    });
-
-    const userIsOwnerOfEventType = booking?.eventType.owner?.id === userId;
-
-    if (!userIsHost && !userIsOwnerOfEventType) {
-      return {
-        notFound: true,
-      } as {
-        notFound: true;
-      };
-    }
-  }
-
   const destinationUrlSearchParams = new URLSearchParams();
 
-  destinationUrlSearchParams.set("rescheduleUid", seatReferenceUid || bookingUid);
+  destinationUrlSearchParams.set("rescheduleUid", bookingUid);
 
   if (allowRescheduleForCancelledBooking) {
     destinationUrlSearchParams.set("allowRescheduleForCancelledBooking", "true");
@@ -199,9 +162,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 
   return {
     redirect: {
-      destination: `${eventUrl}?${destinationUrlSearchParams.toString()}${
-        eventType.seatsPerTimeSlot ? "&bookingUid=null" : ""
-      }`,
+      destination: `${eventUrl}?${destinationUrlSearchParams.toString()}`,
       permanent: false,
     },
   };

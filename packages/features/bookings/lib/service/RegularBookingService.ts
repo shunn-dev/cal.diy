@@ -98,7 +98,6 @@ import { getEventType } from "../handleNewBooking/getEventType";
 import type { getEventTypeResponse } from "../handleNewBooking/getEventTypesFromDB";
 import { getLocationValuesForDb } from "../handleNewBooking/getLocationValuesForDb";
 import { getRequiresConfirmationFlags } from "../handleNewBooking/getRequiresConfirmationFlags";
-import { getSeatedBooking } from "../handleNewBooking/getSeatedBooking";
 import { getVideoCallDetails } from "../handleNewBooking/getVideoCallDetails";
 import { handleAppsStatus } from "../handleNewBooking/handleAppsStatus";
 import { loadAndValidateUsers } from "../handleNewBooking/loadAndValidateUsers";
@@ -108,7 +107,6 @@ import { scheduleNoShowTriggers } from "../handleNewBooking/scheduleNoShowTrigge
 import type { IEventTypePaymentCredentialType, Invitee, IsFixedAwareUser } from "../handleNewBooking/types";
 import { validateBookingTimeIsNotOutOfBounds } from "../handleNewBooking/validateBookingTimeIsNotOutOfBounds";
 import { validateEventLength } from "../handleNewBooking/validateEventLength";
-import handleSeats from "../handleSeats/handleSeats";
 import type { IBookingService } from "../interfaces/IBookingService";
 import type { BookingEventHandlerService } from "../onBookingEvents/BookingEventHandlerService";
 import type { BookingRescheduledPayload } from "../onBookingEvents/types";
@@ -439,24 +437,14 @@ async function validateRescheduleRestrictions({
 }: {
   rescheduleUid: string | null | undefined;
   userId: number | null;
-  eventType: { seatsPerTimeSlot: number | null; minimumRescheduleNotice: number | null } | null;
+  eventType: { minimumRescheduleNotice: number | null } | null;
 }): Promise<void> {
   if (!rescheduleUid || !eventType) {
     return; // Not a reschedule, skip validation
   }
 
-  const bookingSeat = rescheduleUid ? await getSeatedBooking(rescheduleUid) : null;
-  const actualRescheduleUid = bookingSeat ? bookingSeat.booking.uid : rescheduleUid;
-
-  if (!actualRescheduleUid) {
-    return; // No valid reschedule UID
-  }
-
   try {
-    const originalRescheduledBooking = await getOriginalRescheduledBooking(
-      actualRescheduleUid,
-      !!eventType.seatsPerTimeSlot
-    );
+    const originalRescheduledBooking = await getOriginalRescheduledBooking(rescheduleUid);
 
     // Check if user is the organizer
     const isUserOrganizer =
@@ -531,7 +519,6 @@ async function handler(
     userId: userId ?? null,
     eventType: eventType
       ? {
-          seatsPerTimeSlot: eventType.seatsPerTimeSlot,
           minimumRescheduleNotice: eventType.minimumRescheduleNotice ?? null,
         }
       : null,
@@ -643,22 +630,9 @@ async function handler(
       message: "event_type_not_found",
     });
 
-  if (eventType.seatsPerTimeSlot && eventType.recurringEvent) {
-    throw new HttpError({
-      statusCode: 400,
-      message: "recurring_event_seats_error",
-    });
-  }
+  const rescheduleUid = reqBody.rescheduleUid;
 
-  const bookingSeat = reqBody.rescheduleUid ? await getSeatedBooking(reqBody.rescheduleUid) : null;
-  const rescheduleUid = bookingSeat ? bookingSeat.booking.uid : reqBody.rescheduleUid;
-  const isNormalBookingOrFirstRecurringSlot = input.bookingData.allRecurringDates
-    ? !!input.bookingData.isFirstRecurringSlot
-    : true;
-
-  let originalRescheduledBooking = rescheduleUid
-    ? await getOriginalRescheduledBooking(rescheduleUid, !!eventType.seatsPerTimeSlot)
-    : null;
+  let originalRescheduledBooking = rescheduleUid ? await getOriginalRescheduledBooking(rescheduleUid) : null;
 
   const paymentAppData = getPaymentAppData({
     ...eventType,
@@ -704,7 +678,6 @@ async function handler(
           email: null,
         },
         paymentRequired: shouldShowPaymentForm,
-        seatReferenceUid: "",
       };
 
       return {
@@ -805,8 +778,6 @@ async function handler(
   // We filter out users but ensure allHostUsers remain same.
   let users = [...qualifiedRRUsers, ...additionalFallbackRRUsers, ...fixedUsers];
 
-  const firstUser = users[0];
-
   let { locationBodyString, organizerOrFirstDynamicGroupMemberDefaultLocationUrl } = getLocationValuesForDb({
     dynamicUserList,
     users,
@@ -822,119 +793,110 @@ async function handler(
   }
 
   let luckyUserResponse;
-  let isFirstSeat = true;
   let availableUsers: IsFixedAwareUser[] = [];
 
-  if (eventType.seatsPerTimeSlot) {
-    const booking = await deps.prismaClient.booking.findFirst({
-      where: {
-        eventTypeId: eventType.id,
-        startTime: new Date(dayjs(reqBody.start).utc().format()),
-        status: BookingStatus.ACCEPTED,
+  const eventTypeWithUsers: Omit<getEventTypeResponse, "users"> & {
+    users: IsFixedAwareUserWithCredentials[];
+  } = {
+    ...eventType,
+    minimumRescheduleNotice: eventType.minimumRescheduleNotice ?? null,
+    users: users as IsFixedAwareUserWithCredentials[],
+    ...(eventType.recurringEvent && {
+      recurringEvent: {
+        ...eventType.recurringEvent,
+        count: recurringCount || eventType.recurringEvent.count,
       },
-      select: {
-        userId: true,
-        attendees: { select: { email: true } },
-      },
-    });
+    }),
+  };
+  if (
+    input.bookingData.allRecurringDates &&
+    input.bookingData.isFirstRecurringSlot &&
+    input.bookingData.numSlotsToCheckForAvailability
+  ) {
+    const isTeamEvent =
+      eventType.schedulingType === SchedulingType.COLLECTIVE ||
+      eventType.schedulingType === SchedulingType.ROUND_ROBIN;
 
-    if (booking) {
-      isFirstSeat = false;
-      if (eventType.schedulingType === SchedulingType.ROUND_ROBIN) {
-        const fixedHosts = users.filter((user) => user.isFixed);
-        const originalNonFixedHost = users.find((user) => !user.isFixed && user.id === booking.userId);
+    const fixedUsers = isTeamEvent
+      ? eventTypeWithUsers.users.filter((user: IsFixedAwareUserWithCredentials) => user.isFixed)
+      : [];
 
-        if (originalNonFixedHost) {
-          users = [...fixedHosts, originalNonFixedHost];
-        } else {
-          const attendeeEmailSet = new Set(booking.attendees.map((attendee) => attendee.email));
-
-          // In this case, the first booking user is a fixed host, so the chosen non-fixed host is added as an attendee of the booking
-          const nonFixedAttendeeHost = users.find(
-            (user) => !user.isFixed && attendeeEmailSet.has(user.email)
-          );
-          users = [...fixedHosts, ...(nonFixedAttendeeHost ? [nonFixedAttendeeHost] : [])];
-        }
-      }
-    }
-  }
-
-  //checks what users are available
-  if (isFirstSeat) {
-    const eventTypeWithUsers: Omit<getEventTypeResponse, "users"> & {
-      users: IsFixedAwareUserWithCredentials[];
-    } = {
-      ...eventType,
-      minimumRescheduleNotice: eventType.minimumRescheduleNotice ?? null,
-      users: users as IsFixedAwareUserWithCredentials[],
-      ...(eventType.recurringEvent && {
-        recurringEvent: {
-          ...eventType.recurringEvent,
-          count: recurringCount || eventType.recurringEvent.count,
-        },
-      }),
-    };
-    if (
-      input.bookingData.allRecurringDates &&
-      input.bookingData.isFirstRecurringSlot &&
-      input.bookingData.numSlotsToCheckForAvailability
+    for (
+      let i = 0;
+      i < input.bookingData.allRecurringDates.length && i < input.bookingData.numSlotsToCheckForAvailability;
+      i++
     ) {
-      const isTeamEvent =
-        eventType.schedulingType === SchedulingType.COLLECTIVE ||
-        eventType.schedulingType === SchedulingType.ROUND_ROBIN;
-
-      const fixedUsers = isTeamEvent
-        ? eventTypeWithUsers.users.filter((user: IsFixedAwareUserWithCredentials) => user.isFixed)
-        : [];
-
-      for (
-        let i = 0;
-        i < input.bookingData.allRecurringDates.length &&
-        i < input.bookingData.numSlotsToCheckForAvailability;
-        i++
-      ) {
-        const start = input.bookingData.allRecurringDates[i].start;
-        const end = input.bookingData.allRecurringDates[i].end;
-        if (isTeamEvent) {
-          // each fixed user must be available
-          for (const key in fixedUsers) {
-            if (!skipAvailabilityCheck) {
-              await ensureAvailableUsers(
-                { ...eventTypeWithUsers, users: [fixedUsers[key]] },
-                {
-                  dateFrom: dayjs(start).tz(reqBody.timeZone).format(),
-                  dateTo: dayjs(end).tz(reqBody.timeZone).format(),
-                  timeZone: reqBody.timeZone,
-                  originalRescheduledBooking: originalRescheduledBooking ?? null,
-                },
-                tracingLogger,
-                calendarFetchMode
-              );
-            }
-          }
-        } else {
+      const start = input.bookingData.allRecurringDates[i].start;
+      const end = input.bookingData.allRecurringDates[i].end;
+      if (isTeamEvent) {
+        // each fixed user must be available
+        for (const key in fixedUsers) {
           if (!skipAvailabilityCheck) {
             await ensureAvailableUsers(
-              eventTypeWithUsers,
+              { ...eventTypeWithUsers, users: [fixedUsers[key]] },
               {
                 dateFrom: dayjs(start).tz(reqBody.timeZone).format(),
                 dateTo: dayjs(end).tz(reqBody.timeZone).format(),
                 timeZone: reqBody.timeZone,
-                originalRescheduledBooking,
+                originalRescheduledBooking: originalRescheduledBooking ?? null,
               },
               tracingLogger,
               calendarFetchMode
             );
           }
         }
+      } else {
+        if (!skipAvailabilityCheck) {
+          await ensureAvailableUsers(
+            eventTypeWithUsers,
+            {
+              dateFrom: dayjs(start).tz(reqBody.timeZone).format(),
+              dateTo: dayjs(end).tz(reqBody.timeZone).format(),
+              timeZone: reqBody.timeZone,
+              originalRescheduledBooking,
+            },
+            tracingLogger,
+            calendarFetchMode
+          );
+        }
       }
     }
+  }
 
-    if (!input.bookingData.allRecurringDates || input.bookingData.isFirstRecurringSlot) {
-      try {
+  if (!input.bookingData.allRecurringDates || input.bookingData.isFirstRecurringSlot) {
+    try {
+      if (!skipAvailabilityCheck) {
+        availableUsers = await ensureAvailableUsers(
+          { ...eventTypeWithUsers, users: [...qualifiedRRUsers, ...fixedUsers] as IsFixedAwareUser[] },
+          {
+            dateFrom: dayjs(reqBody.start).tz(reqBody.timeZone).format(),
+            dateTo: dayjs(reqBody.end).tz(reqBody.timeZone).format(),
+            timeZone: reqBody.timeZone,
+            originalRescheduledBooking,
+          },
+          tracingLogger,
+          calendarFetchMode
+        );
+      } else {
+        availableUsers = [...qualifiedRRUsers, ...fixedUsers] as IsFixedAwareUser[];
+      }
+    } catch {
+      if (additionalFallbackRRUsers.length) {
+        tracingLogger.debug(
+          "Qualified users not available, check for fallback users",
+          safeStringify({
+            qualifiedRRUsers: qualifiedRRUsers.map((user) => user.id),
+            additionalFallbackRRUsers: additionalFallbackRRUsers.map((user) => user.id),
+          })
+        );
+        // can happen when contact owner not available for 2 weeks or fairness would block at least 2 weeks
+        // use fallback instead
         if (!skipAvailabilityCheck) {
           availableUsers = await ensureAvailableUsers(
-            { ...eventTypeWithUsers, users: [...qualifiedRRUsers, ...fixedUsers] as IsFixedAwareUser[] },
+            {
+              ...eventTypeWithUsers,
+              users: [...additionalFallbackRRUsers, ...fixedUsers] as IsFixedAwareUser[],
+            },
             {
               dateFrom: dayjs(reqBody.start).tz(reqBody.timeZone).format(),
               dateTo: dayjs(reqBody.end).tz(reqBody.timeZone).format(),
@@ -945,204 +907,171 @@ async function handler(
             calendarFetchMode
           );
         } else {
-          availableUsers = [...qualifiedRRUsers, ...fixedUsers] as IsFixedAwareUser[];
+          availableUsers = [...additionalFallbackRRUsers, ...fixedUsers] as IsFixedAwareUser[];
         }
-      } catch {
-        if (additionalFallbackRRUsers.length) {
-          tracingLogger.debug(
-            "Qualified users not available, check for fallback users",
-            safeStringify({
-              qualifiedRRUsers: qualifiedRRUsers.map((user) => user.id),
-              additionalFallbackRRUsers: additionalFallbackRRUsers.map((user) => user.id),
-            })
-          );
-          // can happen when contact owner not available for 2 weeks or fairness would block at least 2 weeks
-          // use fallback instead
-          if (!skipAvailabilityCheck) {
-            availableUsers = await ensureAvailableUsers(
-              {
-                ...eventTypeWithUsers,
-                users: [...additionalFallbackRRUsers, ...fixedUsers] as IsFixedAwareUser[],
-              },
-              {
-                dateFrom: dayjs(reqBody.start).tz(reqBody.timeZone).format(),
-                dateTo: dayjs(reqBody.end).tz(reqBody.timeZone).format(),
-                timeZone: reqBody.timeZone,
-                originalRescheduledBooking,
-              },
-              tracingLogger,
-              calendarFetchMode
-            );
-          } else {
-            availableUsers = [...additionalFallbackRRUsers, ...fixedUsers] as IsFixedAwareUser[];
-          }
-        } else {
-          tracingLogger.debug(
-            "Qualified users not available, no fallback users",
-            safeStringify({
-              qualifiedRRUsers: qualifiedRRUsers.map((user) => user.id),
-            })
-          );
-          throw new Error(ErrorCode.NoAvailableUsersFound);
-        }
+      } else {
+        tracingLogger.debug(
+          "Qualified users not available, no fallback users",
+          safeStringify({
+            qualifiedRRUsers: qualifiedRRUsers.map((user) => user.id),
+          })
+        );
+        throw new Error(ErrorCode.NoAvailableUsersFound);
       }
+    }
 
-      const fixedUserPool: IsFixedAwareUser[] = [];
-      const nonFixedUsers: IsFixedAwareUser[] = [];
+    const fixedUserPool: IsFixedAwareUser[] = [];
+    const nonFixedUsers: IsFixedAwareUser[] = [];
 
-      availableUsers.forEach((user) => {
-        if (user.isFixed) {
-          fixedUserPool.push(user);
-        } else {
-          nonFixedUsers.push(user);
-        }
-      });
+    availableUsers.forEach((user) => {
+      if (user.isFixed) {
+        fixedUserPool.push(user);
+      } else {
+        nonFixedUsers.push(user);
+      }
+    });
 
-      // Group non-fixed users by their group IDs
-      const luckyUserPools = groupHostsByGroupId({
-        hosts: nonFixedUsers,
-        hostGroups: eventType.hostGroups,
-      });
+    // Group non-fixed users by their group IDs
+    const luckyUserPools = groupHostsByGroupId({
+      hosts: nonFixedUsers,
+      hostGroups: eventType.hostGroups,
+    });
 
-      const notAvailableLuckyUsers: typeof users = [];
+    const notAvailableLuckyUsers: typeof users = [];
 
-      tracingLogger.debug(
-        "Computed available users",
-        safeStringify({
-          availableUsers: availableUsers.map((user) => user.id),
-          luckyUserPools: Object.fromEntries(
-            Object.entries(luckyUserPools).map(([groupId, users]) => [groupId, users.map((user) => user.id)])
+    tracingLogger.debug(
+      "Computed available users",
+      safeStringify({
+        availableUsers: availableUsers.map((user) => user.id),
+        luckyUserPools: Object.fromEntries(
+          Object.entries(luckyUserPools).map(([groupId, users]) => [groupId, users.map((user) => user.id)])
+        ),
+      })
+    );
+
+    const luckyUsers: typeof users = [];
+    // loop through all non-fixed hosts and get the lucky users
+    // This logic doesn't run when contactOwner is used because in that case, luckUsers.length === 1
+    for (const [groupId, luckyUserPool] of Object.entries(luckyUserPools)) {
+      let luckUserFound = false;
+      while (luckyUserPool.length > 0 && !luckUserFound) {
+        const freeUsers = luckyUserPool.filter(
+          (user) => !luckyUsers.concat(notAvailableLuckyUsers).find((existing) => existing.id === user.id)
+        );
+        // no more freeUsers after subtracting notAvailableLuckyUsers from luckyUsers :(
+        if (freeUsers.length === 0) break;
+        assertNonEmptyArray(freeUsers); // make sure TypeScript knows it too with an assertion; the error will never be thrown.
+        // freeUsers is ensured
+
+        const userIdsSet = new Set(users.map((user) => user.id));
+        const newLuckyUser = await deps.luckyUserService.getLuckyUser({
+          availableUsers: freeUsers,
+          allRRHosts: eventTypeWithUsers.hosts.filter(
+            (host) =>
+              !host.isFixed &&
+              userIdsSet.has(host.user.id) &&
+              (host.groupId === groupId || (!host.groupId && groupId === DEFAULT_GROUP_ID))
           ),
-        })
-      );
+          eventType,
+          meetingStartTime: new Date(reqBody.start),
+        });
+        if (!newLuckyUser) {
+          break; // prevent infinite loop
+        }
+        if (
+          input.bookingData.isFirstRecurringSlot &&
+          eventType.schedulingType === SchedulingType.ROUND_ROBIN &&
+          input.bookingData.numSlotsToCheckForAvailability &&
+          input.bookingData.allRecurringDates
+        ) {
+          // for recurring round robin events check if lucky user is available for next slots
+          try {
+            for (
+              let i = 0;
+              i < input.bookingData.allRecurringDates.length &&
+              i < input.bookingData.numSlotsToCheckForAvailability;
+              i++
+            ) {
+              const start = input.bookingData.allRecurringDates[i].start;
+              const end = input.bookingData.allRecurringDates[i].end;
 
-      const luckyUsers: typeof users = [];
-      // loop through all non-fixed hosts and get the lucky users
-      // This logic doesn't run when contactOwner is used because in that case, luckUsers.length === 1
-      for (const [groupId, luckyUserPool] of Object.entries(luckyUserPools)) {
-        let luckUserFound = false;
-        while (luckyUserPool.length > 0 && !luckUserFound) {
-          const freeUsers = luckyUserPool.filter(
-            (user) => !luckyUsers.concat(notAvailableLuckyUsers).find((existing) => existing.id === user.id)
-          );
-          // no more freeUsers after subtracting notAvailableLuckyUsers from luckyUsers :(
-          if (freeUsers.length === 0) break;
-          assertNonEmptyArray(freeUsers); // make sure TypeScript knows it too with an assertion; the error will never be thrown.
-          // freeUsers is ensured
-
-          const userIdsSet = new Set(users.map((user) => user.id));
-          const newLuckyUser = await deps.luckyUserService.getLuckyUser({
-            availableUsers: freeUsers,
-            allRRHosts: eventTypeWithUsers.hosts.filter(
-              (host) =>
-                !host.isFixed &&
-                userIdsSet.has(host.user.id) &&
-                (host.groupId === groupId || (!host.groupId && groupId === DEFAULT_GROUP_ID))
-            ),
-            eventType,
-            meetingStartTime: new Date(reqBody.start),
-          });
-          if (!newLuckyUser) {
-            break; // prevent infinite loop
-          }
-          if (
-            input.bookingData.isFirstRecurringSlot &&
-            eventType.schedulingType === SchedulingType.ROUND_ROBIN &&
-            input.bookingData.numSlotsToCheckForAvailability &&
-            input.bookingData.allRecurringDates
-          ) {
-            // for recurring round robin events check if lucky user is available for next slots
-            try {
-              for (
-                let i = 0;
-                i < input.bookingData.allRecurringDates.length &&
-                i < input.bookingData.numSlotsToCheckForAvailability;
-                i++
-              ) {
-                const start = input.bookingData.allRecurringDates[i].start;
-                const end = input.bookingData.allRecurringDates[i].end;
-
-                if (!skipAvailabilityCheck) {
-                  await ensureAvailableUsers(
-                    { ...eventTypeWithUsers, users: [newLuckyUser] },
-                    {
-                      dateFrom: dayjs(start).tz(reqBody.timeZone).format(),
-                      dateTo: dayjs(end).tz(reqBody.timeZone).format(),
-                      timeZone: reqBody.timeZone,
-                      originalRescheduledBooking,
-                    },
-                    tracingLogger,
-                    calendarFetchMode
-                  );
-                }
+              if (!skipAvailabilityCheck) {
+                await ensureAvailableUsers(
+                  { ...eventTypeWithUsers, users: [newLuckyUser] },
+                  {
+                    dateFrom: dayjs(start).tz(reqBody.timeZone).format(),
+                    dateTo: dayjs(end).tz(reqBody.timeZone).format(),
+                    timeZone: reqBody.timeZone,
+                    originalRescheduledBooking,
+                  },
+                  tracingLogger,
+                  calendarFetchMode
+                );
               }
-              // if no error, then lucky user is available for the next slots
-              luckyUsers.push(newLuckyUser);
-              luckUserFound = true;
-            } catch {
-              notAvailableLuckyUsers.push(newLuckyUser);
-              tracingLogger.info(
-                `Round robin host ${newLuckyUser.name} not available for first two slots. Trying to find another host.`
-              );
             }
-          } else {
+            // if no error, then lucky user is available for the next slots
             luckyUsers.push(newLuckyUser);
             luckUserFound = true;
+          } catch {
+            notAvailableLuckyUsers.push(newLuckyUser);
+            tracingLogger.info(
+              `Round robin host ${newLuckyUser.name} not available for first two slots. Trying to find another host.`
+            );
           }
+        } else {
+          luckyUsers.push(newLuckyUser);
+          luckUserFound = true;
         }
       }
-
-      // ALL fixed users must be available
-      if (fixedUserPool.length !== users.filter((user) => user.isFixed).length) {
-        throw new Error(ErrorCode.FixedHostsUnavailableForBooking);
-      }
-
-      const roundRobinHosts = eventType.hosts.filter((host) => !host.isFixed);
-
-      const hostGroups = groupHostsByGroupId({
-        hosts: roundRobinHosts,
-        hostGroups: eventType.hostGroups,
-      });
-
-      // Filter out host groups that have no hosts in them
-      const nonEmptyHostGroups = Object.fromEntries(
-        Object.entries(hostGroups).filter(([, hosts]) => hosts.length > 0)
-      );
-      // If there are RR hosts, we need to find a lucky user
-      if (
-        [...qualifiedRRUsers, ...additionalFallbackRRUsers].length > 0 &&
-        luckyUsers.length !== (Object.keys(nonEmptyHostGroups).length || 1)
-      ) {
-        throw new Error(ErrorCode.RoundRobinHostsUnavailableForBooking);
-      }
-
-      // Pushing fixed user before the luckyUser guarantees the (first) fixed user as the organizer.
-      users = [...fixedUserPool, ...luckyUsers];
-      luckyUserResponse = { luckyUsers: luckyUsers.map((u) => u.id) };
-      troubleshooterData = {
-        ...troubleshooterData,
-        luckyUsers: luckyUsers.map((u) => u.id),
-        fixedUsers: fixedUserPool.map((u) => u.id),
-        luckyUserPool: Object.values(luckyUserPools)
-          .flat()
-          .map((u) => u.id),
-      };
-    } else if (
-      input.bookingData.allRecurringDates &&
-      eventType.schedulingType === SchedulingType.ROUND_ROBIN
-    ) {
-      // all recurring slots except the first one
-      const luckyUsersFromFirstBooking = luckyUsers
-        ? eventTypeWithUsers.users.filter((user) => luckyUsers.find((luckyUserId) => luckyUserId === user.id))
-        : [];
-      const fixedHosts = eventTypeWithUsers.users.filter((user: IsFixedAwareUser) => user.isFixed);
-      users = [...fixedHosts, ...luckyUsersFromFirstBooking];
-      troubleshooterData = {
-        ...troubleshooterData,
-        luckyUsersFromFirstBooking: luckyUsersFromFirstBooking.map((u) => u.id),
-        fixedUsers: fixedHosts.map((u) => u.id),
-      };
     }
+
+    // ALL fixed users must be available
+    if (fixedUserPool.length !== users.filter((user) => user.isFixed).length) {
+      throw new Error(ErrorCode.FixedHostsUnavailableForBooking);
+    }
+
+    const roundRobinHosts = eventType.hosts.filter((host) => !host.isFixed);
+
+    const hostGroups = groupHostsByGroupId({
+      hosts: roundRobinHosts,
+      hostGroups: eventType.hostGroups,
+    });
+
+    // Filter out host groups that have no hosts in them
+    const nonEmptyHostGroups = Object.fromEntries(
+      Object.entries(hostGroups).filter(([, hosts]) => hosts.length > 0)
+    );
+    // If there are RR hosts, we need to find a lucky user
+    if (
+      [...qualifiedRRUsers, ...additionalFallbackRRUsers].length > 0 &&
+      luckyUsers.length !== (Object.keys(nonEmptyHostGroups).length || 1)
+    ) {
+      throw new Error(ErrorCode.RoundRobinHostsUnavailableForBooking);
+    }
+
+    // Pushing fixed user before the luckyUser guarantees the (first) fixed user as the organizer.
+    users = [...fixedUserPool, ...luckyUsers];
+    luckyUserResponse = { luckyUsers: luckyUsers.map((u) => u.id) };
+    troubleshooterData = {
+      ...troubleshooterData,
+      luckyUsers: luckyUsers.map((u) => u.id),
+      fixedUsers: fixedUserPool.map((u) => u.id),
+      luckyUserPool: Object.values(luckyUserPools)
+        .flat()
+        .map((u) => u.id),
+    };
+  } else if (input.bookingData.allRecurringDates && eventType.schedulingType === SchedulingType.ROUND_ROBIN) {
+    // all recurring slots except the first one
+    const luckyUsersFromFirstBooking = luckyUsers
+      ? eventTypeWithUsers.users.filter((user) => luckyUsers.find((luckyUserId) => luckyUserId === user.id))
+      : [];
+    const fixedHosts = eventTypeWithUsers.users.filter((user: IsFixedAwareUser) => user.isFixed);
+    users = [...fixedHosts, ...luckyUsersFromFirstBooking];
+    troubleshooterData = {
+      ...troubleshooterData,
+      luckyUsersFromFirstBooking: luckyUsersFromFirstBooking.map((u) => u.id),
+      fixedUsers: fixedHosts.map((u) => u.id),
+    };
   }
 
   if (users.length === 0 && eventType.schedulingType === SchedulingType.ROUND_ROBIN) {
@@ -1386,10 +1315,6 @@ async function handler(
       hideCalendarEventDetails: eventType.hideCalendarEventDetails,
       hideOrganizerEmail: eventType.hideOrganizerEmail,
       schedulingType: eventType.schedulingType,
-      seatsPerTimeSlot: eventType.seatsPerTimeSlot,
-      // if seats are not enabled we should default true
-      seatsShowAttendees: eventType.seatsPerTimeSlot ? eventType.seatsShowAttendees : true,
-      seatsShowAvailabilityCount: eventType.seatsPerTimeSlot ? eventType.seatsShowAvailabilityCount : true,
       customReplyToEmail: eventType.customReplyToEmail,
       disableRescheduling: eventType.disableRescheduling ?? false,
       disableCancelling: eventType.disableCancelling ?? false,
@@ -1569,7 +1494,6 @@ async function handler(
       paymentUid: undefined,
       luckyUsers: [],
       paymentId: undefined,
-      seatReferenceUid: undefined,
       isShortCircuitedBooking: true,
       previousBooking: originalRescheduledBooking
         ? {
@@ -1579,83 +1503,6 @@ async function handler(
           }
         : null,
     };
-  }
-
-  // For seats, if the booking already exists then we want to add the new attendee to the existing booking
-  if (eventType.seatsPerTimeSlot) {
-    const newBooking = await handleSeats({
-      rescheduleUid,
-      reqBookingUid: reqBody.bookingUid,
-      eventType,
-      evt,
-      invitee,
-      allCredentials,
-      organizerUser,
-      originalRescheduledBooking,
-      bookerEmail,
-      bookerPhoneNumber,
-      tAttendees,
-      bookingSeat,
-      reqUserId: input.userId,
-      reqUserUuid: userUuid,
-      rescheduleReason,
-      reqBodyUser: reqBody.user,
-      noEmail,
-      isConfirmedByDefault,
-      additionalNotes,
-      reqAppsStatus,
-      attendeeLanguage,
-      paymentAppData,
-      fullName,
-      smsReminderNumber,
-      eventTypeInfo,
-      uid,
-      eventTypeId,
-      reqBodyMetadata: reqBody.metadata,
-      subscriberOptions,
-      eventTrigger,
-      responses,
-      rescheduledBy: reqBody.rescheduledBy,
-      isDryRun,
-      traceContext,
-    });
-
-    if (newBooking) {
-      const bookingResponse = {
-        ...newBooking,
-        user: {
-          ...newBooking.user,
-          email: null,
-        },
-        paymentRequired: false,
-        isDryRun: isDryRun,
-        ...(isDryRun ? { troubleshooterData } : {}),
-      };
-      return {
-        ...bookingResponse,
-        ...luckyUserResponse,
-        previousBooking: originalRescheduledBooking
-          ? {
-              uid: originalRescheduledBooking.uid,
-              startTime: originalRescheduledBooking.startTime,
-              endTime: originalRescheduledBooking.endTime,
-            }
-          : null,
-      };
-    } else {
-      // Rescheduling logic for the original seated event was handled in handleSeats
-      // We want to use new booking logic for the new time slot
-      originalRescheduledBooking = null;
-      const updatedEvt = CalendarEventBuilder.fromEvent(evt)
-        ?.withIdentifiers({
-          iCalUID: getICalUID({
-            attendeeId: bookingSeat?.attendeeId,
-          }),
-        })
-        .build();
-
-      evt = updatedEvt;
-    }
   }
 
   const changedOrganizer =
@@ -1763,39 +1610,6 @@ async function handler(
           })
           .build();
       }
-
-      if (booking?.id && eventType.seatsPerTimeSlot) {
-        const currentAttendee = booking.attendees.find(
-          (attendee) =>
-            attendee.email === bookingData.responses.email ||
-            (bookingData.responses.attendeePhoneNumber &&
-              attendee.phoneNumber === bookingData.responses.attendeePhoneNumber)
-        );
-
-        // Save description to bookingSeat
-        const uniqueAttendeeId = uuid();
-        await deps.prismaClient.bookingSeat.create({
-          data: {
-            referenceUid: uniqueAttendeeId,
-            data: {
-              description: additionalNotes,
-              responses,
-            },
-            metadata: reqBody.metadata,
-            booking: {
-              connect: {
-                id: booking.id,
-              },
-            },
-            attendee: {
-              connect: {
-                id: currentAttendee?.id,
-              },
-            },
-          },
-        });
-        evt.attendeeSeatId = uniqueAttendeeId;
-      }
     } else {
       const { booking: dryRunBooking, troubleshooterData: _troubleshooterData } = buildDryRunBooking({
         eventTypeId,
@@ -1838,7 +1652,7 @@ async function handler(
   let videoCallUrl;
 
   // this is the actual rescheduling logic
-  if (!eventType.seatsPerTimeSlot && originalRescheduledBooking?.uid) {
+  if (originalRescheduledBooking?.uid) {
     tracingLogger.silly("Rescheduling booking", originalRescheduledBooking.uid);
     evt = CalendarEventBuilder.fromEvent(evt)
       .withVideoCallDataFromReferences(originalRescheduledBooking.references)
@@ -2149,7 +1963,7 @@ async function handler(
         }
       }
       if (!noEmail) {
-        if (!isDryRun && !(eventType.seatsPerTimeSlot && rescheduleUid)) {
+        if (!isDryRun) {
           await emailsAndSmsHandler.send({
             action: BookingActionMap.confirmed,
             data: {
@@ -2336,8 +2150,6 @@ async function handler(
         email: null,
       },
       videoCallUrl: metadata?.videoCallUrl,
-      // Ensure seatReferenceUid is properly typed as string | null
-      seatReferenceUid: evt.attendeeSeatId,
     };
 
     return {
@@ -2565,7 +2377,6 @@ async function handler(
     isDryRun,
     ...(isDryRun ? { troubleshooterData } : {}),
     references: referencesToCreate,
-    seatReferenceUid: evt.attendeeSeatId,
     videoCallUrl: metadata?.videoCallUrl,
     previousBooking: originalRescheduledBooking
       ? {
@@ -2578,7 +2389,7 @@ async function handler(
 }
 
 /**
- * Takes care of creating/rescheduling non-recurring, non-instant bookings. Such bookings could be TeamBooking, UserBooking, SeatedUserBooking, SeatedTeamBooking, etc.
+ * Takes care of creating/rescheduling non-recurring, non-instant bookings. Such bookings could be TeamBooking, UserBooking, etc.
  * We can't name it CoreBookingService because non-instant booking also creates a booking but it is entirely different from the regular booking.
  * We are open to renaming it to something more descriptive.
  */

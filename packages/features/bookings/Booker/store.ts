@@ -279,7 +279,6 @@ export type StoreInitializeType = {
   verifiedEmail?: string | null;
   rescheduleUid?: string | null;
   rescheduledBy?: string | null;
-  seatReferenceUid?: string;
   durationConfig?: number[] | null;
   org?: string | null;
   timezone?: string | null;
@@ -290,13 +289,6 @@ export type StoreInitializeType = {
   isPlatform?: boolean;
   allowUpdatingUrlParams?: boolean;
   defaultPhoneCountry?: CountryCode;
-};
-
-type SeatedEventData = {
-  seatsPerTimeSlot?: number | null;
-  attendees?: number;
-  bookingUid?: string;
-  showAvailableSeatsCount?: boolean | null;
 };
 
 export type BookerStore = {
@@ -384,7 +376,7 @@ export type BookerStore = {
   dayCount: number | null;
   setDayCount: (dayCount: number | null) => void;
   /**
-   * If booking is being rescheduled or it has seats, it receives a rescheduleUid with rescheduledBy or bookingUid
+   * If booking is being rescheduled, it receives a rescheduleUid with rescheduledBy or bookingUid
    * the current booking details are passed in. The `bookingData`
    * object is something that's fetched server side.
    */
@@ -412,8 +404,6 @@ export type BookerStore = {
    * both the slug and the event slug.
    */
   isTeamEvent: boolean;
-  seatedEventData: SeatedEventData;
-  setSeatedEventData: (seatedEventData: SeatedEventData) => void;
 
   org?: string | null;
   setOrg: (org: string | null | undefined) => void;
@@ -539,18 +529,6 @@ export const createBookerStore = () =>
       set({ dayCount });
     },
     isTeamEvent: false,
-    seatedEventData: {
-      seatsPerTimeSlot: undefined,
-      attendees: undefined,
-      bookingUid: undefined,
-      showAvailableSeatsCount: true,
-    },
-    setSeatedEventData: (seatedEventData: SeatedEventData) => {
-      set({ seatedEventData });
-      if (!get().isPlatform || get().allowUpdatingUrlParams) {
-        updateQueryParam("bookingUid", seatedEventData.bookingUid ?? "null");
-      }
-    },
     // This is different from timeZone in timePreferencesStore, because timeZone in timePreferencesStore is the preferred timezone of the booker,
     // it is the timezone configured through query param. So, this is in a way the preference of the person who shared the link.
     // it is the timezone configured through query param. So, this is in a way the preference of the person who shared the link.

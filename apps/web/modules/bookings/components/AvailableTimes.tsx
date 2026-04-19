@@ -21,26 +21,10 @@ import { useMemo } from "react";
 import type { Slot } from "~/schedules/lib/types";
 import type { IUseBookingLoadingStates } from "../hooks/useBookings";
 import { OutOfOfficeInSlots } from "./OutOfOfficeInSlots";
-import { SeatsAvailabilityText } from "./SeatsAvailabilityText";
 
-type TOnTimeSelect = (
-  time: string,
-  attendees: number,
-  seatsPerTimeSlot?: number | null,
-  bookingUid?: string
-) => void;
+type TOnTimeSelect = (time: string, bookingUid?: string) => void;
 
-type TOnTentativeTimeSelect = ({
-  time,
-  attendees,
-  seatsPerTimeSlot,
-  bookingUid,
-}: {
-  time: string;
-  attendees: number;
-  seatsPerTimeSlot?: number | null;
-  bookingUid?: string;
-}) => void;
+type TOnTentativeTimeSelect = ({ time }: { time: string }) => void;
 
 export type AvailableTimesProps = {
   slots: Slots[string];
@@ -53,11 +37,9 @@ export type AvailableTimesProps = {
 
 type SlotItemProps = {
   slot: Slot;
-  seatsPerTimeSlot?: number | null;
   selectedSlots?: string[];
   onTimeSelect?: TOnTimeSelect;
   onTentativeTimeSelect?: TOnTentativeTimeSelect;
-  showAvailableSeatsCount?: boolean | null;
   event: {
     data?: Pick<BookerEvent, "length" | "bookingFields" | "price" | "currency" | "metadata"> | null;
   };
@@ -78,10 +60,8 @@ type SlotItemProps = {
 
 const SlotItem = ({
   slot,
-  seatsPerTimeSlot,
   selectedSlots,
   onTimeSelect,
-  showAvailableSeatsCount,
   event,
   customClassNames,
   loadingStates,
@@ -112,13 +92,7 @@ const SlotItem = ({
   const { timeFormat, timezone } = useBookerTime();
   const bookingData = useBookerStoreContext((state) => state.bookingData);
   const layout = useBookerStoreContext((state) => state.layout);
-  const hasTimeSlots = !!seatsPerTimeSlot;
   const computedDateWithUsersTimezone = dayjs.utc(slot.time).tz(timezone);
-
-  const bookingFull = !!(hasTimeSlots && slot.attendees && slot.attendees >= seatsPerTimeSlot);
-  const isHalfFull = slot.attendees && seatsPerTimeSlot && slot.attendees / seatsPerTimeSlot >= 0.5;
-  const isNearlyFull = slot.attendees && seatsPerTimeSlot && slot.attendees / seatsPerTimeSlot >= 0.83;
-  const colorClass = isNearlyFull ? "bg-rose-600" : isHalfFull ? "bg-yellow-500" : "bg-emerald-400";
 
   const nowDate = dayjs();
   const usersTimezoneDate = nowDate.tz(timezone);
@@ -140,8 +114,6 @@ const SlotItem = ({
     if (onTentativeTimeSelect) {
       onTentativeTimeSelect({
         time: slot.time,
-        attendees: slot.attendees || 0,
-        seatsPerTimeSlot,
       });
     }
   };
@@ -153,7 +125,6 @@ const SlotItem = ({
         <Button
           key={slot.time}
           disabled={
-            bookingFull ||
             !!(slot.bookingUid && slot.bookingUid === bookingData?.uid) ||
             loadingStates?.creatingBooking ||
             loadingStates?.creatingRecurringBooking ||
@@ -162,7 +133,6 @@ const SlotItem = ({
             isTimeslotUnavailable
           }
           data-testid="time"
-          data-disabled={bookingFull}
           data-time={slot.time}
           onClick={onButtonClick}
           className={classNames(
@@ -172,7 +142,7 @@ const SlotItem = ({
           )}
           color="secondary">
           <div className="flex items-center gap-2">
-            {!hasTimeSlots && overlayCalendarToggled && (
+            {overlayCalendarToggled && (
               <span
                 className={classNames(
                   "inline-block h-2 w-2 rounded-full",
@@ -182,20 +152,6 @@ const SlotItem = ({
             )}
             {computedDateWithUsersTimezone.format(timeFormat)}
           </div>
-          {bookingFull && <p className="text-sm">{t("booking_full")}</p>}
-          {hasTimeSlots && !bookingFull && (
-            <p className="flex items-center text-sm">
-              <span
-                className={classNames(colorClass, "mr-1 inline-block h-2 w-2 rounded-full")}
-                aria-hidden
-              />
-              <SeatsAvailabilityText
-                showExact={!!showAvailableSeatsCount}
-                totalSeats={seatsPerTimeSlot}
-                bookedSeats={slot.attendees || 0}
-              />
-            </p>
-          )}
         </Button>
         {!!slot.showConfirmButton && (
           <HoverCard.Root>
@@ -206,10 +162,7 @@ const SlotItem = ({
                   StartIcon={layout === "column_view" ? "chevron-right" : undefined}
                   type="button"
                   className={confirmStepClassNames?.confirmButton}
-                  onClick={() =>
-                    onTimeSelect &&
-                    onTimeSelect(slot.time, slot?.attendees || 0, seatsPerTimeSlot, slot.bookingUid)
-                  }
+                  onClick={() => onTimeSelect && onTimeSelect(slot.time, slot.bookingUid)}
                   data-testid="skip-confirm-book-button"
                   disabled={
                     isTimeslotUnavailable ||

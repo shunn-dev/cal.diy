@@ -68,7 +68,6 @@ export class PrismaSelectedSlotRepository implements ISelectedSlotRepository {
         slotUtcStartDate: true,
         slotUtcEndDate: true,
         userId: true,
-        isSeat: true,
         eventTypeId: true,
         uid: true,
       },

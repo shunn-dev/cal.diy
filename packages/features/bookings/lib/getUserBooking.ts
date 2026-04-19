@@ -57,11 +57,6 @@ const getUserBooking = async (uid: string) => {
           hideOrganizerEmail: true,
         },
       },
-      seatsReferences: {
-        select: {
-          referenceUid: true,
-        },
-      },
       tracking: {
         select: {
           utm_source: true,

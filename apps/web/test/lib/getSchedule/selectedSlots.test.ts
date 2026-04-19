@@ -216,50 +216,6 @@ describe("getSchedule", () => {
       );
     });
 
-    test("should show correct attendee count as per reserved slots", async () => {
-      // In IST timezone, it is 2024-05-31T07:00:00
-      vi.setSystemTime("2024-05-31T01:30:00Z");
-      const yesterdayDateString = "2024-05-30";
-      const plus2DateString = "2024-06-02";
-      const plus5DateString = "2024-06-05";
-
-      const scenarioData: ScheduleScenario = {
-        ...getBaseScenarioData(),
-        eventTypes: [
-          {
-            ...getBaseScenarioData().eventTypes[0],
-            seatsPerTimeSlot: 5, // Total seats available
-          },
-        ],
-        selectedSlots: [
-          {
-            eventTypeId: 1,
-            userId: 101,
-            slotUtcStartDate: new Date(`${plus2DateString}T04:00:00.000Z`),
-            slotUtcEndDate: new Date(`${plus2DateString}T04:45:00.000Z`),
-            uid: "other-user-uid",
-            releaseAt: new Date(Date.now() + 1000 * 60 * 60), // 1 hour from now
-            isSeat: true,
-          },
-        ],
-      };
-
-      await createBookingScenario(scenarioData);
-
-      await mockCalendarToHaveNoBusySlots("googlecalendar");
-
-      const schedule = await availableSlotsService.getAvailableSlots({
-        input: getTestScheduleInput({ yesterdayDateString, plus5DateString }),
-      });
-
-      // The 4:00 slot should show 1 seat taken
-      const slot = schedule.slots[plus2DateString].find(
-        (slot) => slot.time === `${plus2DateString}T04:00:00.000Z`
-      );
-      expect(slot).toBeDefined();
-      expect(slot?.attendees).toBe(1);
-    });
-
     test("should block slots even when reservation is for a different event type", async () => {
       // In IST timezone, it is 2024-05-31T07:00:00
       vi.setSystemTime("2024-05-31T01:30:00Z");

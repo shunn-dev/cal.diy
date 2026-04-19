@@ -1,9 +1,6 @@
-import { bookingResponsesDbSchema } from "@calcom/features/bookings/lib/getBookingResponsesSchema";
 import slugify from "@calcom/lib/slugify";
-import type { PrismaClient } from "@calcom/prisma";
-import prisma from "@calcom/prisma";
+import { prisma } from "@calcom/prisma";
 import type { Prisma } from "@calcom/prisma/client";
-import { MembershipRole } from "@calcom/prisma/enums";
 
 type BookingSelect = {
   description: true;
@@ -44,7 +41,7 @@ function getResponsesFromOldBooking(
   };
 }
 
-async function getBooking(prisma: PrismaClient, uid: string, isSeatedEvent?: boolean) {
+export async function getBooking(uid: string) {
   const rawBooking = await prisma.booking.findUnique({
     where: {
       uid,
@@ -72,7 +69,6 @@ async function getBooking(prisma: PrismaClient, uid: string, isSeatedEvent?: boo
         select: {
           email: true,
           name: true,
-          bookingSeat: true,
         },
         orderBy: {
           id: "asc",
@@ -88,13 +84,13 @@ async function getBooking(prisma: PrismaClient, uid: string, isSeatedEvent?: boo
   });
 
   if (!rawBooking) {
-    return rawBooking;
+    return null;
   }
 
-  const booking = getBookingWithResponses(rawBooking, isSeatedEvent);
+  const booking = getBookingWithResponses(rawBooking);
 
   if (booking) {
-    // @NOTE: had to do this because Server side cant return [Object objects]
+    // FIXME: @NOTE: had to do this because Server side cant return [Object objects]
     // probably fixable with json.stringify -> json.parse
     booking.startTime = (booking?.startTime as Date)?.toISOString() as unknown as Date;
     booking.endTime = (booking?.endTime as Date)?.toISOString() as unknown as Date;
@@ -112,195 +108,15 @@ export const getBookingWithResponses = <
     };
   }>,
 >(
-  booking: T,
-  isSeatedEvent?: boolean
+  booking: T
 ) => {
   return {
     ...booking,
-    responses: isSeatedEvent ? booking.responses : booking.responses || getResponsesFromOldBooking(booking),
+    responses: booking.responses || getResponsesFromOldBooking(booking),
   } as Omit<T, "responses"> & { responses: Record<string, any> };
 };
 
 export default getBooking;
-
-export const getBookingForReschedule = async (uid: string, userId?: number) => {
-  let rescheduleUid: string | null = null;
-  const theBooking = await prisma.booking.findUnique({
-    where: {
-      uid,
-    },
-    select: {
-      id: true,
-      userId: true,
-      user: {
-        select: {
-          organizationId: true,
-        },
-      },
-      eventType: {
-        select: {
-          seatsPerTimeSlot: true,
-          teamId: true,
-          hosts: {
-            select: {
-              userId: true,
-            },
-          },
-          owner: {
-            select: {
-              id: true,
-            },
-          },
-        },
-      },
-    },
-  });
-  let bookingSeatReferenceUid: number | null = null;
-
-  // If no booking is found via the uid, it's probably a booking seat
-  // that its being rescheduled, which we query next.
-  let attendeeEmail: string | null = null;
-  let bookingSeatData: {
-    description?: string;
-    responses: Prisma.JsonValue;
-  } | null = null;
-  if (!theBooking) {
-    const bookingSeat = await prisma.bookingSeat.findFirst({
-      where: {
-        referenceUid: uid,
-      },
-      select: {
-        id: true,
-        attendee: {
-          select: {
-            name: true,
-            email: true,
-          },
-        },
-        data: true,
-        booking: {
-          select: {
-            uid: true,
-          },
-        },
-      },
-    });
-    if (bookingSeat) {
-      bookingSeatData = bookingSeat.data as unknown as {
-        description?: string;
-        responses: Prisma.JsonValue;
-      };
-      bookingSeatReferenceUid = bookingSeat.id;
-      rescheduleUid = bookingSeat.booking.uid;
-      attendeeEmail = bookingSeat.attendee.email;
-    }
-  }
-
-  // If we have the booking and not bookingSeat, we need to make sure the booking belongs to the userLoggedIn
-  // Otherwise, we return null here.
-  let hasOwnershipOnBooking = false;
-  if (theBooking?.eventType?.seatsPerTimeSlot && bookingSeatReferenceUid === null) {
-    const isOwnerOfBooking = theBooking.userId === userId;
-
-    const isHostOfEventType = theBooking?.eventType?.hosts.some((host) => host.userId === userId);
-
-    const isUserIdInBooking = theBooking.userId === userId;
-
-    if (!isOwnerOfBooking && !isHostOfEventType && !isUserIdInBooking) return null;
-    hasOwnershipOnBooking = true;
-  }
-
-  // If we don't have a booking and no rescheduleUid, the ID is invalid,
-  // and we return null here.
-  if (!theBooking && !rescheduleUid) return null;
-
-  const booking = await getBooking(prisma, rescheduleUid || uid, !!bookingSeatReferenceUid);
-
-  if (!booking) return null;
-
-  if (bookingSeatReferenceUid) {
-    booking.description = bookingSeatData?.description ?? null;
-    booking.responses = bookingResponsesDbSchema.parse(bookingSeatData?.responses ?? {});
-  }
-  return {
-    ...booking,
-    attendees: rescheduleUid
-      ? booking.attendees.filter((attendee) => attendee.email === attendeeEmail)
-      : hasOwnershipOnBooking
-        ? []
-        : booking.attendees,
-  };
-};
-
-/**
- * Should only get booking attendees length for seated events
- * @param uid
- * @returns booking with masked attendee emails
- */
-export const getBookingForSeatedEvent = async (uid: string) => {
-  const booking = await prisma.booking.findUnique({
-    where: {
-      uid,
-    },
-    select: {
-      id: true,
-      uid: true,
-      startTime: true,
-      endTime: true,
-      status: true,
-      userId: true,
-      attendees: {
-        select: {
-          id: true,
-        },
-      },
-      eventTypeId: true,
-      user: {
-        select: {
-          id: true,
-          username: true,
-        },
-      },
-    },
-  });
-
-  if (!booking || booking.eventTypeId === null) return null;
-
-  // Validate booking event type has seats enabled
-  const eventType = await prisma.eventType.findUnique({
-    where: {
-      id: booking.eventTypeId,
-    },
-    select: {
-      seatsPerTimeSlot: true,
-    },
-  });
-  if (!eventType || eventType.seatsPerTimeSlot === null) return null;
-
-  const result: GetBookingType = {
-    ...booking,
-    // @NOTE: had to do this because Server side cant return [Object objects]
-    startTime: booking.startTime.toISOString() as unknown as Date,
-    endTime: booking.endTime.toISOString() as unknown as Date,
-    description: null,
-    customInputs: null,
-    responses: {},
-    smsReminderNumber: null,
-    location: null,
-    eventType: {
-      disableRescheduling: false,
-      minimumRescheduleNotice: null,
-    },
-    // mask attendee emails for seated events
-    attendees: booking.attendees.map((attendee) => ({
-      ...attendee,
-      email: "",
-      name: "",
-      bookingSeat: null,
-    })),
-  };
-  return result;
-};
 
 export const getMultipleDurationValue = (
   multipleDurationConfig: number[] | undefined,

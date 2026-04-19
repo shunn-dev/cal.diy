@@ -7,7 +7,6 @@ import { getBrandingForEventType } from "@calcom/features/profile/lib/getBrandin
 import { shouldHideBrandingForEvent } from "@calcom/features/profile/lib/hideBranding";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
 import { markdownToSafeHTML } from "@calcom/lib/markdownToSafeHTML";
-import { maybeGetBookingUidFromSeat } from "@calcom/lib/server/maybeGetBookingUidFromSeat";
 import prisma from "@calcom/prisma";
 import { customInputSchema } from "@calcom/prisma/zod-utils";
 import { meRouter } from "@calcom/trpc/server/routers/viewer/me/_router";
@@ -31,7 +30,6 @@ const querySchema = z.object({
   reschedule: stringToBoolean,
   isSuccessBookingPage: stringToBoolean,
   formerTime: z.string().optional(),
-  seatReferenceUid: z.string().optional(),
 });
 
 export type PageProps = inferSSRProps<typeof getServerSideProps>;
@@ -41,9 +39,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
   // usually functions that are used in getServerSideProps are tree shaken from client bundle
   // but not in case when they are exported. So we have to dynamically load them, or to copy paste them to the /future/page.
 
-  const { getRecurringBookings, handleSeatsEventTypeOnBooking, getEventTypesFromDB } = await import(
-    "@lib/booking"
-  );
+  const { getRecurringBookings, getEventTypesFromDB } = await import("@lib/booking");
 
   const session = await getServerSession({ req: context.req });
   let tz: string | null = null;
@@ -60,11 +56,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 
   if (!parsedQuery.success) return { notFound: true } as const;
   const { eventTypeSlug } = parsedQuery.data;
-  let { uid, seatReferenceUid } = parsedQuery.data;
-
-  const maybeBookingUidFromSeat = await maybeGetBookingUidFromSeat(prisma, uid);
-  if (maybeBookingUidFromSeat.uid) uid = maybeBookingUidFromSeat.uid;
-  if (maybeBookingUidFromSeat.seatReferenceUid) seatReferenceUid = maybeBookingUidFromSeat.seatReferenceUid;
+  let { uid } = parsedQuery.data;
 
   const { bookingInfoRaw, bookingInfo } = await getBookingInfo(uid);
 
@@ -102,10 +94,6 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     return {
       notFound: true,
     } as const;
-  }
-
-  if (eventTypeRaw.seatsPerTimeSlot && !seatReferenceUid && !session) {
-    requiresLoginToUpdate = true;
   }
 
   // @NOTE: had to do this because Server side cant return [Object objects]
@@ -184,10 +172,6 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
   const isLoggedInUserTeamMember = false;
 
   const canViewHiddenData = isLoggedInUserHost || isLoggedInUserTeamMember;
-
-  if (bookingInfo !== null && eventType.seatsPerTimeSlot) {
-    await handleSeatsEventTypeOnBooking(eventType, bookingInfo, seatReferenceUid, isLoggedInUserHost);
-  }
 
   const payment = await prisma.payment.findFirst({
     where: {

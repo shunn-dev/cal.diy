@@ -1,11 +1,9 @@
 import { createPaymentLink } from "@calcom/app-store/stripepayment/lib/client";
 import { sendAwaitingPaymentEmailAndSMS } from "@calcom/emails/email-manager";
 import { getBooking } from "@calcom/features/bookings/lib/payment/getBooking";
-import { AttendeeRepository } from "@calcom/features/bookings/repositories/AttendeeRepository";
 import { PrismaBookingPaymentRepository } from "@calcom/features/bookings/repositories/PrismaBookingPaymentRepository";
 import logger from "@calcom/lib/logger";
 import { safeStringify } from "@calcom/lib/safeStringify";
-import prisma from "@calcom/prisma";
 import { z } from "zod";
 
 const log = logger.getSubLogger({ prefix: ["sendAwaitingPaymentEmail"] });
@@ -13,16 +11,13 @@ const log = logger.getSubLogger({ prefix: ["sendAwaitingPaymentEmail"] });
 export const sendAwaitingPaymentEmailPayloadSchema = z.object({
   bookingId: z.number(),
   paymentId: z.number(),
-  attendeeSeatId: z.string().nullable().optional(),
 });
 
 export async function sendAwaitingPaymentEmail(payload: string): Promise<void> {
   const paymentRepository = new PrismaBookingPaymentRepository();
 
   try {
-    const { bookingId, paymentId, attendeeSeatId } = sendAwaitingPaymentEmailPayloadSchema.parse(
-      JSON.parse(payload)
-    );
+    const { bookingId, paymentId } = sendAwaitingPaymentEmailPayloadSchema.parse(JSON.parse(payload));
 
     log.debug(`Processing sendAwaitingPaymentEmail task for bookingId ${bookingId}, paymentId ${paymentId}`);
 
@@ -44,22 +39,6 @@ export async function sendAwaitingPaymentEmail(payload: string): Promise<void> {
 
     // filter attendees if this is for a specific seat
     let attendeesToEmail = evt.attendees;
-    if (attendeeSeatId) {
-      const attendeeRepository = new AttendeeRepository(prisma);
-      const seatAttendees = await attendeeRepository.findByBookingIdAndSeatReference({
-        bookingId,
-        seatReferenceUid: attendeeSeatId,
-      });
-      const seatEmails = new Set(seatAttendees.map((a) => (a.email || "").toLowerCase()));
-      attendeesToEmail = evt.attendees.filter((attendee) =>
-        seatEmails.has((attendee.email || "").toLowerCase())
-      );
-
-      if (attendeesToEmail.length === 0) {
-        log.warn(`No attendees found for seat ${attendeeSeatId} in booking ${bookingId}, skipping email`);
-        return;
-      }
-    }
 
     /*
       the reason why we use the first attendee's info for the payment link is because:

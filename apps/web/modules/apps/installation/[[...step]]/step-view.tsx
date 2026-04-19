@@ -251,12 +251,6 @@ const OnboardingPage = ({
                         // Ok to cast type here because this metadata will be updated as the event type metadata
                         if (checkForMultiplePaymentApps(metadata))
                           throw new Error(t("event_setup_multiple_payment_apps_error"));
-                        if (
-                          value.metadata?.apps?.stripe?.paymentOption === "HOLD" &&
-                          value.seatsPerTimeSlot
-                        ) {
-                          throw new Error(t("seats_and_no_show_fee_error"));
-                        }
                       }
 
                       let updateObject: TUpdateObject = { id: value.id };
