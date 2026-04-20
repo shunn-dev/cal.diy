@@ -1,58 +1,9 @@
 import dayjs from "@calcom/dayjs";
-import { useIsEmbed } from "@calcom/embed-core/embed-iframe";
 import type { BookingResponse } from "@calcom/features/bookings/types";
 import { getSafe } from "@calcom/lib/getSafe";
 import { useCompatSearchParams } from "@calcom/lib/hooks/useCompatSearchParams";
-import { navigateInTopWindow } from "@calcom/lib/navigateInTopWindow";
 import type { EventType } from "@calcom/prisma/client";
 import { useRouter } from "next/navigation";
-
-export function getNewSearchParams(args: {
-  query: Record<string, string | null | undefined | boolean>;
-  searchParams?: URLSearchParams;
-  filterInternalParams?: boolean;
-}) {
-  const { query, searchParams, filterInternalParams = false } = args;
-  const newSearchParams = new URLSearchParams();
-
-  // Embed-specific params
-  const embedParams = new Set(["embed", "layout", "embedType", "ui.color-scheme"]);
-
-  // Webapp-specific params
-  const webappParams = new Set(["overlayCalendar"]);
-
-  // Add non-excluded params from searchParams if provided
-  if (searchParams) {
-    searchParams.forEach((value, key) => {
-      if (shouldExcludeParam(key)) {
-        return;
-      }
-      newSearchParams.append(key, value);
-    });
-  }
-
-  // Add params from query, filtering excluded params
-  Object.entries(query).forEach(([key, value]) => {
-    if (value === null || value === undefined) {
-      return;
-    }
-
-    if (shouldExcludeParam(key)) {
-      return;
-    }
-
-    newSearchParams.append(key, String(value));
-  });
-
-  function shouldExcludeParam(key: string) {
-    if (filterInternalParams) {
-      return embedParams.has(key) || webappParams.has(key);
-    }
-    return false;
-  }
-
-  return newSearchParams;
-}
 
 type SuccessRedirectBookingType = Pick<
   BookingResponse,
@@ -181,7 +132,6 @@ export const getBookingRedirectExtraParams = (booking: SuccessRedirectBookingTyp
 export const useBookingSuccessRedirect = () => {
   const router = useRouter();
   const searchParams = useCompatSearchParams();
-  const isEmbed = useIsEmbed();
   const bookingSuccessRedirect = ({
     successRedirectUrl,
     query,
@@ -194,56 +144,37 @@ export const useBookingSuccessRedirect = () => {
     booking: SuccessRedirectBookingType;
   }) => {
     // Ensures that the param is added both to external redirect url and booking success page URL
-    query = {
-      ...query,
-      "cal.rerouting": searchParams.get("cal.rerouting"),
-    };
+    Object.assign(query, { "booking.rerouting": searchParams.get("booking.rerouting") });
 
     if (successRedirectUrl) {
-      const url = new URL(successRedirectUrl);
-      // Using parent ensures, Embed iframe would redirect outside of the iframe.
+      const externalUrl = new URL(successRedirectUrl);
       if (!forwardParamsSuccessRedirect) {
-        navigateInTopWindow(url.toString());
+        window.location.assign(externalUrl);
         return;
       }
 
-      const bookingExtraParams = getBookingRedirectExtraParams(booking);
-
-      // Filter internal Cal.diy params when redirecting to external URLs.
-      // - It prevents leaking internal state.
-      // - Certain websites might break due to the presence of certain params e.g. Wordpress has different meaning for `embed` param and an embed param passed by Cal.diy breaks a wordpress webpage
-      const newSearchParams = getNewSearchParams({
-        query: {
-          ...query,
-          ...bookingExtraParams,
-          isEmbed,
-        },
-        searchParams: new URLSearchParams(searchParams.toString()),
-        filterInternalParams: true,
+      Object.entries(query).forEach(([key, value]) => {
+        if (value !== null && value !== undefined) externalUrl.searchParams.append(key, String(value));
       });
 
-      newSearchParams.forEach((value, key) => {
-        url.searchParams.append(key, value);
+      Object.entries(getBookingRedirectExtraParams(booking)).forEach(([key, value]) => {
+        if (value !== null && value !== undefined) externalUrl.searchParams.append(key, String(value));
       });
 
-      navigateInTopWindow(url.toString());
+      searchParams.forEach((value, key) => {
+        externalUrl.searchParams.append(key, value);
+      });
+
+      window.location.assign(externalUrl);
       return;
     }
 
-    // TODO: Abstract it out and reuse at other places where we navigate within the embed. Though this is needed only in case of hard navigation happening but we aren't sure where hard navigation happens and where a soft navigation
-    // This is specially true after App Router it seems
-    const headersRelatedSearchParams = searchParams
-      ? {
-          "flag.coep": searchParams.get("flag.coep") ?? "false",
-        }
-      : undefined;
-
     // We don't want to forward all search params, as they could possibly break the booking page.
-    const newSearchParams = getNewSearchParams({
-      query,
-      searchParams: new URLSearchParams(headersRelatedSearchParams),
+    const newSearchParams = new URLSearchParams();
+    Object.entries(query).forEach(([key, value]) => {
+      if (value !== null && value !== undefined) newSearchParams.append(key, String(value));
     });
-    return router.push(`/booking/${booking.uid}${isEmbed ? "/embed" : ""}?${newSearchParams.toString()}`);
+    return router.push(`/booking/${booking.uid}?${newSearchParams.toString()}`);
   };
 
   return bookingSuccessRedirect;

@@ -20,10 +20,6 @@ import { HorizontalTabs, VerticalTabs } from "@calcom/ui/components/navigation";
 import { Skeleton } from "@calcom/ui/components/skeleton";
 import { showToast } from "@calcom/ui/components/toast";
 import { Tooltip } from "@calcom/ui/components/tooltip";
-import {
-  EventTypeEmbedButton,
-  EventTypeEmbedDialog,
-} from "@calcom/web/modules/embed/components/EventTypeEmbed";
 import WebShell from "@calcom/web/modules/shell/Shell";
 import { LoaderIcon } from "@coss/ui/icons";
 import { Suspense, useMemo, useState } from "react";
@@ -187,19 +183,6 @@ function EventTypeSingleLayout({
                     }}
                   />
                 )}
-                {!isPlatform && (
-                  <EventTypeEmbedButton
-                    embedUrl={encodeURIComponent(embedLink)}
-                    StartIcon="code"
-                    color="secondary"
-                    variant="icon"
-                    namespace={eventType.slug}
-                    tooltip={t("embed")}
-                    tooltipSide="bottom"
-                    tooltipOffset={4}
-                    eventId={formMethods.getValues("id")}
-                  />
-                )}
               </>
             )}
             {!isChildrenManagedEventType && allowDelete && (
@@ -326,8 +309,6 @@ function EventTypeSingleLayout({
         onDelete={onDelete}
         isDeleting={isDeleting}
       />
-
-      {!isPlatform && <EventTypeEmbedDialog />}
     </Shell>
   );
 }

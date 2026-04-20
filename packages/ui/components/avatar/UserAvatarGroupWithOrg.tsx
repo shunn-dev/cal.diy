@@ -1,4 +1,3 @@
-import { useIsEmbed } from "@calcom/embed-core/embed-iframe";
 import { getPlaceholderAvatar } from "@calcom/lib/defaultAvatarImage";
 import { getUserAvatarUrl } from "@calcom/lib/getAvatarUrl";
 import type { Team, User } from "@calcom/prisma/client";
@@ -14,12 +13,10 @@ type UserAvatarProps = Omit<React.ComponentProps<typeof AvatarGroup>, "items"> &
 
 export function UserAvatarGroupWithOrg(props: UserAvatarProps) {
   const { users, organization, disableHref = false, ...rest } = props;
-  const isEmbed = useIsEmbed();
 
   const items = [
     {
-      // We don't want booker to be able to see the list of other users or teams inside the embed
-      href: isEmbed || disableHref ? null : "/",
+      href: disableHref ? null : "/",
       image: getPlaceholderAvatar(organization.logoUrl, organization.name),
       alt: organization.name || undefined,
       title: organization.name,

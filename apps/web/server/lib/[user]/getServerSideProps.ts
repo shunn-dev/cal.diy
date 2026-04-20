@@ -15,7 +15,6 @@ import { RedirectType } from "@calcom/prisma/enums";
 import type { EventTypeMetaDataSchema } from "@calcom/prisma/zod-utils";
 import type { UserProfile } from "@calcom/types/UserProfile";
 import { handleOrgRedirect } from "@lib/handleOrgRedirect";
-import type { EmbedProps } from "app/WithEmbedSSR";
 import type { GetServerSideProps } from "next";
 import type { z } from "zod";
 
@@ -73,7 +72,7 @@ type UserPageProps = {
     | "schedulingType"
   >)[];
   isOrgSEOIndexable: boolean | undefined;
-} & EmbedProps;
+};
 
 export const getServerSideProps: GetServerSideProps<UserPageProps> = async (context) => {
   const currentOrgDomain = null;

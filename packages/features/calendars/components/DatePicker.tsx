@@ -3,7 +3,6 @@ import { shallow } from "zustand/shallow";
 
 import type { Dayjs } from "@calcom/dayjs";
 import dayjs from "@calcom/dayjs";
-import { useEmbedStyles } from "@calcom/embed-core/embed-iframe";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import { getAvailableDatesInMonth } from "@calcom/features/calendars/lib/getAvailableDatesInMonth";
 import type { Slots } from "@calcom/features/calendars/lib/types";
@@ -17,7 +16,6 @@ import { SkeletonText } from "@calcom/ui/components/skeleton";
 import { Tooltip } from "@calcom/ui/components/tooltip";
 
 import NoAvailabilityDialog from "./NoAvailabilityDialog";
-import { useSlotsViewOnSmallScreen } from "@calcom/embed-core/embed-iframe";
 
 export type DatePickerProps = {
   /** which day of the week to render the calendar. Usually Sunday (=0) or Monday (=1) - default: Sunday */
@@ -76,13 +74,10 @@ const Day = ({
   isFirstDayOfNextMonth?: boolean;
 }) => {
   const { t } = useLocale();
-  const enabledDateButtonEmbedStyles = useEmbedStyles("enabledDateButton");
-  const disabledDateButtonEmbedStyles = useEmbedStyles("disabledDateButton");
 
   const buttonContent = (
     <button
       type="button"
-      style={disabled ? { ...disabledDateButtonEmbedStyles } : { ...enabledDateButtonEmbedStyles }}
       className={classNames(
         "disabled:text-bookinglighter absolute bottom-0 left-0 right-0 top-0 mx-auto w-full cursor-pointer rounded-md border-2 border-transparent text-center text-sm font-medium transition disabled:cursor-default disabled:border-transparent disabled:font-light ",
         active
@@ -173,10 +168,6 @@ const Days = ({
   periodData: PeriodData;
   isCompact?: boolean;
 }) => {
-  const slotsViewOnSmallScreen = useSlotsViewOnSmallScreen();
-  const layout = useBookerStoreContext((state) => state.layout);
-  const isMobile = layout === "mobile";
-
   const includedDates = getAvailableDatesInMonth({
     browsingDate: browsingDate.toDate(),
     minDate,
@@ -283,11 +274,6 @@ const Days = ({
    */
 
   const useHandleInitialDateSelection = () => {
-    // Don't auto-select date when slots view on small screen is enabled on mobile
-    if (slotsViewOnSmallScreen) {
-      return;
-    }
-
     // Let's not do something for now in case of multiple selected dates as behaviour is unclear and it's not needed at the moment
     if (selected instanceof Array) {
       return;

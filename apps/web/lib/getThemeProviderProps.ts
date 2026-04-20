@@ -1,8 +1,6 @@
 import type { ReadonlyURLSearchParams } from "next/navigation";
 import { z } from "zod";
 
-import { EmbedTheme } from "@calcom/features/embed/lib/constants";
-
 const enum ThemeSupport {
   // e.g. Login Page
   None = "none",
@@ -52,9 +50,6 @@ export function getUniqueIdentifierForBookingPage({ pathname }: { pathname: stri
  * Choosing the right storageKey avoids theme flickering caused by another page using different theme
  * So, we handle all the cases here namely,
  * - Both Booking Pages, /free/30min and /pro/30min but configured with different themes but being operated together.
- * - Embeds using different namespace. They can be completely themed different on the same page.
- * - Embeds using the same namespace but showing different cal.com links with different themes
- * - Embeds using the same namespace and showing same cal.com links with different themes(Different theme is possible for same cal.com link in case of embed because of theme config available in embed)
  * - App has different theme then Booking Pages.
  *
  * All the above cases have one thing in common, which is the origin and thus localStorage is shared and thus `storageKey` is critical to avoid theme flickering.
@@ -63,18 +58,9 @@ export function getUniqueIdentifierForBookingPage({ pathname }: { pathname: stri
  * - There is a side effect of so many factors in `storageKey` that many localStorage keys will be created if a user goes through all these scenarios(e.g like booking a lot of different users)
  * - Some might recommend disabling localStorage persistence but that doesn't give good UX as then we would default to light theme always for a few seconds before switching to dark theme(if that's the user's preference).
  * - We can't disable [`storage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/storage_event) event handling as well because changing theme in one tab won't change the theme without refresh in other tabs. That's again a bad UX
- * - Theme flickering becomes infinitely ongoing in case of embeds because of the browser's delay in processing `storage` event within iframes. Consider two embeds simultaneously opened with pages A and B. Note the timeline and keep in mind that it happened
- *  because 'setItem(A)' and 'Receives storageEvent(A)' allowed executing setItem(B) in b/w because of the delay.
- *    - t1 -> setItem(A) & Fires storageEvent(A) - On Page A) - Current State(A)
- *    - t2 -> setItem(B) & Fires storageEvent(B) - On Page B) - Current State(B)
- *    - t3 -> Receives storageEvent(A) & thus setItem(A) & thus fires storageEvent(A) (On Page B) - Current State(A)
- *    - t4 -> Receives storageEvent(B) & thus setItem(B) & thus fires storageEvent(B) (On Page A) - Current State(B)
- *    - ... and so on ...
  */
 export function getThemeProviderProps({
   props,
-  isEmbedMode,
-  embedNamespace,
   pathname,
   searchParams,
 }: {
@@ -83,8 +69,6 @@ export function getThemeProviderProps({
     nonce: string | undefined;
     isThemeSupported?: boolean | undefined;
   };
-  isEmbedMode: boolean;
-  embedNamespace: string | null;
   pathname: string | null;
   searchParams: ReadonlyURLSearchParams | null;
 }) {
@@ -113,7 +97,7 @@ export function getThemeProviderProps({
 
   const isBookingPageThemeSupportRequired = themeSupport === ThemeSupport.Booking;
   const themeBasis = pathname ? getUniqueIdentifierForBookingPage({ pathname }) : null;
-  const isThemeBasisRequired = isBookingPageThemeSupportRequired || isEmbedMode;
+  const isThemeBasisRequired = isBookingPageThemeSupportRequired;
   if (isThemeBasisRequired && !themeBasis) {
     console.error("`themeBasis` is nullish. This should not happen.", {
       pathname,
@@ -121,14 +105,9 @@ export function getThemeProviderProps({
   }
 
   const appearanceIdSuffix = themeBasis ? `:${themeBasis}` : "";
-  const embedExplicitlySetThemeSuffix =
-    isEmbedMode && themeQueryParam && themeQueryParam !== EmbedTheme.auto ? `:${themeQueryParam}` : "";
 
-  const storageKey = isEmbedMode
-    ? // Same Namespace, Same Organizer but different themes would still work seamless and not cause theme flicker
-      // Even though it's recommended to use different namespaces when you want to theme differently on the same page but if the embeds are on different pages, the problem can still arise
-      `embed-theme-${embedNamespace}${appearanceIdSuffix}${embedExplicitlySetThemeSuffix}`
-    : themeSupport === ThemeSupport.App
+  const storageKey =
+    themeSupport === ThemeSupport.App
       ? "app-theme"
       : isBookingPageThemeSupportRequired
         ? `booking-theme${appearanceIdSuffix}`

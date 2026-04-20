@@ -61,15 +61,6 @@ vi.mock("@calcom/web/modules/event-types/components", () => ({
   EventTypeDescriptionLazy: vi.fn(),
 }));
 
-vi.mock("@calcom/embed-core/embed-iframe", () => {
-  return {
-    useIsBackgroundTransparent: vi.fn(),
-    useIsEmbed: vi.fn(),
-    useEmbedNonStylesConfig: vi.fn(),
-    useEmbedStyles: vi.fn(),
-  };
-});
-
 vi.mock("@calcom/web/modules/bookings/components/event-meta/Price", () => {
   return {};
 });

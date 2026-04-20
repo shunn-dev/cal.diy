@@ -1,4 +1,3 @@
-import { useIsEmbed } from "@calcom/embed-core/embed-iframe";
 import { useIsStandalone } from "@calcom/lib/hooks/useIsStandalone";
 import classNames from "@calcom/ui/classNames";
 import { useSession } from "next-auth/react";
@@ -106,16 +105,11 @@ export function MobileNavigationContainer() {
 }
 
 const MobileNavigation = () => {
-  const isEmbed = useIsEmbed();
   const { mobileNavigationBottomItems } = useNavigationItems();
 
   return (
     <>
-      <nav
-        className={classNames(
-          "fixed bottom-0 left-0 z-30 pwa:-mx-2 flex w-full border-subtle border-t bg-cal-muted/40 px-1 pwa:pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow backdrop-blur-md md:hidden",
-          isEmbed && "hidden"
-        )}>
+      <nav className="fixed bottom-0 left-0 z-30 pwa:-mx-2 flex w-full border-subtle border-t bg-cal-muted/40 px-1 pwa:pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow backdrop-blur-md md:hidden">
         {mobileNavigationBottomItems.map((item) => (
           <MobileNavigationItem key={item.name} item={item} />
         ))}

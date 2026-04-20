@@ -5,12 +5,6 @@ import * as shouldChargeModule from "@calcom/features/bookings/lib/payment/shoul
 
 import CancelBooking from "../CancelBooking";
 
-// Mock the embed-iframe module to prevent it from scheduling timers/RAF that can cause
-// teardown issues when jsdom environment is destroyed
-vi.mock("@calcom/embed-core/embed-iframe", () => ({
-  sdkActionManager: null,
-}));
-
 // Store original scrollIntoView to restore later
 const originalScrollIntoView = Element.prototype.scrollIntoView;
 
@@ -27,8 +21,6 @@ afterAll(() => {
     // If it was originally undefined, delete it
     delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   }
-  // Clean up module mocks to avoid polluting other tests
-  vi.unmock("@calcom/embed-core/embed-iframe");
 });
 
 afterEach(() => {

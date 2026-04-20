@@ -3,7 +3,6 @@
 import { createPaymentLink } from "@calcom/app-store/stripepayment/lib/client";
 import { useHandleBookEvent } from "@calcom/atoms/hooks/bookings/useHandleBookEvent";
 import dayjs from "@calcom/dayjs";
-import { sdkActionManager } from "@calcom/embed-core/embed-iframe";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import type { UseBookingFormReturnType } from "@calcom/features/bookings/Booker/hooks/useBookingForm";
 import { getQueryParam } from "@calcom/features/bookings/Booker/utils/query-param";
@@ -137,24 +136,6 @@ export const useBookings = ({ event, hashedLink, bookingForm, metadata, isBookin
     mutationFn: createBooking,
     onSuccess: (booking) => {
       if (booking.isDryRun) {
-        if (isRescheduling) {
-          sdkActionManager?.fire(
-            "dryRunRescheduleBookingSuccessfulV2",
-            getDryRunRescheduleBookingSuccessfulEventPayload({
-              ...booking,
-              isRecurring: false,
-            })
-          );
-        } else {
-          sdkActionManager?.fire(
-            "dryRunBookingSuccessfulV2",
-            getDryRunBookingSuccessfulEventPayload({
-              ...booking,
-              isRecurring: false,
-            })
-          );
-        }
-
         router.push("/booking/dry-run-successful");
         return;
       }
@@ -192,49 +173,6 @@ export const useBookings = ({ event, hashedLink, bookingForm, metadata, isBookin
         : duration && event.data?.metadata?.multipleDuration?.includes(duration)
           ? duration
           : event.data?.length;
-
-      if (isRescheduling) {
-        sdkActionManager?.fire("rescheduleBookingSuccessful", {
-          booking: booking,
-          eventType: event.data,
-          date: booking?.startTime?.toString() || "",
-          duration: validDuration,
-          organizer: {
-            name: users?.[0]?.name || "Nameless",
-            email: booking?.userPrimaryEmail || booking.user?.email || "Email-less",
-            timeZone: booking.user?.timeZone || "Europe/London",
-          },
-          confirmed: !(booking.status === BookingStatus.PENDING && event.data?.requiresConfirmation),
-        });
-        sdkActionManager?.fire(
-          "rescheduleBookingSuccessfulV2",
-          getRescheduleBookingSuccessfulEventPayload({
-            ...booking,
-            isRecurring: false,
-          })
-        );
-      } else {
-        sdkActionManager?.fire("bookingSuccessful", {
-          booking: booking,
-          eventType: event.data,
-          date: booking?.startTime?.toString() || "",
-          duration: validDuration,
-          organizer: {
-            name: users?.[0]?.name || "Nameless",
-            email: booking?.userPrimaryEmail || booking.user?.email || "Email-less",
-            timeZone: booking.user?.timeZone || "Europe/London",
-          },
-          confirmed: !(booking.status === BookingStatus.PENDING && event.data?.requiresConfirmation),
-        });
-
-        sdkActionManager?.fire(
-          "bookingSuccessfulV2",
-          getBookingSuccessfulEventPayload({
-            ...booking,
-            isRecurring: false,
-          })
-        );
-      }
 
       if (paymentUid) {
         router.push(
@@ -312,30 +250,6 @@ export const useBookings = ({ event, hashedLink, bookingForm, metadata, isBookin
       const booking = bookings[0] || {};
 
       if (booking.isDryRun) {
-        if (isRescheduling) {
-          sdkActionManager?.fire("dryRunRescheduleBookingSuccessfulV2", {
-            ...getDryRunRescheduleBookingSuccessfulEventPayload({
-              ...booking,
-              isRecurring: true,
-            }),
-            allBookings: bookings.map((booking) => ({
-              startTime: booking.startTime,
-              endTime: booking.endTime,
-            })),
-          });
-        } else {
-          sdkActionManager?.fire("dryRunBookingSuccessfulV2", {
-            ...getDryRunBookingSuccessfulEventPayload({
-              ...booking,
-              isRecurring: true,
-            }),
-            allBookings: bookings.map((booking) => ({
-              startTime: booking.startTime,
-              endTime: booking.endTime,
-            })),
-          });
-        }
-
         router.push("/booking/dry-run-successful");
         return;
       }
@@ -355,31 +269,6 @@ export const useBookings = ({ event, hashedLink, bookingForm, metadata, isBookin
         formerTime:
           isRescheduling && bookingData?.startTime ? dayjs(bookingData.startTime).toString() : undefined,
       };
-
-      if (isRescheduling) {
-        // NOTE: It is recommended to define the event payload in the argument itself to provide a better type safety.
-        sdkActionManager?.fire("rescheduleBookingSuccessfulV2", {
-          ...getRescheduleBookingSuccessfulEventPayload({
-            ...booking,
-            isRecurring: true,
-          }),
-          allBookings: bookings.map((booking) => ({
-            startTime: booking.startTime,
-            endTime: booking.endTime,
-          })),
-        });
-      } else {
-        sdkActionManager?.fire("bookingSuccessfulV2", {
-          ...getBookingSuccessfulEventPayload({
-            ...booking,
-            isRecurring: true,
-          }),
-          allBookings: bookings.map((booking) => ({
-            startTime: booking.startTime,
-            endTime: booking.endTime,
-          })),
-        });
-      }
 
       bookingSuccessRedirect({
         successRedirectUrl: event?.data?.successRedirectUrl || "",

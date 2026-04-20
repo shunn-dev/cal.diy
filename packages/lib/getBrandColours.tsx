@@ -1,5 +1,3 @@
-import { useBrandColors } from "@calcom/embed-core/embed-iframe";
-
 import { DEFAULT_DARK_BRAND_COLOR, DEFAULT_LIGHT_BRAND_COLOR } from "./constants";
 
 const BRAND_COLOR = DEFAULT_LIGHT_BRAND_COLOR;
@@ -176,10 +174,6 @@ const useGetBrandingColours = ({
   lightVal: string | undefined | null;
   darkVal: string | undefined | null;
 }) => {
-  const embedBrandingColors = useBrandColors();
-
-  lightVal = embedBrandingColors.brandColor || lightVal;
-
   // convert to 6 digit equivalent if 3 digit code is entered
   lightVal = normalizeHexCode(lightVal, false);
 

@@ -103,7 +103,6 @@
     "NEXT_PUBLIC_COMPANY_NAME",
     "NEXT_PUBLIC_LOGGER_LEVEL",
     "NEXT_PUBLIC_DISABLE_SIGNUP",
-    "NEXT_PUBLIC_EMBED_LIB_URL",
     "NEXT_PUBLIC_FORMBRICKS_HOST_URL",
     "NEXT_PUBLIC_FORMBRICKS_ENVIRONMENT_ID",
     "NEXT_PUBLIC_HOSTED_CAL_FEATURES",
@@ -220,11 +219,6 @@
     "CLOUDFLARE_ZONE_ID",
     "CLOUDFLARE_VERCEL_CNAME",
     "CLOUDFLARE_DNS",
-    "EMBED_PUBLIC_EMBED_FINGER_PRINT",
-    "EMBED_PUBLIC_EMBED_VERSION",
-    "EMBED_PUBLIC_WEBAPP_URL",
-    "EMBED_PUBLIC_VERCEL_URL",
-    "EMBED_PUBLIC_EMBED_LIB_URL",
     "NEXT_PUBLIC_ENABLE_PROFILE_SWITCHER",
     "NEXT_PUBLIC_QUERY_AVAILABLE_SLOTS_INTERVAL_SECONDS",
     "NEXT_PUBLIC_QUERY_RESERVATION_INTERVAL_SECONDS",
@@ -634,20 +628,6 @@
       ]
     },
     "start": {
-      "outputs": [
-        "dist/**",
-        "build/**"
-      ]
-    },
-    "embed-tests": {
-      "cache": false,
-      "outputs": [
-        "dist/**",
-        "build/**"
-      ]
-    },
-    "embed-tests-quick": {
-      "cache": false,
       "outputs": [
         "dist/**",
         "build/**"

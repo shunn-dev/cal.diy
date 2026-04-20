@@ -2,8 +2,6 @@ import process from "node:process";
 import BookingPageTagManager from "@calcom/app-store/BookingPageTagManager";
 import { useIsPlatformBookerEmbed } from "@calcom/atoms/hooks/useIsPlatformBookerEmbed";
 import dayjs from "@calcom/dayjs";
-import { useEmbedUiConfig } from "@calcom/embed-core/embed-iframe";
-import { updateEmbedBookerState } from "@calcom/embed-core/src/embed-iframe";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import {
   fadeInLeft,
@@ -18,7 +16,6 @@ import { getQueryParam } from "@calcom/features/bookings/Booker/utils/query-para
 import { Header } from "@calcom/features/bookings/components/Header";
 import { BookerSection } from "@calcom/features/bookings/components/Section";
 import { Dialog } from "@calcom/features/components/controlled-dialog";
-import { scrollIntoViewSmooth } from "@calcom/lib/browser/browser.utils";
 import {
   CLOUDFLARE_SITE_ID,
   CLOUDFLARE_USE_TURNSTILE_IN_BOOKER,
@@ -104,15 +101,12 @@ const BookerComponent = ({
 
   const {
     shouldShowFormInDialog,
-    hasDarkBackground,
     extraDays,
     columnViewExtraDays,
     isMobile,
     layout,
     hideEventTypeDetails,
-    isEmbed,
     bookerLayouts,
-    slotsViewOnSmallScreen,
   } = bookerLayout;
 
   const [seatedEventData, setSeatedEventData] = useBookerStoreContext(
@@ -170,21 +164,9 @@ const BookerComponent = ({
   const { overlayBusyDates, isOverlayCalendarEnabled, connectedCalendars, onToggleCalendar } = calendars;
 
   const scrolledToTimeslotsOnce = useRef(false);
-  const embedUiConfig = useEmbedUiConfig();
   const scrollToTimeSlots = () => {
-    // Don't scroll if slots view on small screen is enabled
-    if (slotsViewOnSmallScreen) {
-      return;
-    }
-
-    if (
-      isMobile &&
-      !scrolledToTimeslotsOnce.current &&
-      timeslotsRef.current &&
-      !embedUiConfig.disableAutoScroll
-    ) {
-      // eslint-disable-next-line @calcom/eslint/no-scroll-into-view-embed -- We are allowing it here because scrollToTimeSlots is called on explicit user action where it makes sense to scroll, remember that the goal is to not do auto-scroll on embed load because that ends up scrolling the embedding webpage too
-      scrollIntoViewSmooth(timeslotsRef.current, isEmbed);
+    if (isMobile && !scrolledToTimeslotsOnce.current && timeslotsRef.current) {
+      timeslotsRef.current.scrollIntoView({ behavior: "smooth" });
       scrolledToTimeslotsOnce.current = true;
     }
   };
@@ -215,8 +197,6 @@ const BookerComponent = ({
       setIsSlotSelectionModalVisible(false);
     }
   };
-
-  updateEmbedBookerState({ bookerState, slotsQuery: schedule });
 
   useEffect(() => {
     if (event.isPending) return setBookerState("loading");
@@ -334,13 +314,13 @@ const BookerComponent = ({
   return (
     <>
       {event.data && !isPlatform ? <BookingPageTagManager eventType={event.data} /> : <></>}
-      {(isBookingDryRunProp || isBookingDryRun(searchParams)) && <DryRunMessage isEmbed={isEmbed} />}
+      {(isBookingDryRunProp || isBookingDryRun(searchParams)) && <DryRunMessage />}
       <div
         className={classNames(
           // In a popup embed, if someone clicks outside the main(having main class or main tag), it closes the embed
           "main",
           "text-default flex min-h-full w-full flex-col items-center",
-          layout === BookerLayouts.MONTH_VIEW && !isEmbed && "my-20 ",
+          layout === BookerLayouts.MONTH_VIEW && "my-20 ",
           layout === BookerLayouts.MONTH_VIEW ? "overflow-visible" : "overflow-clip",
           `${customClassNames?.bookerWrapper}`
         )}>
@@ -350,11 +330,8 @@ const BookerComponent = ({
           className={classNames(
             ...getBookerSizeClassNames(layout, bookerState, hideEventTypeDetails),
             `bg-default dark:bg-cal-muted grid max-w-full items-start dark:scheme-dark sm:transition-[width] sm:duration-300 sm:motion-reduce:transition-none md:flex-row`,
-            // We remove border only when the content covers entire viewport. Because in embed, it can almost never be the case that it covers entire viewport, we show the border there
-            (layout === BookerLayouts.MONTH_VIEW || isEmbed) && "border-subtle rounded-md",
-            !isEmbed && "sm:transition-[width] sm:duration-300",
-            isEmbed && layout === BookerLayouts.MONTH_VIEW && "border-booker sm:border-booker-width",
-            !isEmbed && layout === BookerLayouts.MONTH_VIEW && `border-subtle border`,
+            // We remove border only when the content covers entire viewport.
+            layout === BookerLayouts.MONTH_VIEW && "border border-subtle rounded-md",
             `${customClassNames?.bookerContainer}`
           )}>
           <AnimatePresence>
@@ -375,23 +352,20 @@ const BookerComponent = ({
                   extraDays={layout === BookerLayouts.COLUMN_VIEW ? columnViewExtraDays.current : extraDays}
                   isMobile={isMobile}
                   nextSlots={nextSlots}
-                  renderOverlay={() => {
-                    if (isEmbed) return null;
-                    return (
-                      <OverlayCalendar
-                        isOverlayCalendarEnabled={isOverlayCalendarEnabled}
-                        connectedCalendars={connectedCalendars}
-                        overlayBusyDates={overlayBusyDates}
-                        onToggleCalendar={onToggleCalendar}
-                        hasSession={hasSession}
-                        handleClickContinue={onClickOverlayContinue}
-                        handleSwitchStateChange={onOverlaySwitchStateChange}
-                        handleClickNoCalendar={() => {
-                          onOverlayClickNoCalendar();
-                        }}
-                      />
-                    );
-                  }}
+                  renderOverlay={() => (
+                    <OverlayCalendar
+                      isOverlayCalendarEnabled={isOverlayCalendarEnabled}
+                      connectedCalendars={connectedCalendars}
+                      overlayBusyDates={overlayBusyDates}
+                      onToggleCalendar={onToggleCalendar}
+                      hasSession={hasSession}
+                      handleClickContinue={onClickOverlayContinue}
+                      handleSwitchStateChange={onOverlaySwitchStateChange}
+                      handleClickNoCalendar={() => {
+                        onOverlayClickNoCalendar();
+                      }}
+                    />
+                  )}
                 />
               )}
             </BookerSection>
@@ -438,11 +412,6 @@ const BookerComponent = ({
                         isLoading={schedule.isPending}
                         scrollToTimeSlots={scrollToTimeSlots}
                         showNoAvailabilityDialog={showNoAvailabilityDialog}
-                        onDateChange={() => {
-                          if (slotsViewOnSmallScreen) {
-                            setIsSlotSelectionModalVisible(true);
-                          }
-                        }}
                       />
                     </div>
                   )}
@@ -496,9 +465,8 @@ const BookerComponent = ({
               key="timeslots"
               area={{ default: "main", month_view: "timeslots" }}
               visible={
-                !(slotsViewOnSmallScreen && isMobile) &&
-                ((layout !== BookerLayouts.WEEK_VIEW && bookerState === "selecting_time") ||
-                  layout === BookerLayouts.COLUMN_VIEW)
+                (layout !== BookerLayouts.WEEK_VIEW && bookerState === "selecting_time") ||
+                layout === BookerLayouts.COLUMN_VIEW
               }
               className={classNames(
                 "border-subtle rtl:border-default flex h-full w-full flex-col overflow-x-auto px-5 py-3 pb-0 rtl:border-r ltr:md:border-l",
@@ -557,7 +525,6 @@ const BookerComponent = ({
             key="logo"
             className={classNames(
               "mb-6 mt-auto pt-6 [&_img]:h-[15px]",
-              hasDarkBackground ? "dark" : "",
               layout === BookerLayouts.MONTH_VIEW ? "block" : "hidden"
             )}>
             {null}

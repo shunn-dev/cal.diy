@@ -1,5 +1,3 @@
-import { updateEmbedBookerState } from "@calcom/embed-core/src/embed-iframe";
-import { sdkActionManager } from "@calcom/embed-core/src/sdk-event";
 import { useBookerStore } from "@calcom/features/bookings/Booker/store";
 import { isBookingDryRun } from "@calcom/features/bookings/Booker/utils/isBookingDryRun";
 import { getUsernameList } from "@calcom/features/eventtypes/lib/defaultEvents";
@@ -154,15 +152,6 @@ export const useSchedule = ({
   });
 
   if (isCallingApiV2Slots && !teamScheduleV2.failureReason) {
-    updateEmbedBookerState({
-      bookerState,
-      slotsQuery: teamScheduleV2,
-    });
-
-    if (teamScheduleV2.isSuccess && eventId && eventSlug) {
-      sdkActionManager?.fire("availabilityLoaded", getAvailabilityLoadedEventPayload({ eventId, eventSlug }));
-    }
-
     return {
       ...teamScheduleV2,
       /**
@@ -172,15 +161,6 @@ export const useSchedule = ({
         return teamScheduleV2.refetch();
       },
     };
-  }
-
-  updateEmbedBookerState({
-    bookerState,
-    slotsQuery: schedule,
-  });
-
-  if (schedule.isSuccess && eventId && eventSlug) {
-    sdkActionManager?.fire("availabilityLoaded", getAvailabilityLoadedEventPayload({ eventId, eventSlug }));
   }
 
   return {

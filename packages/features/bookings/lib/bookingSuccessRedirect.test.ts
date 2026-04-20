@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, test } from "vitest";
 
-import { useIsEmbed } from "@calcom/embed-core/embed-iframe";
 import { useCompatSearchParams } from "@calcom/lib/hooks/useCompatSearchParams";
 import { navigateInTopWindow } from "@calcom/lib/navigateInTopWindow";
 
@@ -22,9 +21,6 @@ vi.mock("@calcom/lib/hooks/useCompatSearchParams", () => ({
   useCompatSearchParams: vi.fn(),
 }));
 
-vi.mock("@calcom/embed-core/embed-iframe", () => ({
-  useIsEmbed: vi.fn(),
-}));
 
 // Test data constants
 const EMBED_PARAMS = ["embed", "layout", "embedType", "ui.color-scheme"];
@@ -376,8 +372,10 @@ describe("useBookingSuccessRedirect", () => {
         });
       });
 
-      it("includes cal.rerouting param from searchParams", () => {
-        vi.mocked(useCompatSearchParams).mockReturnValue(new URLSearchParams("cal.rerouting=true") as any);
+      it("includes booking.rerouting param from searchParams", () => {
+        vi.mocked(useCompatSearchParams).mockReturnValue(
+          new URLSearchParams("booking.rerouting=true") as any
+        );
 
         const bookingSuccessRedirect = useBookingSuccessRedirect();
 
@@ -389,7 +387,7 @@ describe("useBookingSuccessRedirect", () => {
         });
 
         const calledUrl = vi.mocked(navigateInTopWindow).mock.calls[0][0];
-        assertUrlSearchParams(calledUrl, { "cal.rerouting": "true" });
+        assertUrlSearchParams(calledUrl, { "booking.rerouting": "true" });
       });
     });
   });
@@ -453,9 +451,9 @@ describe("useBookingSuccessRedirect", () => {
           expectedParam: "flag.coep=true",
         },
         {
-          name: "includes cal.rerouting from searchParams",
-          searchParams: "cal.rerouting=true",
-          expectedParam: "cal.rerouting=true",
+          name: "includes booking.rerouting from searchParams",
+          searchParams: "booking.rerouting=true",
+          expectedParam: "booking.rerouting=true",
         },
       ])("$name", ({ searchParams, expectedParam }) => {
         vi.mocked(useCompatSearchParams).mockReturnValue(new URLSearchParams(searchParams) as any);

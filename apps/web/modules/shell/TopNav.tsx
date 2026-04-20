@@ -1,7 +1,6 @@
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 
-import { useIsEmbed } from "@calcom/embed-core/embed-iframe";
 import { useIsStandalone } from "@calcom/lib/hooks/useIsStandalone";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { SettingsIcon } from "@coss/ui/icons";
@@ -18,13 +17,10 @@ export function TopNavContainer() {
 }
 
 function TopNav() {
-  const isEmbed = useIsEmbed();
   const { t } = useLocale();
   return (
     <>
-      <nav
-        style={isEmbed ? { display: "none" } : {}}
-        className="bg-cal-muted/50 border-subtle sticky top-0 z-40 flex w-full items-center justify-between border-b px-4 py-1.5 backdrop-blur-lg sm:p-4 md:hidden">
+      <nav className="bg-cal-muted/50 border-subtle sticky top-0 z-40 flex w-full items-center justify-between border-b px-4 py-1.5 backdrop-blur-lg sm:p-4 md:hidden">
         <Link href="/event-types">
           <Logo />
         </Link>

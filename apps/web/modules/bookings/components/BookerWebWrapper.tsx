@@ -1,7 +1,5 @@
 "use client";
 
-import { sdkActionManager, useIsEmbed } from "@calcom/embed-core/embed-iframe";
-import { useBookerEmbedEvents } from "@calcom/embed-core/src/embed-iframe/react-hooks";
 import type { BookerProps } from "@calcom/features/bookings/Booker";
 import {
   BookerStoreProvider,
@@ -61,10 +59,6 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
     typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("bookingUid") : null;
   const timezone = searchParams?.get("cal.tz") || null;
 
-  useEffect(() => {
-    // This event isn't processed by BookingPageTagManager because BookingPageTagManager hasn't loaded when it is fired. I think we should have a queue in fire method to handle this.
-    sdkActionManager?.fire("navigatedToBooker", {});
-  }, []);
   useInitializeBookerStore({
     ...props,
     eventId: props.entity.eventTypeId ?? event?.data?.id,
@@ -130,8 +124,6 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
   });
   const slots = useSlots(event?.data ? { id: event.data.id, length: event.data.length } : null);
 
-  const isEmbed = useIsEmbed();
-
   /**
    * Prioritize dateSchedule load
    * Component will render but use data already fetched from here, and no duplicate requests will be made
@@ -157,12 +149,6 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
     bookingForm: bookerForm.bookingForm,
     metadata: metadata ?? {},
     teamMemberEmail: props.teamMemberEmail,
-  });
-
-  useBookerEmbedEvents({
-    eventId: event.data?.id,
-    eventSlug: event.data?.slug,
-    schedule,
   });
 
   const verifyCode = useVerifyCode({

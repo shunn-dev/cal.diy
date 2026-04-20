@@ -1,8 +1,6 @@
 import type { ReadonlyURLSearchParams } from "next/navigation";
 import { describe, expect, it } from "vitest";
 
-import { EmbedTheme } from "@calcom/features/embed/lib/constants";
-
 import { getThemeProviderProps } from "../getThemeProviderProps";
 import { getUniqueIdentifierForBookingPage } from "../getThemeProviderProps";
 
@@ -116,72 +114,6 @@ describe("getThemeProviderProps", () => {
       });
 
       expect(result.storageKey).toBe("booking-theme:sales");
-    });
-  });
-
-  describe("Embed Mode Theme Support", () => {
-    const embedProps = {
-      ...fnArg,
-      isEmbedMode: true,
-    };
-
-    const embedPageExpectedProps = {
-      attribute: "class",
-      nonce: "test-nonce",
-      enableColorScheme: false,
-      enableSystem: true,
-      forcedTheme: undefined,
-    };
-
-    it("should handle embed mode with default theme", () => {
-      const result = getThemeProviderProps({
-        ...embedProps,
-        embedNamespace: "ns",
-        pathname: "/free",
-      });
-      const storageKey = "embed-theme-ns:free";
-      expect(result).toEqual({
-        ...embedPageExpectedProps,
-        storageKey,
-        key: storageKey,
-      });
-    });
-
-    it("should handle embed mode with explicit theme. Must have theme name in storageKey so that different themes for different booking pages under same namespace also work", () => {
-      const searchParams = new URLSearchParams();
-      searchParams.set("theme", EmbedTheme.dark);
-      const result = getThemeProviderProps({
-        ...embedProps,
-        searchParams: searchParams as unknown as ReadonlyURLSearchParams,
-        pathname: "/free",
-        embedNamespace: "ns",
-      });
-
-      const expectedStorageKey = "embed-theme-ns:free:dark";
-
-      expect(result).toEqual({
-        ...embedPageExpectedProps,
-        storageKey: expectedStorageKey,
-        key: expectedStorageKey,
-      });
-    });
-
-    it("should not append theme suffix for auto theme as that is kind of default", () => {
-      const searchParams = new URLSearchParams();
-      searchParams.set("theme", EmbedTheme.auto);
-
-      const result = getThemeProviderProps({
-        ...embedProps,
-        searchParams: searchParams as unknown as ReadonlyURLSearchParams,
-        pathname: "/free",
-        embedNamespace: "ns",
-      });
-
-      expect(result).toEqual({
-        ...embedPageExpectedProps,
-        storageKey: "embed-theme-ns:free",
-        key: "embed-theme-ns:free",
-      });
     });
   });
 });

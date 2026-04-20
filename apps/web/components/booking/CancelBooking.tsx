@@ -1,6 +1,5 @@
 "use client";
 
-import { sdkActionManager } from "@calcom/embed-core/embed-iframe";
 import { isCancellationReasonRequired } from "@calcom/features/bookings/lib/cancellationReason";
 import { shouldChargeNoShowCancellationFee } from "@calcom/features/bookings/lib/payment/shouldChargeNoShowCancellationFee";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
@@ -300,16 +299,7 @@ export default function CancelBooking(props: Props) {
                     method: "POST",
                   });
 
-                  const bookingWithCancellationReason = {
-                    ...(bookingCancelledEventProps.booking as object),
-                    cancellationReason,
-                  } as unknown;
-
                   if (res.status >= 200 && res.status < 300) {
-                    sdkActionManager?.fire("bookingCancelled", {
-                      ...bookingCancelledEventProps,
-                      booking: bookingWithCancellationReason,
-                    });
                     refreshData();
                     if (props.onCanceled) {
                       props.onCanceled();

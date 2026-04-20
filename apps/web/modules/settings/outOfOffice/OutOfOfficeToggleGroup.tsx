@@ -1,9 +1,8 @@
 "use client";
 
-import { useCompatSearchParams } from "@calcom/embed-core/src/useCompatSearchParams";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { Select, ToggleGroup } from "@calcom/ui/components/form";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
 export enum OutOfOfficeTab {
@@ -13,7 +12,7 @@ export enum OutOfOfficeTab {
 
 export const OutOfOfficeToggleGroup = () => {
   const { t } = useLocale();
-  const searchParams = useCompatSearchParams();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
 

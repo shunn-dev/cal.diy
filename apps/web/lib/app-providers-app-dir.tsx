@@ -7,10 +7,8 @@ import { useNuqsParams } from "@lib/hooks/useNuqsParams";
 import type { WithLocaleProps } from "@lib/withLocale";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import type { AppProps as NextAppProps } from "next/app";
-import type { ReadonlyURLSearchParams } from "next/navigation";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { Session } from "next-auth";
-import { useSession } from "next-auth/react";
 import { ThemeProvider } from "next-themes";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { getThemeProviderProps } from "./getThemeProviderProps";
@@ -36,12 +34,6 @@ export type AppProps = Omit<
   err?: Error;
 };
 
-const getEmbedNamespace = (searchParams: ReadonlyURLSearchParams) => {
-  // Mostly embed query param should be available on server. Use that there.
-  // Use the most reliable detection on client
-  return typeof window !== "undefined" ? window.getEmbedNamespace() : (searchParams.get("embed") ?? null);
-};
-
 type CalcomThemeProps = Readonly<{
   isBookingPage: boolean;
   nonce: string | undefined;
@@ -50,26 +42,17 @@ type CalcomThemeProps = Readonly<{
 }>;
 
 const CalcomThemeProvider = (props: CalcomThemeProps) => {
-  // Use namespace of embed to ensure same namespaced embed are displayed with same theme. This allows different embeds on the same website to be themed differently
-  // One such example is our Embeds Demo and Testing page at http://localhost:3100
-  // Having `getEmbedNamespace` defined on window before react initializes the app, ensures that embedNamespace is available on the first mount and can be used as part of storageKey
   const searchParams = useSearchParams();
-  const embedNamespace = searchParams ? getEmbedNamespace(searchParams) : null;
-  const isEmbedMode = typeof embedNamespace === "string";
   const pathname = usePathname();
   const { key, ...themeProviderProps } = getThemeProviderProps({
     props,
-    isEmbedMode,
-    embedNamespace,
     pathname,
     searchParams,
   });
 
   return (
     <ThemeProvider key={key} {...themeProviderProps}>
-      {/* Embed Mode can be detected reliably only on client side here as there can be static generated pages as well which can't determine if it's embed mode at backend */}
-      {/* color-scheme makes background:transparent not work in iframe which is required by embed. */}
-      {typeof window !== "undefined" && !isEmbedMode && (
+      {typeof window !== "undefined" && (
         //eslint-disable-next-line react/no-unknown-property
         <style jsx global>
           {`

@@ -1,5 +1,4 @@
 import { useIsPlatform } from "@calcom/atoms/hooks/useIsPlatform";
-import { useIsEmbed } from "@calcom/embed-core/embed-iframe";
 import { useBookerStore } from "@calcom/features/bookings/Booker/store";
 import type { BookerEvent } from "@calcom/features/bookings/types";
 import { WEBAPP_URL } from "@calcom/lib/constants";
@@ -32,7 +31,6 @@ export const EventMembers = ({
 }: EventMembersProps) => {
   const username = useBookerStore((state) => state.username);
   const isDynamic = !!(username && username.indexOf("+") > -1);
-  const isEmbed = useIsEmbed();
   const isPlatform = useIsPlatform();
 
   const showMembers = schedulingType !== SchedulingType.ROUND_ROBIN;
@@ -56,9 +54,8 @@ export const EventMembers = ({
       ? []
       : [
           {
-            // We don't want booker to be able to see the list of other users or teams inside the embed
             href:
-              isEmbed || isPlatform || isPrivateLink || entity.hideProfileLink
+              isPlatform || isPrivateLink || entity.hideProfileLink
                 ? null
                 : entity.teamSlug
                   ? `${WEBAPP_URL}/team/${entity.teamSlug}`

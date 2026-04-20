@@ -10,7 +10,6 @@ import { weekdayToWeekIndex } from "@calcom/lib/dayjs";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import type { User } from "@calcom/prisma/client";
 import type { PeriodData } from "@calcom/types/Event";
-import { useSlotsViewOnSmallScreen } from "@calcom/embed-core/embed-iframe";
 
 import type { Slots } from "@calcom/features/bookings/types";
 
@@ -89,13 +88,9 @@ export const DatePicker = ({
     shallow
   );
 
-  const slotsViewOnSmallScreen = useSlotsViewOnSmallScreen();
-
   const onMonthChange = (date: Dayjs) => {
     setMonth(date.format("YYYY-MM"));
-    if (!slotsViewOnSmallScreen) {
-      setSelectedDate({ date: date.format("YYYY-MM-DD") });
-    }
+    setSelectedDate({ date: date.format("YYYY-MM-DD") });
     setDayCount(null); // Whenever the month is changed, we nullify getting X days
   };
 

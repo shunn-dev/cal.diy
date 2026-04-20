@@ -3,7 +3,6 @@ import Script from "next/script";
 import { getEventTypeAppData } from "@calcom/app-store/_utils/getEventTypeAppData";
 import { appStoreMetadata } from "@calcom/app-store/bookerAppsMetaData";
 import type { Tag } from "@calcom/app-store/types";
-import { sdkActionManager } from "@calcom/lib/sdk-event";
 import type { AppMeta } from "@calcom/types/App";
 
 import type { appDataSchemas } from "./apps.schemas.generated";
@@ -153,10 +152,4 @@ export default function BookingPageTagManager({
       })}
     </>
   );
-}
-
-if (typeof window !== "undefined") {
-  // Attach listener outside React as it has to be attached only once per page load
-  // Setup listener for all events to push to analytics apps
-  sdkActionManager?.on("*", handleEvent);
 }
