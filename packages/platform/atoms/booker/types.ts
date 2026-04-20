@@ -2,7 +2,6 @@ import type { BookerProps } from "@calcom/features/bookings/Booker";
 import type { BookerStore, CountryCode } from "@calcom/features/bookings/Booker/store";
 import type { Timezone, VIEW_TYPE } from "@calcom/features/bookings/Booker/types";
 import type { BookingCreateBody } from "@calcom/features/bookings/lib/bookingCreateBodySchema";
-import type { BookingResponse } from "@calcom/platform-libraries";
 import type {
   ApiErrorResponse,
   ApiSuccessResponse,
@@ -64,9 +63,9 @@ export type BookerPlatformWrapperAtomProps = Omit<
   } & Record<string, string | string[]>;
   handleCreateBooking?: (input: UseCreateBookingInput) => void;
   handleCreateRecurringBooking?: (input: BookingCreateBody[]) => void;
-  onCreateBookingSuccess?: (data: ApiSuccessResponse<BookingResponse>) => void;
+  onCreateBookingSuccess?: (data: any) => void;
   onCreateBookingError?: (data: ApiErrorResponse | Error) => void;
-  onCreateRecurringBookingSuccess?: (data: ApiSuccessResponse<BookingResponse[]>) => void;
+  onCreateRecurringBookingSuccess?: (data: any) => void;
   onCreateRecurringBookingError?: (data: ApiErrorResponse | Error) => void;
   onReserveSlotSuccess?: (data: ApiSuccessResponse<string>) => void;
   onReserveSlotError?: (data: ApiErrorResponse) => void;
