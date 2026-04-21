@@ -10,9 +10,7 @@ import {
   TestData,
   getDate,
 } from "@calcom/testing/lib/bookingScenario/bookingScenario";
-import {
-  expectBookingCancelledWebhookToHaveBeenFired,
-} from "@calcom/testing/lib/bookingScenario/expects";
+import { expectBookingCancelledWebhookToHaveBeenFired } from "@calcom/testing/lib/bookingScenario/expects";
 import { setupAndTeardown } from "@calcom/testing/lib/bookingScenario/setupAndTeardown";
 
 import { describe, expect, vi } from "vitest";
@@ -142,7 +140,6 @@ describe("Cancel Booking", () => {
         },
       },
     });
-
   });
 
   test("Should call processPaymentRefund", async () => {
