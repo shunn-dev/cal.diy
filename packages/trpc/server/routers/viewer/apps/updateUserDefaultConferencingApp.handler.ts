@@ -1,6 +1,6 @@
 import z from "zod";
 
-import { getUsersCredentialsIncludeServiceAccountKey } from "@calcom/app-store/credential";
+import { getUsersCredentialsIncludeServiceAccountKey } from "@calcom/lib/credential";
 import getApps from "@calcom/app-store/utils";
 import { prisma } from "@calcom/prisma";
 import { userMetadata } from "@calcom/prisma/zod-utils";

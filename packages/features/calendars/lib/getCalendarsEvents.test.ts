@@ -24,7 +24,7 @@ const mockGoogleGetAvailabilityWithTimeZones = vi.fn().mockResolvedValue([]);
 const mockOfficeGetAvailability = vi.fn().mockResolvedValue([]);
 const mockOfficeGetAvailabilityWithTimeZones = vi.fn().mockResolvedValue([]);
 
-vi.mock("@calcom/app-store/calendar.services.generated", () => {
+vi.mock("@calcom/features/calendars/lib/calendarServiceMap", () => {
   return {
     CalendarServiceMap: {
       googlecalendar: Promise.resolve({

@@ -7,7 +7,7 @@ vi.mock("@calcom/prisma", () => ({
   prisma: {},
 }));
 
-vi.mock("@calcom/app-store/delegationCredential", () => ({
+vi.mock("@calcom/lib/delegationCredential", () => ({
   enrichHostsWithDelegationCredentials: vi.fn(),
   getUsersCredentialsIncludeServiceAccountKey: vi.fn(),
   getCredentialForSelectedCalendar: vi.fn(),

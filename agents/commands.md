@@ -44,7 +44,6 @@
 - `yarn e2e` - Run end-to-end tests (Playwright)
 - `yarn e2e <filename>` - Run E2E tests for specific file
 - `yarn e2e <filename> --grep "<testName>"` - Run specific E2E test by name
-- `yarn e2e:app-store` - Run app store E2E tests
 - `yarn e2e:embed` - Run embed E2E tests
 - `yarn test-e2e` - Run database seed + E2E tests
 
@@ -61,8 +60,6 @@
 - `yarn create-app` - Create new app store integration
 - `yarn edit-app` - Edit existing app
 - `yarn delete-app` - Delete app
-- `yarn app-store:build` - Build app store
-- `yarn app-store:watch` - Watch app store for changes
 
 ## Useful Development Patterns
 

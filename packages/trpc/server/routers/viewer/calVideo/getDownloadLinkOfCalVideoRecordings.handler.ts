@@ -1,5 +1,5 @@
 /// <reference types="@calcom/types/next-auth" />
-import { getDownloadLinkOfCalVideoByRecordingId } from "@calcom/features/conferencing/lib/videoClient";
+import { getDownloadLinkOfCalVideoByRecordingId } from "@calcom/features/conferencing/videoClient";
 import { IS_SELF_HOSTED } from "@calcom/lib/constants";
 
 import { TRPCError } from "@trpc/server";

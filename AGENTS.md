@@ -118,7 +118,6 @@ packages/prisma/             # Database schema (schema.prisma) and migrations
 packages/trpc/               # tRPC API layer (routers in server/routers/)
 packages/ui/                 # Shared UI components
 packages/features/           # Feature-specific code
-packages/app-store/          # Third-party integrations
 packages/lib/                # Shared utilities
 ```
 

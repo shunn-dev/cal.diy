@@ -1,4 +1,4 @@
-import { PaymentServiceMap } from "@calcom/app-store/payment.services.generated";
+import { PaymentServiceMap } from "@calcom/features/bookings/lib/paymentServiceMap";
 import type { EventTypeAppsList } from "@calcom/app-store/utils";
 import { eventTypeMetaDataSchemaWithTypedApps } from "@calcom/app-store/zod-utils";
 import type { Fields } from "@calcom/features/bookings/lib/getBookingFields";

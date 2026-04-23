@@ -11,7 +11,7 @@
     "esModuleInterop": true,
     "experimentalDecorators": true
   },
-  "include": [".", "../types/next-auth.d.ts", "../types/tanstack-table.d.ts"],
+  "include": [".", "../types/next-auth.d.ts", "../types/tanstack-table.d.ts", "../3rdPartyIntegrations/stripe", "../3rdPartyIntegrations/apple", "../3rdPartyIntegrations/google-calendar", "../3rdPartyIntegrations/ics../3rdPartyIntegrations/dailyvideoons/dail../3rdPartyIntegrations/zoomvideo/zoom"],
   "exclude": [
     "dist",
     "build",

@@ -2,7 +2,7 @@ import { getCalendar } from "@calcom/app-store/_utils/getCalendar";
 import { CredentialRepository } from "@calcom/features/credentials/repositories/CredentialRepository";
 import { sendRequestRescheduleEmailAndSMS } from "@calcom/emails/email-manager";
 import { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
-import { deleteMeeting } from "@calcom/features/conferencing/lib/videoClient";
+import { deleteMeeting } from "@calcom/features/conferencing/videoClient";
 import { getTranslation } from "@calcom/i18n/server";
 import { CalendarEventBuilder } from "@calcom/lib/builders/CalendarEvent/builder";
 import { CalendarEventDirector } from "@calcom/lib/builders/CalendarEvent/director";

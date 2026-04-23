@@ -189,29 +189,18 @@ model EventType {
 
 model Credential {
   id           Int     @id @default(autoincrement())
-  // @@type is deprecated
-  type         String
+
   key          Json
   encryptedKey String?
   user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId       Int
-  app          App?    @relation(fields: [appId], references: [slug], onDelete: Cascade)
-  // How to make it a required column?
-  appId        String?
 
-  // paid apps
-  subscriptionId    String?
-  paymentStatus     String?
-  billingCycleStart Int?
+  destinationCalendars      DestinationCalendar[]
+  selectedCalendars         SelectedCalendar[]
+  invalid                   Boolean?                   @default(false)
+  CalendarCache             CalendarCache[]
+  references                BookingReference[]
 
-  destinationCalendars DestinationCalendar[]
-  selectedCalendars    SelectedCalendar[]
-  invalid              Boolean?              @default(false)
-  CalendarCache        CalendarCache[]
-  references           BookingReference[]
-
-  @@index([appId])
-  @@index([subscriptionId])
   @@index([invalid])
   @@index([userId])
 }
@@ -683,8 +672,6 @@ model ReminderMail {
 model Payment {
   id            Int            @id @default(autoincrement())
   uid           String         @unique
-  app           App?           @relation(fields: [appId], references: [slug], onDelete: Cascade)
-  appId         String?
   bookingId     Int
   booking       Booking?       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   amount        Int
@@ -748,39 +735,6 @@ model Session {
 
   @@index([userId])
 }
-
-enum AppCategories {
-  calendar
-  messaging
-  other
-  payment
-  video // deprecated, please use 'conferencing' instead
-  web3 // deprecated, we should no longer have any web3 apps
-  automation
-  analytics
-  // Wherever video is in use, conferencing should also be used for legacy apps can have it.
-  conferencing
-  crm
-}
-
-model App {
-  // The slug for the app store public page inside `/apps/[slug]`
-  slug        String          @id @unique
-  // The directory name for `/packages/app-store/[dirName]`
-  dirName     String          @unique
-  // Needed API Keys
-  keys        Json?
-  // One or multiple categories to which this app belongs
-  categories  AppCategories[]
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  credentials Credential[]
-  payments    Payment[]
-  enabled     Boolean         @default(false)
-
-  @@index([enabled])
-}
-
 model Feedback {
   id      Int      @id @default(autoincrement())
   date    DateTime @default(now())

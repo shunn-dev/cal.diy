@@ -88,37 +88,6 @@ const workspaces = packagedEmbedTestsOnly
               pool,
             },
           },
-
-          {
-            test: {
-              name: "@calcom/closecom",
-              include: ["packages/app-store/closecom/**/*.{test,spec}.{ts,js}"],
-              environment: "jsdom",
-              setupFiles: ["packages/app-store/closecom/test/globals.ts"],
-              pool,
-            },
-          },
-          {
-            test: {
-              globals: true,
-              name: "@calcom/app-store-core",
-              include: ["packages/app-store/*.{test,spec}.[jt]s?(x)"],
-              exclude: ["packages/app-store/delegationCredential.test.ts"],
-              environment: "jsdom",
-              setupFiles: ["packages/ui/components/test-setup.tsx"],
-              pool,
-            },
-          },
-          {
-            test: {
-              globals: true,
-              name: "@calcom/app-store-delegation-credential",
-              include: ["packages/app-store/delegationCredential.test.ts"],
-              environment: "node",
-              setupFiles: ["packages/testing/src/setupVitest.ts"],
-              pool,
-            },
-          },
           {
             test: {
               globals: true,
@@ -156,16 +125,6 @@ const workspaces = packagedEmbedTestsOnly
               include: ["apps/web/components/**/*.{test,spec}.[jt]sx"],
               environment: "jsdom",
               setupFiles: ["packages/ui/components/test-setup.tsx"],
-              pool,
-            },
-          },
-          {
-            test: {
-              globals: true,
-              name: "EventTypeAppCardInterface components",
-              include: ["packages/app-store/_components/**/*.{test,spec}.[jt]s?(x)"],
-              environment: "jsdom",
-              setupFiles: ["packages/app-store/test-setup.ts"],
               pool,
             },
           },

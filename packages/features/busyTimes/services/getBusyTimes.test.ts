@@ -15,7 +15,7 @@ vi.mock("@calcom/features/calendars/lib/CalendarManager", () => ({
   deleteEvent: vi.fn().mockResolvedValue({}),
 }));
 
-vi.mock("@calcom/app-store/delegationCredential", () => ({
+vi.mock("@calcom/lib/delegationCredential", () => ({
   enrichHostsWithDelegationCredentials: vi.fn(),
   getUsersCredentialsIncludeServiceAccountKey: vi.fn(),
   getCredentialForSelectedCalendar: vi.fn(),

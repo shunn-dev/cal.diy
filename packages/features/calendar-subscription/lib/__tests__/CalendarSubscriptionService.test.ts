@@ -9,7 +9,7 @@ vi.mock("@sentry/nextjs", () => ({
   },
 }));
 
-vi.mock("@calcom/app-store/delegationCredential", async () => {
+vi.mock("@calcom/lib/delegationCredential", async () => {
   const { getCredentialForSelectedCalendar } = await import("../__mocks__/delegationCredential");
   return {
     enrichHostsWithDelegationCredentials: vi.fn(),

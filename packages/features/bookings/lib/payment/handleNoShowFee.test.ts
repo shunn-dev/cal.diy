@@ -1,4 +1,4 @@
-import { PaymentServiceMap } from "@calcom/app-store/payment.services.generated";
+import { PaymentServiceMap } from "@calcom/features/bookings/lib/paymentServiceMap";
 import { sendNoShowFeeChargedEmail } from "@calcom/emails/billing-email-service";
 import { CredentialRepository } from "@calcom/features/credentials/repositories/CredentialRepository";
 import { ErrorCode } from "@calcom/lib/errorCodes";
@@ -7,7 +7,7 @@ import { getTranslation } from "@calcom/i18n/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { handleNoShowFee } from "./handleNoShowFee";
 
-vi.mock("@calcom/app-store/payment.services.generated", () => ({
+vi.mock("@calcom/features/bookings/lib/paymentServiceMap", () => ({
   PaymentServiceMap: {
     stripepayment: Promise.resolve({
       BuildPaymentService: vi.fn().mockImplementation(function () {

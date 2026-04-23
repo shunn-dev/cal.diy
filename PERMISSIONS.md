@@ -167,23 +167,3 @@ The following functions are used to check permissions for entities with userId a
 | canAccessEntity | Checks if user can access an entity | `{resource}.read` |
 | getEntityPermissionLevel | Gets permission level for an entity | N/A - Implementation detail |
 | canCreateEntity | Checks if user can create an entity | `{resource}.create` |
-
-### Resources Used with Entity Permission Functions
-
-| Resource | canEditEntity Usage | canAccessEntity Usage | Permission String |
-|----------|-------------------|---------------------|------------------|
-| routingForm | [packages/app-store/routing-forms/trpc/forms.handler.ts](packages/app-store/routing-forms/trpc/forms.handler.ts#L72) | [packages/app-store/routing-forms/trpc/getResponseWithFormFields.handler.ts](packages/app-store/routing-forms/trpc/getResponseWithFormFields.handler.ts#L78) | `routingForm.update`, `routingForm.read` |
-| routingForm | [packages/app-store/routing-forms/trpc/formMutation.handler.ts](packages/app-store/routing-forms/trpc/formMutation.handler.ts#L315) | | `routingForm.update` |
-| routingForm | [packages/app-store/routing-forms/api/responses/[formId].ts](packages/app-store/routing-forms/api/responses/[formId].ts#L96) | | `routingForm.update` |
-
-These functions can be used with any entity that has userId and teamId properties. When migrating to PBAC, replace these checks with appropriate permission string checks:
-
-```typescript
-// Instead of:
-if (!(await canEditEntity(form, user.id))) throw new TRPCError({ code: "UNAUTHORIZED" });
-
-// Use:
-if (!permissionMatches("routingForm.update", userPermissions)) throw new TRPCError({ code: "UNAUTHORIZED" });
-```
-
-This allows for more granular permission control and the creation of custom roles with specific permissions.

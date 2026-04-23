@@ -309,15 +309,6 @@
     "PRISMA_SCHEMA_ENGINE_BINARY"
   ],
   "tasks": {
-    "@calcom/web#copy-app-store-static": {
-      "inputs": [
-        "../../packages/app-store/**/static/**/*"
-      ],
-      "outputLogs": "new-only",
-      "outputs": [
-        "public/app-store/**"
-      ]
-    },
     "@calcom/prisma#build": {
       "cache": false,
       "dependsOn": [
@@ -349,11 +340,6 @@
         "@calcom/prisma#db-up"
       ]
     },
-    "@calcom/app-store#build:types": {
-      "outputs": [
-        "types/**"
-      ]
-    },
     "@calcom/trpc#build": {
       "dependsOn": [
         "@calcom/prisma#post-install"
@@ -364,8 +350,7 @@
     },
     "@calcom/web#build": {
       "dependsOn": [
-        "^build",
-        "copy-app-store-static"
+        "^build"
       ],
       "outputs": [
         ".next/**"
@@ -507,15 +492,13 @@
     },
     "@calcom/web#dev": {
       "dependsOn": [
-        "//#env-check:common",
-        "//#env-check:app-store"
+        "//#env-check:common"
       ],
       "cache": false
     },
     "dev": {
       "dependsOn": [
-        "//#env-check:common",
-        "//#env-check:app-store"
+        "//#env-check:common"
       ],
       "cache": false
     },
@@ -558,8 +541,7 @@
     },
     "dx": {
       "dependsOn": [
-        "//#env-check:common",
-        "//#env-check:app-store"
+        "//#env-check:common"
       ],
       "cache": false
     },
@@ -680,16 +662,6 @@
       ],
       "outputs": [
         "./.env"
-      ]
-    },
-    "//#env-check:app-store": {
-      "cache": false,
-      "inputs": [
-        "./.env.appStore.example",
-        "./.env.appStore"
-      ],
-      "outputs": [
-        "./.env.appStore"
       ]
     },
     "//#test": {

@@ -1,4 +1,4 @@
-import { createPaymentLink } from "@calcom/app-store/stripepayment/lib/client";
+import { createPaymentLink } from "@calcom/stripepayment/client";
 import { sendAwaitingPaymentEmailAndSMS } from "@calcom/emails/email-manager";
 import { getBooking } from "@calcom/features/bookings/lib/payment/getBooking";
 import { PrismaBookingPaymentRepository } from "@calcom/features/bookings/repositories/PrismaBookingPaymentRepository";

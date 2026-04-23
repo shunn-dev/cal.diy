@@ -17,7 +17,7 @@ vi.mock("@calcom/app-store/utils", () => ({
   }),
 }));
 
-vi.mock("@calcom/app-store/_utils/getCalendar", () => ({
+vi.mock("@calcom/features/calendars/lib/getCalendar", () => ({
   getCalendar: vi.fn().mockReturnValue(null),
 }));
 

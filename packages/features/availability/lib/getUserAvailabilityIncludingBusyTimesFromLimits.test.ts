@@ -13,7 +13,7 @@ vi.mock("@calcom/features/busyTimes/lib/getBusyTimesFromLimits", () => ({
   getBusyTimesFromTeamLimits: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock("@calcom/app-store/_utils/getCalendar", () => ({
+vi.mock("@calcom/features/calendars/lib/getCalendar", () => ({
   getCalendar: vi.fn(),
 }));
 

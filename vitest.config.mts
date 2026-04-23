@@ -53,11 +53,6 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: [
-      // Mock generated files that may not exist in CI (must come before general aliases)
-      {
-        find: "@calcom/web/public/app-store/svg-hashes.json",
-        replacement: path.resolve(__dirname, "vitest-mocks/svg-hashes.json"),
-      },
       {
         find: /^\.\/tailwind\.generated\.css\?inline$/,
         replacement: path.resolve(__dirname, "vitest-mocks/tailwind.generated.css"),

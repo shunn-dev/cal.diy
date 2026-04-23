@@ -1,5 +1,5 @@
 import process from "node:process";
-import { enrichUserWithDelegationCredentials } from "@calcom/app-store/delegationCredential";
+import { enrichUserWithDelegationCredentials } from "@calcom/lib/delegationCredential";
 import { getCalEventResponses } from "@calcom/features/bookings/lib/getCalEventResponses";
 import {
   type EventTypeBrandingData,

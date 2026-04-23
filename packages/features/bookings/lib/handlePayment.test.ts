@@ -8,7 +8,7 @@ vi.mock("@calcom/app-store/zod-utils", () => ({
   },
 }));
 
-vi.mock("@calcom/app-store/payment.services.generated", () => ({
+vi.mock("@calcom/features/bookings/lib/paymentServiceMap", () => ({
   PaymentServiceMap: {
     stripepayment: Promise.resolve({
       BuildPaymentService: () => ({

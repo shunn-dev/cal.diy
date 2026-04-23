@@ -1,4 +1,4 @@
-import { getUsersCredentialsIncludeServiceAccountKey } from "@calcom/app-store/credential";
+import { getUsersCredentialsIncludeServiceAccountKey } from "@calcom/lib/credential";
 import {
   getCalendarCredentials,
   getConnectedCalendars,

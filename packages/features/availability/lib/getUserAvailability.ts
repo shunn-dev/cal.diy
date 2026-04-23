@@ -1,9 +1,7 @@
 import type { Dayjs } from "@calcom/dayjs";
 import dayjs from "@calcom/dayjs";
 import type { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
-import {
-  getBusyTimesFromLimits,
-} from "@calcom/features/busyTimes/lib/getBusyTimesFromLimits";
+import { getBusyTimesFromLimits } from "@calcom/features/busyTimes/lib/getBusyTimesFromLimits";
 import { getBusyTimesService } from "@calcom/features/di/containers/BusyTimes";
 import type { EventTypeRepository } from "@calcom/features/eventtypes/repositories/eventTypeRepository";
 import type { PrismaHolidayRepository } from "@calcom/features/holidays/repositories/PrismaHolidayRepository";
@@ -23,11 +21,7 @@ import logger from "@calcom/lib/logger";
 import { safeStringify } from "@calcom/lib/safeStringify";
 import { withReporting } from "@calcom/lib/sentryWrapper";
 import { UserWithSelectedCalendars } from "@calcom/lib/server/withSelectedCalendars";
-import type {
-  OutOfOfficeEntry,
-  OutOfOfficeReason,
-  User,
-} from "@calcom/prisma/client";
+import type { OutOfOfficeEntry, OutOfOfficeReason, User } from "@calcom/prisma/client";
 import { EventTypeMetaDataSchema } from "@calcom/prisma/zod-utils";
 import type { CalendarFetchMode, EventBusyDetails, IntervalLimitUnit } from "@calcom/types/Calendar";
 import type { TimeRange, WorkingHours as WorkingHoursWithUserId } from "@calcom/types/schedule";
@@ -134,9 +128,7 @@ export class UserAvailabilityService {
   }
 
   /** This should be called getUsersWorkingHoursAndBusySlots (...and remaining seats, and final timezone) */
-  async _getUserAvailabilityFromEventType(
-    params: GetUserAvailabilityParams & {eventType: NonNullable<EventType>;},
-  ): Promise<GetUserAvailabilityResult> {
+  async _getUserAvailabilityFromEventType(params: GetUserAvailabilityParams & {eventType: NonNullable<EventType>;}): Promise<GetUserAvailabilityResult> {
     const {
       dateFrom,
       dateTo,
@@ -155,16 +147,15 @@ export class UserAvailabilityService {
       throw new HttpError({ statusCode: 400, message: ErrorCode.AvailabilityNotFoundInSchedule });
     }
 
-    let finalTimezone: string = eventType.owner.timeZone;
+    const finalTimezone: string = eventType.owner.timeZone;
 
     const workingHours = getWorkingHours({ timeZone: finalTimezone }, availability);
 
-    const outOfOfficeDays =
-      (await this.dependencies.oooRepo.findUserOOODays({
-        userId: eventType.owner.id,
-        dateFrom: dateFrom.toISOString(),
-        dateTo: dateTo.toISOString(),
-      }));
+    const outOfOfficeDays = await this.dependencies.oooRepo.findUserOOODays({
+      userId: eventType.owner.id,
+      dateFrom: dateFrom.toISOString(),
+      dateTo: dateTo.toISOString(),
+    });
 
     const datesOutOfOffice: IOutOfOfficeData = this.calculateOutOfOfficeRanges(outOfOfficeDays, availability);
 
@@ -186,16 +177,16 @@ export class UserAvailabilityService {
       endDate?: Dayjs;
       timeZone: string;
     }[] = eventType.owner.travelSchedules.map((schedule) => {
-          let endDate: Dayjs | undefined;
-          if (schedule.endDate) {
-            endDate = dayjs(schedule.endDate);
-          }
-          return {
-            startDate: dayjs(schedule.startDate),
-            endDate,
-            timeZone: schedule.timeZone,
-          };
-        });
+      let endDate: Dayjs | undefined;
+      if (schedule.endDate) {
+        endDate = dayjs(schedule.endDate);
+      }
+      return {
+        startDate: dayjs(schedule.startDate),
+        endDate,
+        timeZone: schedule.timeZone,
+      };
+    });
 
     const { dateRanges, oooExcludedDateRanges } = buildDateRanges({
       dateFrom,
@@ -226,17 +217,17 @@ export class UserAvailabilityService {
       ? eventType.owner.allSelectedCalendars.filter((calendar) => calendar.eventTypeId === eventType.id)
       : eventType.owner.userLevelSelectedCalendars;
 
-    let busyTimesFromLimits = await getBusyTimesFromLimits(
-        bookingLimits,
-        durationLimits,
-        dateFrom.tz(finalTimezone),
-        dateTo.tz(finalTimezone),
-        duration,
-        eventType,
-        [],
-        finalTimezone,
-        undefined
-      );
+    const busyTimesFromLimits = await getBusyTimesFromLimits(
+      bookingLimits,
+      durationLimits,
+      dateFrom.tz(finalTimezone),
+      dateTo.tz(finalTimezone),
+      duration,
+      eventType,
+      [],
+      finalTimezone,
+      undefined
+    );
 
     let busyTimes = [];
     try {
@@ -286,8 +277,7 @@ export class UserAvailabilityService {
       ? detailedBusyTimesWithSource
       : detailedBusyTimesWithSource.map(({ source, ...rest }) => rest);
 
-    log.debug(
-      `EventType: ${eventType.id} | User: ${eventType.owner.username} (ID: ${eventType.owner.id})`);
+    log.debug(`EventType: ${eventType.id} | User: ${eventType.owner.username} (ID: ${eventType.owner.id})`);
 
     const formattedBusyTimes = detailedBusyTimes.map((busy) => ({
       start: dayjs(busy.start),

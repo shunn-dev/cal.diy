@@ -230,10 +230,6 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["../app-store/**"],
-                    "message": "lib package should not import from app-store to avoid circular dependencies."
-                  },
-                  {
                     "group": ["../features/**"],
                     "message": "lib package should not import from features to avoid circular dependencies."
                   },
@@ -267,30 +263,6 @@
               "options": {
                 "match": "REPOSITORY-FILES-NOT-ALLOWED-IN-PACKAGES-LIB[.](.+)",
                 "filenameCases": ["camelCase"]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["packages/app-store/**/*.{ts,tsx,js,jsx,mts,mjs,cjs,cts}"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": ["../features/**"],
-                    "message": "app-store package should not import from features to avoid circular dependencies."
-                  },
-                  {
-                    "group": ["../trpc/**"],
-                    "message": "app-store package should not import from trpc to avoid circular dependencies."
-                  }
-                ]
               }
             }
           }

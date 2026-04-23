@@ -15,8 +15,6 @@ The dependency hierarchy (from lowest to highest):
 ```
 packages/lib (lowest - no feature dependencies)
   ↓
-packages/app-store
-  ↓
 packages/features
   ↓
 packages/trpc
@@ -34,11 +32,10 @@ apps/web (highest - can depend on all packages)
 ### `packages/lib`
 
 **Rules:**
-1. No files in `packages/lib` import from `@calcom/app-store` or `../app-store/**`
-2. No files in `packages/lib` import from `@calcom/features` or `../features/**`
-3. No files in `packages/lib` import from `@calcom/trpc` or `../trpc/**`
-4. No files in `packages/lib` import from `@trpc/server`
-5. **BONUS:** No repository files allowed in `packages/lib` (repositories belong in features or app-store)
+1. No files in `packages/lib` import from `@calcom/features` or `../features/**`
+2. No files in `packages/lib` import from `@calcom/trpc` or `../trpc/**`
+3. No files in `packages/lib` import from `@trpc/server`
+4. **BONUS:** No repository files allowed in `packages/lib`
 
 **Incorrect:**
 
@@ -46,9 +43,6 @@ apps/web (highest - can depend on all packages)
 // Bad - lib importing from features
 import { getBooking } from "@calcom/features/bookings";
 import { EventRepository } from "@calcom/features/events/repositories";
-
-// Bad - lib importing from app-store
-import { googleCalendarHandler } from "@calcom/app-store/googlecalendar";
 
 // Bad - lib importing from trpc
 import { router } from "@calcom/trpc/server/trpc";
@@ -61,31 +55,6 @@ import { router } from "@calcom/trpc/server/trpc";
 import { logger } from "@calcom/lib/logger";
 import { prisma } from "@calcom/prisma";
 import type { User } from "@prisma/client";
-```
-
-### `packages/app-store`
-
-**Rules:**
-6. No files in `packages/app-store` import from `@calcom/features` or `../features/**`
-7. No files in `packages/app-store` import from `@calcom/trpc` or `../trpc/**`
-
-**Incorrect:**
-
-```typescript
-// Bad - app-store importing from features
-import { BookingService } from "@calcom/features/bookings/services";
-
-// Bad - app-store importing from trpc
-import { publicProcedure } from "@calcom/trpc/server/trpc";
-```
-
-**Correct:**
-
-```typescript
-// Good - app-store imports from lib and prisma
-import { logger } from "@calcom/lib/logger";
-import { prisma } from "@calcom/prisma";
-import type { Credential } from "@prisma/client";
 ```
 
 ### `packages/features`
@@ -109,10 +78,9 @@ import { WebComponent } from "../../apps/web/components/WebComponent";
 **Correct:**
 
 ```typescript
-// Good - features import from lib, app-store, and prisma
+// Good - features import from lib, and prisma
 import { logger } from "@calcom/lib/logger";
 import { prisma } from "@calcom/prisma";
-import { googleCalendarHandler } from "@calcom/app-store/googlecalendar";
 ```
 
 ### `packages/trpc`

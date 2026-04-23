@@ -53,7 +53,7 @@ function getOrCreateCalendarServiceMock(key: string): ReturnType<typeof vi.fn> {
   return calendarServiceConstructorMocks[key];
 }
 
-vi.mock("@calcom/app-store/calendar.services.generated", () => ({
+vi.mock("@calcom/features/calendars/lib/calendarServiceMap", () => ({
   CalendarServiceMap: new Proxy({} as Record<string, Promise<{ default: ReturnType<typeof vi.fn> }>>, {
     get(_target, prop: string) {
       if (typeof prop === "symbol") return undefined;
@@ -64,7 +64,7 @@ vi.mock("@calcom/app-store/calendar.services.generated", () => ({
 
 const mockVideoAdapterRegistry: Record<string, unknown> = {};
 
-vi.mock("@calcom/app-store/video.adapters.generated", () => ({
+vi.mock("@calcom/features/conferencing/videoAdapterMap", () => ({
   VideoApiAdapterMap: new Proxy(
     {},
     {

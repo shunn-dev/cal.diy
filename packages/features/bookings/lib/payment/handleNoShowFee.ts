@@ -1,4 +1,4 @@
-import { PaymentServiceMap } from "@calcom/app-store/payment.services.generated";
+import { PaymentServiceMap } from "@calcom/features/bookings/lib/paymentServiceMap";
 import { eventTypeMetaDataSchemaWithTypedApps } from "@calcom/app-store/zod-utils";
 import dayjs from "@calcom/dayjs";
 import { sendNoShowFeeChargedEmail } from "@calcom/emails/billing-email-service";

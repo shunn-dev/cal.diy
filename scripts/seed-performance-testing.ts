@@ -4,10 +4,6 @@
  *  Run it as `npx ts-node --transpile-only ./seed-performance-testing.ts`
  */
 import { uuid } from "short-uuid";
-
-import dailyMeta from "@calcom/app-store/dailyvideo/_metadata";
-import googleMeetMeta from "@calcom/app-store/googlevideo/_metadata";
-import zoomMeta from "@calcom/app-store/zoomvideo/_metadata";
 import dayjs from "@calcom/dayjs";
 import { BookingStatus } from "@calcom/prisma/enums";
 
@@ -74,24 +70,6 @@ async function _createManyDifferentUsersWithDifferentEventTypesAndBookings({
           slug: "in-person",
           length: 60,
           locations: [{ type: "inPerson", address: "London" }],
-        },
-        {
-          title: "Zoom Event",
-          slug: "zoom",
-          length: 60,
-          locations: [{ type: zoomMeta.appData?.location?.type }],
-        },
-        {
-          title: "Daily Event",
-          slug: "daily",
-          length: 60,
-          locations: [{ type: dailyMeta.appData?.location?.type }],
-        },
-        {
-          title: "Google Meet",
-          slug: "google-meet",
-          length: 60,
-          locations: [{ type: googleMeetMeta.appData?.location?.type }],
         },
         {
           title: "Yoga class",
@@ -276,27 +254,6 @@ async function createAUserWithManyBookings() {
         slug: "paid",
         length: 60,
         price: 100,
-        _numBookings: 100,
-      },
-      {
-        title: "Zoom Event",
-        slug: "zoom",
-        length: 60,
-        locations: [{ type: zoomMeta.appData?.location?.type }],
-        _numBookings: 100,
-      },
-      {
-        title: "Daily Event",
-        slug: "daily",
-        length: 60,
-        locations: [{ type: dailyMeta.appData?.location?.type }],
-        _numBookings: 100,
-      },
-      {
-        title: "Google Meet",
-        slug: "google-meet",
-        length: 60,
-        locations: [{ type: googleMeetMeta.appData?.location?.type }],
         _numBookings: 100,
       },
       {

@@ -1,5 +1,5 @@
 import { prisma } from "@calcom/prisma/__mocks__/prisma";
-import { getCalendar } from "@calcom/app-store/_utils/getCalendar";
+import { getCalendar } from "@calcom/features/calendars/lib/getCalendar";
 import type { CalendarEvent } from "@calcom/types/Calendar";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -13,7 +13,7 @@ vi.mock("@calcom/prisma", () => ({
   prisma,
 }));
 
-vi.mock("@calcom/app-store/_utils/getCalendar", () => ({
+vi.mock("@calcom/features/calendars/lib/getCalendar", () => ({
   getCalendar: vi.fn(),
 }));
 
@@ -30,7 +30,7 @@ vi.mock("@calcom/lib/CalEventParser", () => ({
   getRichDescription: vi.fn(() => "Test description"),
 }));
 
-vi.mock("@calcom/app-store/delegationCredential", () => ({
+vi.mock("@calcom/lib/delegationCredential", () => ({
   enrichHostsWithDelegationCredentials: vi.fn(),
   getUsersCredentialsIncludeServiceAccountKey: vi.fn(),
   getCredentialForSelectedCalendar: vi.fn(),

@@ -74,7 +74,6 @@ packages/prisma/enums
 
 # Builds
 dist
-packages/app-store/types
 
 # Linting
 lint-results

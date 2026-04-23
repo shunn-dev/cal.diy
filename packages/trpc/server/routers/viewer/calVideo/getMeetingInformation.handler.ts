@@ -1,4 +1,4 @@
-import { VideoApiAdapterMap } from "@calcom/app-store/video.adapters.generated";
+import { VideoApiAdapterMap } from "@calcom/features/conferencing/videoAdapterMap";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
 
 import { TRPCError } from "@trpc/server";

@@ -1,4 +1,4 @@
-import { enrichUsersWithDelegationCredentials } from "@calcom/app-store/delegationCredential";
+import { enrichUsersWithDelegationCredentials } from "@calcom/lib/delegationCredential";
 import { getQualifiedHostsService } from "@calcom/features/di/containers/QualifiedHosts";
 import { ProfileRepository } from "@calcom/features/profile/repositories/ProfileRepository";
 import { withSelectedCalendars } from "@calcom/features/users/repositories/UserRepository";

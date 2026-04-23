@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import { getRoomNameFromRecordingId, getBatchProcessorJobAccessLink } from "@calcom/app-store/dailyvideo/lib";
+import { getRoomNameFromRecordingId, getBatchProcessorJobAccessLink } from "@calcom/features/conferencing/integrations/daily";
 import { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
 import {
   sendDailyVideoRecordingEmails,

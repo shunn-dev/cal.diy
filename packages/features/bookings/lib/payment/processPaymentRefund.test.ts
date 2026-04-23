@@ -2,14 +2,14 @@ import prismock from "@calcom/testing/lib/__mocks__/prisma";
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-import { getPaymentAppData } from "@calcom/app-store/_utils/payments/getPaymentAppData";
+import { getPaymentAppData } from "@calcom/features/bookings/lib/payment/getPaymentAppData";
 import dayjs from "@calcom/dayjs";
 import { RefundPolicy } from "@calcom/lib/payment/types";
 
 import { handlePaymentRefund } from "./handlePaymentRefund";
 import { processPaymentRefund } from "./processPaymentRefund";
 
-vi.mock("@calcom/app-store/_utils/payments/getPaymentAppData", () => ({
+vi.mock("@calcom/features/bookings/lib/payment/getPaymentAppData", () => ({
   getPaymentAppData: vi.fn(),
 }));
 

@@ -1,8 +1,5 @@
 import { createHash } from "node:crypto";
 import process from "node:process";
-import dailyMeta from "@calcom/app-store/dailyvideo/_metadata";
-import googleMeetMeta from "@calcom/app-store/googlevideo/_metadata";
-import zoomMeta from "@calcom/app-store/zoomvideo/_metadata";
 import dayjs from "@calcom/dayjs";
 import { hashPassword } from "@calcom/lib/auth/hashPassword";
 import { DEFAULT_SCHEDULE, getAvailabilityFromSchedule } from "@calcom/lib/availability";
@@ -15,7 +12,6 @@ import type { Ensure } from "@calcom/types/utils";
 import { uuid } from "short-uuid";
 import type z from "zod";
 import type { teamMetadataSchema } from "../packages/prisma/zod-utils";
-import mainAppStore from "./seed-app-store";
 import mainHugeEventTypesSeed from "./seed-huge-event-types";
 import { createOAuthClientForUser, createUserAndEventType } from "./seed-utils";
 
@@ -773,24 +769,6 @@ async function main() {
         locations: [{ type: "inPerson", address: "London" }],
       },
       {
-        title: "Zoom Event",
-        slug: "zoom",
-        length: 60,
-        locations: [{ type: zoomMeta.appData?.location?.type }],
-      },
-      {
-        title: "Daily Event",
-        slug: "daily",
-        length: 60,
-        locations: [{ type: dailyMeta.appData?.location?.type }],
-      },
-      {
-        title: "Google Meet",
-        slug: "google-meet",
-        length: 60,
-        locations: [{ type: googleMeetMeta.appData?.location?.type }],
-      },
-      {
         title: "Yoga class",
         slug: "yoga-class",
         length: 30,
@@ -1413,7 +1391,6 @@ async function main() {
 async function runSeed() {
   await prisma.$connect();
 
-  await mainAppStore();
   await main();
   await mainHugeEventTypesSeed();
 }

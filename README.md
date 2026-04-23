@@ -581,20 +581,6 @@ docker-calcom-1  | @calcom/web:start: }
 10. The key will be created and you will be redirected back to the Credentials page. Select the newly generated client ID under OAuth 2.0 Client IDs.
 11. Select Download JSON. Copy the contents of this file and paste the entire JSON string in the `.env` file as the value for `GOOGLE_API_CREDENTIALS` key.
 
-#### _Adding google calendar to Cal.diy App Store_
-
-After adding Google credentials, you can now Google Calendar App to the app store.
-You can repopulate the App store by running
-
-```
-cd packages/prisma
-yarn seed-app-store
-```
-
-You will need to complete a few more steps to activate Google Calendar App.
-Make sure to complete section "Obtaining the Google API Credentials". After that do the
-following
-
 1. Add extra redirect URL `<Cal.diy URL>/api/auth/callback/google`
 1. Under 'OAuth consent screen', click "PUBLISH APP"
 
@@ -655,10 +641,6 @@ following
 9. Click the "Save" button at the bottom footer.
 10. You're good to go. Now you can see any booking in Cal.diy created as a meeting in HubSpot for your contacts.
 
-### Obtaining Webex Client ID and Secret
-
-[See Webex Readme](./packages/app-store/webex/)
-
 ### Obtaining ZohoCRM Client ID and Secret
 
 1. Open [Zoho API Console](https://api-console.zoho.com/) and sign into your account, or create a new one.
@@ -671,18 +653,6 @@ following
 8. In the "Settings" section check the "Multi-DC" option if you wish to use the same OAuth credentials for all data centers.
 9. Click the "Save"/ "UPDATE" button at the bottom footer.
 10. You're good to go. Now you can easily add your ZohoCRM integration in the Cal.diy settings.
-
-### Obtaining Zoho Calendar Client ID and Secret
-
-[Follow these steps](./packages/app-store/zohocalendar/)
-
-### Obtaining Zoho Bigin Client ID and Secret
-
-[Follow these steps](./packages/app-store/zoho-bigin/)
-
-### Obtaining Pipedrive Client ID and Secret
-
-[Follow these steps](./packages/app-store/pipedrive-crm/)
 
 ### Rate Limiting with Unkey
 
