@@ -567,18 +567,6 @@ export async function getBookings({
               .whereRef("AssignmentReason.bookingId", "=", "Booking.id")
               .orderBy("AssignmentReason.createdAt", "asc")
           ).as("assignmentReasonSortedByCreatedAt"),
-          jsonObjectFrom(
-            eb
-              .selectFrom("BookingReport")
-              .select([
-                "BookingReport.id",
-                "BookingReport.reportedById",
-                "BookingReport.reason",
-                "BookingReport.description",
-                "BookingReport.createdAt",
-              ])
-              .whereRef("BookingReport.bookingUid", "=", "Booking.uid")
-          ).as("report"),
         ])
         .orderBy(orderBy.key, orderBy.order)
         .execute()

@@ -8,10 +8,8 @@ import { ZEditLocationInputSchema } from "./editLocation.schema";
 import { ZFindInputSchema } from "./find.schema";
 import { ZGetInputSchema } from "./get.schema";
 import { ZGetBookingDetailsInputSchema } from "./getBookingDetails.schema";
-import { ZGetBookingHistoryInputSchema } from "./getBookingHistory.schema";
 import { ZGetWrongAssignmentReportsInputSchema } from "./getWrongAssignmentReports.schema";
 import { ZHasWrongAssignmentReportInputSchema } from "./hasWrongAssignmentReport.schema";
-import { ZReportBookingInputSchema } from "./reportBooking.schema";
 import { ZReportWrongAssignmentInputSchema } from "./reportWrongAssignment.schema";
 import { ZRequestRescheduleInputSchema } from "./requestReschedule.schema";
 import { ZUpdateWrongAssignmentReportStatusInputSchema } from "./updateWrongAssignmentReportStatus.schema";
@@ -74,14 +72,6 @@ export const bookingsRouter = router({
     });
   }),
 
-  reportBooking: authedProcedure.input(ZReportBookingInputSchema).mutation(async ({ input, ctx }) => {
-    const { reportBookingHandler } = await import("./reportBooking.handler");
-
-    return reportBookingHandler({
-      ctx,
-      input,
-    });
-  }),
   reportWrongAssignment: authedProcedure
     .input(ZReportWrongAssignmentInputSchema)
     .mutation(async ({ input, ctx }) => {
@@ -102,14 +92,7 @@ export const bookingsRouter = router({
         input,
       });
     }),
-  getBookingHistory: authedProcedure.input(ZGetBookingHistoryInputSchema).query(async ({ input, ctx }) => {
-    const { getBookingHistoryHandler } = await import("./getBookingHistory.handler");
 
-    return getBookingHistoryHandler({
-      ctx,
-      input,
-    });
-  }),
   getWrongAssignmentReports: createTeamPbacProcedure("booking.readTeamBookings", [
     MembershipRole.ADMIN,
     MembershipRole.OWNER,

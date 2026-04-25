@@ -576,31 +576,6 @@ export class BookingRepository implements IBookingRepository {
     });
   }
 
-  async findByUidIncludeReport({ bookingUid }: { bookingUid: string }) {
-    return await this.prismaClient.booking.findUnique({
-      where: {
-        uid: bookingUid,
-      },
-      select: {
-        id: true,
-        uid: true,
-        startTime: true,
-        status: true,
-        recurringEventId: true,
-        attendees: {
-          select: {
-            email: true,
-          },
-        },
-        report: {
-          select: {
-            id: true,
-          },
-        },
-      },
-    });
-  }
-
   async findByUidForDetails({ bookingUid }: { bookingUid: string }) {
     return await this.prismaClient.booking.findUnique({
       where: {

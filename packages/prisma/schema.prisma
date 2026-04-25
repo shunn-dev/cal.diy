@@ -204,7 +204,6 @@ model EventType {
   lockedTimeZone                     String?
   requiresConfirmation               Boolean                @default(false)
   requiresConfirmationWillBlockSlot  Boolean                @default(false)
-  requiresConfirmationForFreeEmail   Boolean                @default(false)
   requiresBookerEmailVerification    Boolean                @default(false)
   canSendCalVideoTranscriptionEmails Boolean                @default(true)
 
@@ -491,7 +490,6 @@ model User {
   updatedAttributeToUsers        AttributeToUser[]             @relation("updatedBy")
   createdTranslations            EventTypeTranslation[]        @relation("CreatedEventTypeTranslations")
   updatedTranslations            EventTypeTranslation[]        @relation("UpdatedEventTypeTranslations")
-  reportedBookings               BookingReport[]               @relation("ReportedBy")
   wrongAssignmentReports         WrongAssignmentReport[]       @relation("WrongAssignmentReportedBy")
   reviewedWrongAssignmentReports WrongAssignmentReport[]       @relation("WrongAssignmentReviewedBy")
   BookingInternalNote            BookingInternalNote[]
@@ -614,7 +612,6 @@ model Team {
   roles                  Role[] // Added for Role relation
   calAiPhoneNumbers      CalAiPhoneNumber[]
   agents                 Agent[]
-  bookingReports         BookingReport[]
   wrongAssignmentReports WrongAssignmentReport[]
 
   features TeamFeatures[]
@@ -905,7 +902,6 @@ model Booking {
   creationSource         CreationSource?
   tracking               Tracking?
   expenseLogs            CreditExpenseLog[]
-  report                 BookingReport?
   wrongAssignmentReports WrongAssignmentReport[]
 
   // @@partial_index([reassignById])
@@ -2038,118 +2034,6 @@ model EventTypeTranslation {
   @@index([eventTypeId, field, targetLocale])
 }
 
-enum WatchlistType {
-  EMAIL
-  DOMAIN
-  USERNAME
-}
-
-enum WatchlistAction {
-  REPORT
-  BLOCK
-  ALERT
-}
-
-enum WatchlistSource {
-  MANUAL
-  FREE_DOMAIN_POLICY
-  SIGNUP
-}
-
-model Watchlist {
-  id             String          @id @default(uuid()) @db.Uuid
-  type           WatchlistType
-  value          String
-  description    String?
-  isGlobal       Boolean         @default(false)
-  organizationId Int?
-  action         WatchlistAction @default(REPORT)
-  source         WatchlistSource @default(MANUAL)
-  lastUpdatedAt  DateTime        @default(now())
-
-  bookingReports       BookingReport[]
-  globalBookingReports BookingReport[]  @relation("GlobalBlocklist")
-  audits               WatchlistAudit[]
-
-  @@unique([type, value, organizationId])
-  @@index([isGlobal, action, organizationId, type, value])
-}
-
-model WatchlistAudit {
-  id          String        @id @default(uuid(7)) @db.Uuid
-  type        WatchlistType
-  value       String
-  description String?
-
-  action WatchlistAction @default(REPORT)
-
-  changedAt       DateTime @default(now())
-  changedByUserId Int?
-
-  watchlistId String?    @db.Uuid
-  watchlist   Watchlist? @relation(fields: [watchlistId], references: [id], onDelete: SetNull)
-
-  @@index([watchlistId, changedAt])
-}
-
-model WatchlistEventAudit {
-  id          String          @id @default(uuid(7)) @db.Uuid
-  watchlistId String          @db.Uuid
-  eventTypeId Int
-  actionTaken WatchlistAction
-  timestamp   DateTime        @default(now())
-}
-
-enum BookingReportReason {
-  SPAM
-  DONT_KNOW_PERSON @map("dont_know_person")
-  OTHER
-}
-
-enum BookingReportStatus {
-  PENDING // Initial state - awaiting review
-  DISMISSED // User clicked "Don't block"
-  BLOCKED // Added to watchlist
-}
-
-enum SystemReportStatus {
-  PENDING // Not yet reviewed by system admin
-  BLOCKED // Added to global blocklist
-  DISMISSED // System admin dismissed (won't see again)
-}
-
-model BookingReport {
-  id             String              @id @default(uuid()) @db.Uuid
-  bookingUid     String              @unique
-  booking        Booking             @relation(fields: [bookingUid], references: [uid], onDelete: Cascade)
-  bookerEmail    String
-  reportedById   Int?
-  organizationId Int?
-  reason         BookingReportReason
-  description    String?
-  cancelled      Boolean             @default(false)
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-  status         BookingReportStatus @default(PENDING)
-  systemStatus   SystemReportStatus  @default(PENDING)
-
-  watchlistId       String? @db.Uuid
-  globalWatchlistId String? @db.Uuid
-
-  reportedBy      User?      @relation("ReportedBy", fields: [reportedById], references: [id], onDelete: SetNull)
-  organization    Team?      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  watchlist       Watchlist? @relation(fields: [watchlistId], references: [id], onDelete: SetNull)
-  globalWatchlist Watchlist? @relation("GlobalBlocklist", fields: [globalWatchlistId], references: [id], onDelete: SetNull)
-
-  @@index([bookerEmail])
-  @@index([reportedById])
-  @@index([organizationId])
-  @@index([watchlistId])
-  @@index([globalWatchlistId])
-  @@index([systemStatus])
-  @@index([createdAt])
-}
-
 enum WrongAssignmentReportStatus {
   PENDING // Initial state - awaiting review
   REVIEWED // Admin has seen it
@@ -2365,142 +2249,6 @@ model RolePermission {
   @@index([roleId])
   // TODO: come back to this with indexs.
   @@index([action])
-}
-
-enum BookingAuditType {
-  RECORD_CREATED @map("record_created")
-  RECORD_UPDATED @map("record_updated")
-  RECORD_DELETED @map("record_deleted")
-}
-
-enum BookingAuditAction {
-  // Booking lifecycle
-  CREATED @map("created")
-
-  // Status changes
-  CANCELLED     @map("cancelled")
-  ACCEPTED      @map("accepted")
-  REJECTED      @map("rejected")
-  PENDING       @map("pending")
-  AWAITING_HOST @map("awaiting_host")
-  RESCHEDULED   @map("rescheduled")
-
-  // Attendee management
-  ATTENDEE_ADDED   @map("attendee_added")
-  ATTENDEE_REMOVED @map("attendee_removed")
-
-  // Assignment/Reassignment (keep integration version - simpler)
-  REASSIGNMENT @map("reassignment")
-
-  // Meeting details
-  LOCATION_CHANGED @map("location_changed")
-
-  // No-show tracking
-  NO_SHOW_UPDATED @map("no_show_updated")
-
-  // Rescheduling
-  RESCHEDULE_REQUESTED @map("reschedule_requested")
-}
-
-enum BookingAuditSource {
-  API_V1     @map("api_v1")
-  API_V2     @map("api_v2")
-  WEBAPP     @map("webapp")
-  WEBHOOK    @map("webhook")
-  SYSTEM     @map("system")
-  MAGIC_LINK @map("magic_link")
-  UNKNOWN    @map("unknown")
-}
-
-enum AuditActorType {
-  USER     @map("user") // Registered Cal.diy user (stored here for audit retention even after user deletion)
-  GUEST    @map("guest") // Non-registered user
-  ATTENDEE @map("attendee") // Has Attendee record with us
-  SYSTEM   @map("system") // Automated actions
-  APP      @map("app") // App-triggered actions (payment webhooks, integrations)
-}
-
-model AuditActor {
-  id   String         @id @default(uuid(7)) @db.Uuid
-  type AuditActorType
-
-  // References for different actor types (soft references, no FK constraints)
-  // These fields intentionally do NOT have foreign key constraints to preserve audit trail integrity:
-  // - When a User, Attendee, or Credential is deleted, their AuditActor record persists with these IDs intact
-  // - This maintains immutable audit history even after source records are removed
-  // - For APP actors: when credential is deleted, name/email fields are populated to preserve app identity
-  userUuid     String? @db.Uuid // For USER type - references User.uuid without FK constraint
-  attendeeId   Int? // For ATTENDEE type - references Attendee.id without FK constraint
-  credentialId Int? // For APP type - references Credential.id without FK constraint
-
-  // Identity fields - for GUEST/SYSTEM/APP types when source record is deleted
-  // - GUEST: email/name stored directly
-  // - SYSTEM: email/name for system identifier
-  // - APP: email/name used when using appSlug mode (fallback), or preserved when credential deleted
-  // - USER/ATTENDEE: derive from their tables using userUuid/attendeeId
-  // These fields can be anonymized when User/Attendee records are deleted to preserve audit trail
-  email String?
-  phone String?
-  name  String?
-
-  createdAt     DateTime       @default(now())
-  bookingAudits BookingAudit[]
-
-  // TODO: Add pseudonymizedAt and related fields when we anonymize the data on deletion
-  @@unique([userUuid])
-  @@unique([attendeeId])
-  @@unique([credentialId]) // One actor per credential
-  @@unique([email]) // Prevent duplicate email actors
-  @@unique([phone]) // Prevent duplicate phone actors
-  @@index([email])
-  @@index([userUuid])
-  @@index([attendeeId])
-  @@index([credentialId])
-}
-
-model BookingAudit {
-  id         String @id @default(uuid(7)) @db.Uuid
-  // bookingUid is stored as a plain string (not a foreign key relation) to preserve the audit trail
-  // even after the booking is deleted. This is intentional for audit log integrity:
-  // - Audit logs are immutable historical records that should persist independently
-  // - When a booking is deleted, we still need to know which booking the audit log belonged to
-  // - Using a plain string instead of a relation prevents bookingUid from becoming NULL on booking deletion
-  // - This allows users to view complete audit history for deleted bookings
-  bookingUid String
-
-  // Actor who performed the action (USER, GUEST, or SYSTEM)
-  // Stored in AuditActor table to maintain audit trail even after user deletion
-  actorId String     @db.Uuid
-  // Restrict onDelete to prevent deletion of audit actor if there are any booking audits associated with it
-  actor   AuditActor @relation(fields: [actorId], references: [id], onDelete: Restrict)
-
-  type   BookingAuditType
-  action BookingAuditAction
-
-  // Timestamp of the actual booking change (business event time)
-  // Important: May differ from createdAt if audit is processed asynchronously
-  timestamp DateTime
-
-  // Database record timestamps
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  source BookingAuditSource
-
-  // Operation ID for correlating related audit logs across different audit types (BookingAudit, UserAudit, etc.) or for bulk operations
-  operationId String
-
-  data Json?
-
-  // Context for across action types concerns like impersonation, ip, userAgent etc.
-  // This is separate from `data` because it isn't related to action type but makes sense with every action
-  // BookingAuditContextSchema
-  context Json?
-
-  @@index([actorId])
-  @@index([bookingUid])
-  @@index([timestamp])
-  @@index([operationId])
 }
 
 enum PhoneNumberSubscriptionStatus {

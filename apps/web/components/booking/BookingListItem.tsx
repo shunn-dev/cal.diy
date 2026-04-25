@@ -54,18 +54,13 @@ import {
 import {
   shouldShowPendingActions,
   shouldShowRecurringCancelAction,
-  shouldShowIndividualReportButton,
   type BookingActionContext,
-  getReportAction,
   isActionDisabled,
 } from "./actions/bookingActions";
 import type { BookingItemProps } from "./types";
 
 type ParsedBooking = ReturnType<typeof buildParsedBooking>;
 type TeamEvent = Ensure<NonNullable<ParsedBooking["eventType"]>, "team">;
-type TeamEventBooking = Omit<ParsedBooking, "eventType"> & {
-  eventType: TeamEvent;
-};
 
 function buildParsedBooking(booking: BookingItemProps) {
   // The way we fetch bookings there could be eventType object even without an eventType, but id confirms its existence
@@ -251,19 +246,7 @@ function BookingListItem(booking: BookingItemProps) {
 
   const showPendingPayment = paymentAppData.enabled && booking.payment.length && !booking.paid;
 
-  const setIsOpenReportDialog = useBookingActionsStoreContext((state) => state.setIsOpenReportDialog);
   const setIsCancelDialogOpen = useBookingActionsStoreContext((state) => state.setIsCancelDialogOpen);
-  const isOpenWrongAssignmentDialog = useBookingActionsStoreContext(
-    (state) => state.isOpenWrongAssignmentDialog
-  );
-  const setIsOpenWrongAssignmentDialog = useBookingActionsStoreContext(
-    (state) => state.setIsOpenWrongAssignmentDialog
-  );
-  const reportAction = getReportAction(actionContext);
-  const reportActionWithHandler = {
-    ...reportAction,
-    onClick: () => setIsOpenReportDialog(true),
-  };
 
   return (
     <div
@@ -501,21 +484,6 @@ function BookingListItem(booking: BookingItemProps) {
               <RequestSentMessage />
             </div>
           )}
-          {shouldShowIndividualReportButton(actionContext) && (
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="icon"
-                color="destructive"
-                StartIcon={reportActionWithHandler.icon}
-                onClick={reportActionWithHandler.onClick}
-                disabled={reportActionWithHandler.disabled}
-                data-testid={reportActionWithHandler.id}
-                className="min-h-[34px] min-w-[34px]"
-                tooltip={reportActionWithHandler.label}
-              />
-            </div>
-          )}
           <BookingActionsDropdown booking={booking} context="list" />
         </div>
       </div>
@@ -585,24 +553,6 @@ const BookingItemBadges = ({
           }
           onClick={onAssignmentReasonClick}
         />
-      )}
-      {booking.report && (
-        <Tooltip
-          content={
-            <div className="text-xs">
-              {(() => {
-                const reasonKey = `report_reason_${booking.report.reason.toLowerCase()}`;
-                const reasonText = t(reasonKey);
-                return booking.report.description
-                  ? `${reasonText}: ${booking.report.description}`
-                  : reasonText;
-              })()}
-            </div>
-          }>
-          <Badge className="ltr:mr-2 rtl:ml-2" variant="red">
-            {t("reported")}
-          </Badge>
-        </Tooltip>
       )}
       {booking.paid && !booking.payment[0] ? (
         <Badge className="ltr:mr-2 rtl:ml-2" variant="orange">

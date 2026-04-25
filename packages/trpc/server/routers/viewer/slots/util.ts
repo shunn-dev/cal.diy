@@ -46,7 +46,6 @@ import type { ISelectedSlotRepository } from "@calcom/features/selectedSlots/rep
 import type { NoSlotsNotificationService } from "@calcom/features/slots/handleNotificationWhenNoSlots";
 import type { UserRepository } from "@calcom/features/users/repositories/UserRepository";
 import { withSelectedCalendars } from "@calcom/features/users/repositories/UserRepository";
-import { filterBlockedHosts } from "@calcom/features/watchlist/operations/filter-blocked-hosts.controller";
 import { shouldIgnoreContactOwner } from "@calcom/lib/bookings/routing/utils";
 import { RESERVED_SUBDOMAINS } from "@calcom/lib/constants";
 import { getUTCOffsetByTimezone } from "@calcom/lib/dayjs";
@@ -942,23 +941,7 @@ export class AvailableSlotsService {
         rrHostSubsetIds: input.rrHostSubsetIds ?? undefined,
       });
 
-    // Filter out blocked hosts BEFORE calculating availability (batched - single DB query)
-
-    const organizationId = await this.resolveOrganizationIdForBlocking({
-      orgDetails,
-      eventType,
-    });
-
-    const { eligibleHosts: eligibleQualifiedRRHosts } = await filterBlockedHosts(
-      qualifiedRRHosts,
-      organizationId
-    );
-    const { eligibleHosts: eligibleFixedHosts } = await filterBlockedHosts(fixedHosts, organizationId);
-    const { eligibleHosts: eligibleFallbackRRHosts } = allFallbackRRHosts
-      ? await filterBlockedHosts(allFallbackRRHosts, organizationId)
-      : { eligibleHosts: [] };
-
-    const allHosts = [...eligibleQualifiedRRHosts, ...eligibleFixedHosts];
+    const allHosts = [...qualifiedRRHosts, ...fixedHosts];
 
     // If all hosts are blocked, return empty slots
     if (allHosts.length === 0) {
@@ -971,7 +954,7 @@ export class AvailableSlotsService {
     const twoWeeksFromNow = dayjs().add(2, "week");
 
     const hasFallbackRRHosts =
-      eligibleFallbackRRHosts.length > 0 && eligibleFallbackRRHosts.length > eligibleQualifiedRRHosts.length;
+      allFallbackRRHosts.length > 0 && allFallbackRRHosts.length > qualifiedRRHosts.length;
 
     let { allUsersAvailability, usersWithCredentials } = await this.calculateHostsAndAvailabilities({
       input,
@@ -1011,7 +994,7 @@ export class AvailableSlotsService {
           const firstTwoWeeksAvailabilities = await this.calculateHostsAndAvailabilities({
             input,
             eventType,
-            hosts: [...eligibleQualifiedRRHosts, ...eligibleFixedHosts],
+            hosts: [...qualifiedRRHosts, ...fixedHosts],
             loggerWithEventDetails,
             startTime: dayjs(),
             endTime: twoWeeksFromNow,
@@ -1034,9 +1017,9 @@ export class AvailableSlotsService {
         loggerWithEventDetails.info({
           email: input.email,
           contactOwnerEmail,
-          eligibleQualifiedRRHosts: eligibleQualifiedRRHosts.map((host) => host.user.id),
-          eligibleFallbackRRHosts: eligibleFallbackRRHosts.map((host) => host.user.id),
-          blockedHostsCount: qualifiedRRHosts.length - eligibleQualifiedRRHosts.length,
+          eligibleQualifiedRRHosts: qualifiedRRHosts.map((host) => host.user.id),
+          eligibleFallbackRRHosts: allFallbackRRHosts.map((host) => host.user.id),
+          blockedHostsCount: qualifiedRRHosts.length - qualifiedRRHosts.length,
           fallBackActive: diff > 0,
         });
       }
@@ -1046,7 +1029,7 @@ export class AvailableSlotsService {
         ({ allUsersAvailability, usersWithCredentials } = await this.calculateHostsAndAvailabilities({
           input,
           eventType,
-          hosts: [...eligibleFallbackRRHosts, ...eligibleFixedHosts],
+          hosts: [...allFallbackRRHosts, ...fixedHosts],
           loggerWithEventDetails,
           startTime,
           endTime,

@@ -14,7 +14,6 @@ export const eventTypeSelect = {
   title: true,
   requiresConfirmation: true,
   canSendCalVideoTranscriptionEmails: true,
-  requiresConfirmationForFreeEmail: true,
   requiresConfirmationWillBlockSlot: true,
   autoTranslateDescriptionEnabled: true,
   position: true,

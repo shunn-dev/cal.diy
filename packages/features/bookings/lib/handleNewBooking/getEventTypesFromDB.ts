@@ -65,7 +65,6 @@ const getEventTypesFromDBSelect = {
   lockTimeZoneToggleOnBookingPage: true,
   lockedTimeZone: true,
   requiresConfirmation: true,
-  requiresConfirmationForFreeEmail: true,
   requiresBookerEmailVerification: true,
   maxLeadThreshold: true,
   includeNoShowInRRCalculation: true,

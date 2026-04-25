@@ -6,8 +6,6 @@ import {
   sendEmailVerificationLink,
 } from "@calcom/emails/auth-email-service";
 import { FeaturesRepository } from "@calcom/features/flags/features.repository";
-import { sentrySpan } from "@calcom/features/watchlist/lib/telemetry";
-import { checkIfEmailIsBlockedInWatchlistController } from "@calcom/features/watchlist/operations/check-if-email-in-watchlist.controller";
 import { checkRateLimitAndThrowError } from "@calcom/lib/checkRateLimitAndThrowError";
 import { WEBAPP_URL } from "@calcom/lib/constants";
 import logger from "@calcom/lib/logger";
@@ -45,11 +43,6 @@ export const sendEmailVerification = async ({
   if (!emailVerification) {
     log.warn("Email verification is disabled - Skipping");
     return { ok: true, skipped: true };
-  }
-
-  if (await checkIfEmailIsBlockedInWatchlistController({ email, organizationId: null, span: sentrySpan })) {
-    log.warn("Email is blocked - not sending verification email", email);
-    return { ok: false, skipped: false };
   }
 
   if (isPlatform) {
@@ -96,11 +89,6 @@ export const sendEmailVerificationByCode = async ({
   isVerifyingEmail,
   hideBranding,
 }: VerifyEmailType) => {
-  if (await checkIfEmailIsBlockedInWatchlistController({ email, organizationId: null, span: sentrySpan })) {
-    log.warn("Email is blocked - not sending verification email", email);
-    return { ok: false, skipped: false };
-  }
-
   const translation = await getTranslation(language ?? "en", "common");
   const secret = createHash("md5")
     .update(email + process.env.CALENDSO_ENCRYPTION_KEY)
@@ -141,17 +129,6 @@ export const sendChangeOfEmailVerification = async ({ user, language }: ChangeOf
   if (!emailVerification) {
     log.warn("Email verification is disabled - Skipping");
     return { ok: true, skipped: true };
-  }
-
-  if (
-    await checkIfEmailIsBlockedInWatchlistController({
-      email: user.emailFrom,
-      organizationId: null,
-      span: sentrySpan,
-    })
-  ) {
-    log.warn("Email is blocked - not sending verification email", user.emailFrom);
-    return { ok: false, skipped: false };
   }
 
   await checkRateLimitAndThrowError({

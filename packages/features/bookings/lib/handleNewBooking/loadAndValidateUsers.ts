@@ -2,8 +2,6 @@ import { enrichUsersWithDelegationCredentials } from "@calcom/app-store/delegati
 import { getQualifiedHostsService } from "@calcom/features/di/containers/QualifiedHosts";
 import { ProfileRepository } from "@calcom/features/profile/repositories/ProfileRepository";
 import { withSelectedCalendars } from "@calcom/features/users/repositories/UserRepository";
-import { sentrySpan } from "@calcom/features/watchlist/lib/telemetry";
-import { filterBlockedUsers } from "@calcom/features/watchlist/operations/filter-blocked-users.controller";
 import getOrgIdFromMemberOrTeamId from "@calcom/lib/getOrgIdFromMemberOrTeamId";
 import { HttpError } from "@calcom/lib/http-error";
 import { getPiiFreeUser } from "@calcom/lib/piiFreeData";
@@ -138,19 +136,10 @@ const _loadAndValidateUsers = async ({
     organizationId = await ProfileRepository.findFirstOrganizationIdForUser({ userId: eventType.userId });
   }
 
-  const { eligibleUsers, blockedCount } = await filterBlockedUsers(users, organizationId, sentrySpan);
-
-  if (blockedCount > 0) {
-    logger.info(`Filtered out ${blockedCount} blocked user(s) from booking`);
-  }
-
-  // If all users are blocked, throw 404
   // For team events with some eligible users, continue with graceful degradation
-  if (eligibleUsers.length === 0) {
+  if (users.length === 0) {
     throw new HttpError({ statusCode: 404, message: "eventTypeUser.notFound" });
   }
-
-  users = eligibleUsers;
 
   // map fixed users
   users = users.map((user) => ({

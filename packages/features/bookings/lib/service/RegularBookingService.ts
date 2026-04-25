@@ -30,7 +30,6 @@ import { isEventTypeLoggingEnabled } from "@calcom/features/bookings/lib/isEvent
 import type { BookingEmailAndSmsTasker } from "@calcom/features/bookings/lib/tasker/BookingEmailAndSmsTasker";
 import type { BuiltCalendarEvent } from "@calcom/features/CalendarEventBuilder";
 import { CalendarEventBuilder } from "@calcom/features/CalendarEventBuilder";
-import { getSpamCheckService } from "@calcom/features/di/watchlist/containers/SpamCheckService.container";
 import {
   type EventTypeBrandingData,
   getEventTypeService,
@@ -578,14 +577,11 @@ async function handler(
     throw error;
   }
 
-  const spamCheckService = getSpamCheckService();
-
   const eventTypeOrganizationId =
     eventType.team?.parentId ??
     eventType.parent?.team?.parentId ??
     eventType.owner?.profiles?.[0]?.organizationId ??
     null;
-  spamCheckService.startCheck({ email: bookerEmail, organizationId: eventTypeOrganizationId });
 
   if (!rawBookingData.rescheduleUid) {
     await checkActiveBookingsLimitForBooker({
@@ -645,7 +641,6 @@ async function handler(
     userId,
     originalRescheduledBookingOrganizerId: originalRescheduledBooking?.user?.id,
     paymentAppData,
-    bookerEmail,
   });
 
   // For unconfirmed bookings or round robin bookings with the same attendee and timeslot, return the original booking
@@ -1415,95 +1410,6 @@ async function handler(
     orgId: null,
     oAuthClientId: platformClientId,
   };
-
-  const spamCheckResult = await spamCheckService.waitForCheck();
-
-  if (spamCheckResult.isBlocked) {
-    const DECOY_ORGANIZER_NAMES = ["Alex Smith", "Jordan Taylor", "Sam Johnson", "Chris Morgan"];
-    const randomOrganizerName =
-      DECOY_ORGANIZER_NAMES[Math.floor(Math.random() * DECOY_ORGANIZER_NAMES.length)];
-
-    const eventName = getEventName({
-      ...eventNameObject,
-      host: randomOrganizerName,
-    });
-
-    return {
-      id: 0,
-      uid,
-      iCalUID: "",
-      status: BookingStatus.ACCEPTED,
-      eventTypeId: eventType.id,
-      user: {
-        name: randomOrganizerName,
-        timeZone: "UTC",
-        email: null,
-      },
-      userId: null,
-      userUuid: null,
-      title: eventName,
-      startTime: new Date(reqBody.start),
-      endTime: new Date(reqBody.end),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      attendees: [
-        {
-          id: 0,
-          email: bookerEmail,
-          name: fullName,
-          timeZone: reqBody.timeZone,
-          locale: null,
-          phoneNumber: null,
-          bookingId: null,
-          noShow: null,
-        },
-      ],
-      oneTimePassword: null,
-      smsReminderNumber: null,
-      metadata: {},
-      idempotencyKey: null,
-      userPrimaryEmail: null,
-      description: eventType.description || null,
-      customInputs: null,
-      responses: null,
-      location: bookingLocation,
-      paid: false,
-      cancellationReason: null,
-      rejectionReason: null,
-      dynamicEventSlugRef: null,
-      dynamicGroupSlugRef: null,
-      fromReschedule: null,
-      recurringEventId: null,
-      scheduledJobs: [],
-      rescheduledBy: null,
-      destinationCalendarId: null,
-      reassignReason: null,
-      reassignById: null,
-      rescheduled: false,
-      isRecorded: false,
-      iCalSequence: 0,
-      rating: null,
-      ratingFeedback: null,
-      noShowHost: null,
-      cancelledBy: null,
-      creationSource: CreationSource.WEBAPP,
-      references: [],
-      payment: [],
-      isDryRun: false,
-      paymentRequired: false,
-      paymentUid: undefined,
-      luckyUsers: [],
-      paymentId: undefined,
-      isShortCircuitedBooking: true,
-      previousBooking: originalRescheduledBooking
-        ? {
-            uid: originalRescheduledBooking.uid,
-            startTime: originalRescheduledBooking.startTime,
-            endTime: originalRescheduledBooking.endTime,
-          }
-        : null,
-    };
-  }
 
   const changedOrganizer =
     !!originalRescheduledBooking &&

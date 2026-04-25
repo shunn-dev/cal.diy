@@ -1,12 +1,11 @@
 import dayjs from "@calcom/dayjs";
-import { checkIfFreeEmailDomain } from "@calcom/features/watchlist/lib/freeEmailDomainCheck/checkIfFreeEmailDomain";
 import { withReporting } from "@calcom/lib/sentryWrapper";
 
 import type { getEventTypeResponse } from "./getEventTypesFromDB";
 
 type EventType = Pick<
   getEventTypeResponse,
-  "metadata" | "requiresConfirmation" | "requiresConfirmationForFreeEmail"
+  "metadata" | "requiresConfirmation"
 >;
 type PaymentAppData = { price: number };
 
@@ -16,16 +15,14 @@ export async function getRequiresConfirmationFlags({
   userId,
   paymentAppData,
   originalRescheduledBookingOrganizerId,
-  bookerEmail,
 }: {
   eventType: EventType;
   bookingStartTime: string;
   userId: number | undefined;
   paymentAppData: PaymentAppData;
   originalRescheduledBookingOrganizerId: number | undefined;
-  bookerEmail: string;
 }) {
-  const requiresConfirmation = await determineRequiresConfirmation(eventType, bookingStartTime, bookerEmail);
+  const requiresConfirmation = await determineRequiresConfirmation(eventType, bookingStartTime);
   const userReschedulingIsOwner = isUserReschedulingOwner(userId, originalRescheduledBookingOrganizerId);
   const isConfirmedByDefault = determineIsConfirmedByDefault(
     requiresConfirmation,
@@ -49,15 +46,9 @@ export async function getRequiresConfirmationFlags({
 const _determineRequiresConfirmation = async (
   eventType: EventType,
   bookingStartTime: string,
-  bookerEmail: string
 ): Promise<boolean> => {
   let requiresConfirmation = eventType?.requiresConfirmation;
   const rcThreshold = eventType?.metadata?.requiresConfirmationThreshold;
-  const requiresConfirmationForFreeEmail = eventType?.requiresConfirmationForFreeEmail;
-
-  if (requiresConfirmationForFreeEmail) {
-    requiresConfirmation = await checkIfFreeEmailDomain({ email: bookerEmail });
-  }
 
   if (rcThreshold) {
     const timeDifference = dayjs(dayjs(bookingStartTime).utc().format()).diff(dayjs(), rcThreshold.unit);

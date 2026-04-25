@@ -14,10 +14,6 @@ import {
 import { validateAndGetCorrectedUsernameAndEmail } from "@calcom/features/auth/signup/utils/validateUsername";
 import { getFeatureRepository } from "@calcom/features/di/containers/FeatureRepository";
 import { UserRepository } from "@calcom/features/users/repositories/UserRepository";
-import { GlobalWatchlistRepository } from "@calcom/features/watchlist/lib/repository/GlobalWatchlistRepository";
-import { sentrySpan } from "@calcom/features/watchlist/lib/telemetry";
-import { normalizeEmail } from "@calcom/features/watchlist/lib/utils/normalization";
-import { checkIfEmailIsBlockedInWatchlistController } from "@calcom/features/watchlist/operations/check-if-email-in-watchlist.controller";
 import { hashPassword } from "@calcom/lib/auth/hashPassword";
 import { WEBAPP_URL } from "@calcom/lib/constants";
 import { HttpError } from "@calcom/lib/http-error";
@@ -30,9 +26,6 @@ import prisma from "@calcom/prisma";
 import {
   CreationSource,
   IdentityProvider,
-  WatchlistAction,
-  WatchlistSource,
-  WatchlistType,
 } from "@calcom/prisma/enums";
 import { signupSchema } from "@calcom/prisma/zod-utils";
 import { buildLegacyRequest } from "@calcom/web/lib/buildLegacyCtx";
@@ -62,12 +55,6 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
       token: true,
     })
     .parse(body);
-
-  const shouldLockByDefault = await checkIfEmailIsBlockedInWatchlistController({
-    email: _email,
-    organizationId: null,
-    span: sentrySpan,
-  });
 
   log.debug("handler", { email: _email });
 
@@ -271,7 +258,6 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
         data: {
           username,
           email,
-          locked: shouldLockByDefault,
           password: { create: { hash: hashedPassword } },
           metadata: {
             stripeCustomerId: customer.stripeCustomerId,
@@ -293,34 +279,6 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
     if (process.env.AVATARAPI_USERNAME && process.env.AVATARAPI_PASSWORD) {
       await prefillAvatar({ email });
     }
-  }
-
-  const featureRepository = getFeatureRepository();
-  const signupWatchlistReviewEnabled =
-    await featureRepository.checkIfFeatureIsEnabledGlobally("signup-watchlist-review");
-
-  if (signupWatchlistReviewEnabled && !token) {
-    const globalWatchlistRepo = new GlobalWatchlistRepository(prisma);
-    const normalizedEmail = normalizeEmail(email);
-    const existing = await globalWatchlistRepo.findBlockedEmail(normalizedEmail);
-
-    if (!existing) {
-      await globalWatchlistRepo.createEntry({
-        type: WatchlistType.EMAIL,
-        value: normalizedEmail,
-        action: WatchlistAction.BLOCK,
-        source: WatchlistSource.SIGNUP,
-        description: "Auto-added during signup review",
-      });
-    }
-
-    const userRepository = new UserRepository(prisma);
-    await userRepository.lockByEmail({ email });
-
-    return NextResponse.json(
-      { message: "Created user", stripeCustomerId: customer.stripeCustomerId, accountUnderReview: true },
-      { status: 201 }
-    );
   }
 
   if (!checkoutSessionId && !token) {

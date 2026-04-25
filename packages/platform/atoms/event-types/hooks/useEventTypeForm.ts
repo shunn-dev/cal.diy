@@ -86,7 +86,6 @@ export const useEventTypeForm = ({
       requiresConfirmation: eventType.requiresConfirmation,
       canSendCalVideoTranscriptionEmails: eventType.canSendCalVideoTranscriptionEmails,
       requiresConfirmationWillBlockSlot: eventType.requiresConfirmationWillBlockSlot,
-      requiresConfirmationForFreeEmail: eventType.requiresConfirmationForFreeEmail,
       slotInterval: eventType.slotInterval,
       minimumBookingNotice: eventType.minimumBookingNotice,
       minimumRescheduleNotice: eventType.minimumRescheduleNotice ?? null,

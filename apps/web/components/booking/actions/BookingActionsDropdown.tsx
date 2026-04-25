@@ -21,7 +21,6 @@ import { ChargeCardDialog } from "@components/dialog/ChargeCardDialog";
 import { EditLocationDialog } from "@components/dialog/EditLocationDialog";
 import { ReassignDialog } from "@components/dialog/ReassignDialog";
 import { RejectionReasonDialog } from "@components/dialog/RejectionReasonDialog";
-import { ReportBookingDialog } from "@components/dialog/ReportBookingDialog";
 import { RescheduleDialog } from "@components/dialog/RescheduleDialog";
 import { useState } from "react";
 import { useBookingConfirmation } from "../hooks/useBookingConfirmation";
@@ -33,7 +32,6 @@ import {
   getCancelEventAction,
   getEditEventActions,
   getPendingActions,
-  getReportAction,
   shouldShowEditActions,
   shouldShowPendingActions,
 } from "./bookingActions";
@@ -86,14 +84,8 @@ export function BookingActionsDropdown({
   // Use store for all other dialog states
   const chargeCardDialogIsOpen = useBookingActionsStoreContext((state) => state.chargeCardDialogIsOpen);
   const setChargeCardDialogIsOpen = useBookingActionsStoreContext((state) => state.setChargeCardDialogIsOpen);
-  const viewRecordingsDialogIsOpen = useBookingActionsStoreContext(
-    (state) => state.viewRecordingsDialogIsOpen
-  );
   const setViewRecordingsDialogIsOpen = useBookingActionsStoreContext(
     (state) => state.setViewRecordingsDialogIsOpen
-  );
-  const meetingSessionDetailsDialogIsOpen = useBookingActionsStoreContext(
-    (state) => state.meetingSessionDetailsDialogIsOpen
   );
   const setMeetingSessionDetailsDialogIsOpen = useBookingActionsStoreContext(
     (state) => state.setMeetingSessionDetailsDialogIsOpen
@@ -106,16 +98,9 @@ export function BookingActionsDropdown({
   const setIsOpenReassignDialog = useBookingActionsStoreContext((state) => state.setIsOpenReassignDialog);
   const isOpenSetLocationDialog = useBookingActionsStoreContext((state) => state.isOpenSetLocationDialog);
   const setIsOpenLocationDialog = useBookingActionsStoreContext((state) => state.setIsOpenLocationDialog);
-  const isOpenAddGuestsDialog = useBookingActionsStoreContext((state) => state.isOpenAddGuestsDialog);
   const setIsOpenAddGuestsDialog = useBookingActionsStoreContext((state) => state.setIsOpenAddGuestsDialog);
   const isOpenReportDialog = useBookingActionsStoreContext((state) => state.isOpenReportDialog);
   const setIsOpenReportDialog = useBookingActionsStoreContext((state) => state.setIsOpenReportDialog);
-  const isOpenWrongAssignmentDialog = useBookingActionsStoreContext(
-    (state) => state.isOpenWrongAssignmentDialog
-  );
-  const setIsOpenWrongAssignmentDialog = useBookingActionsStoreContext(
-    (state) => state.setIsOpenWrongAssignmentDialog
-  );
   const isCancelDialogOpen = useBookingActionsStoreContext((state) => state.isCancelDialogOpen);
   const setIsCancelDialogOpen = useBookingActionsStoreContext((state) => state.setIsCancelDialogOpen);
 
@@ -297,12 +282,6 @@ export function BookingActionsDropdown({
       (action.id === "view_recordings" && !booking.isRecorded),
   })) as ActionType[];
 
-  const reportAction = getReportAction(actionContext);
-  const reportActionWithHandler = {
-    ...reportAction,
-    onClick: () => setIsOpenReportDialog(true),
-  };
-
   const NoShowAttendeesDialog = ({
     bookingUid,
     attendees,
@@ -408,13 +387,6 @@ export function BookingActionsDropdown({
         setShowLocationModal={setIsOpenLocationDialog}
         teamId={booking.eventType?.team?.id}
       />
-      <ReportBookingDialog
-        isOpenDialog={isOpenReportDialog}
-        setIsOpenDialog={setIsOpenReportDialog}
-        bookingUid={booking.uid}
-        isRecurring={isRecurring}
-        status={getBookingStatus()}
-      />
       {booking.paid && booking.payment[0] && (
         <ChargeCardDialog
           isOpenDialog={chargeCardDialogIsOpen}
@@ -479,15 +451,13 @@ export function BookingActionsDropdown({
     // Check if any after event action is available
     const hasAvailableAfterAction = afterEventActions.some((action) => !action.disabled);
 
-    // Check report and cancel actions
-    const isReportAvailable = !reportActionWithHandler.disabled;
+    // Check cancel action
     const isCancelAvailable = !cancelEventAction.disabled;
 
     return (
       hasAvailablePendingAction ||
       hasAvailableEditAction ||
       hasAvailableAfterAction ||
-      isReportAvailable ||
       isCancelAvailable
     );
   };
@@ -598,27 +568,6 @@ export function BookingActionsDropdown({
                 </DropdownItem>
               </DropdownMenuItem>
             ))}
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="rounded-lg"
-                key={reportActionWithHandler.id}
-                disabled={reportActionWithHandler.disabled}>
-                <DropdownItem
-                  type="button"
-                  color={reportActionWithHandler.color}
-                  StartIcon={reportActionWithHandler.icon}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    reportActionWithHandler.onClick?.();
-                  }}
-                  disabled={reportActionWithHandler.disabled}
-                  data-testid={reportActionWithHandler.id}
-                  className={reportActionWithHandler.disabled ? "text-muted" : undefined}>
-                  {reportActionWithHandler.label}
-                </DropdownItem>
-              </DropdownMenuItem>
-            </>
             <DropdownMenuSeparator />
             <Tooltip
               content={isBookingInPast ? t("cannot_cancel_past_booking") : ""}
