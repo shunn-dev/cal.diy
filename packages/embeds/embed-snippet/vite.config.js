@@ -1,4 +1,4 @@
-import viteBaseConfig from "../vite.config";
+import viteBaseConfig from "../vite.config.mjs";
 
 const path = require("node:path");
 const { defineConfig } = require("vite");

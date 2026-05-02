@@ -1,7 +1,6 @@
 import basicSsl from "@vitejs/plugin-basic-ssl";
 import EnvironmentPlugin from "vite-plugin-environment";
-
-import viteBaseConfig, { embedCoreEnvVars } from "../vite.config";
+import viteBaseConfig, { embedCoreEnvVars } from "../vite.config.mjs";
 
 const path = require("node:path");
 const { defineConfig } = require("vite");
