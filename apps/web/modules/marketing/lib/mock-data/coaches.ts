@@ -1,0 +1,138 @@
+export interface Coach {
+  id: string;
+  ulid: string;
+  slug: string;
+  firstName: string;
+  lastName: string;
+  profileImageUrl: string;
+  bio: string;
+  coachSkills: string[];
+  specialties: string[];
+  averageRating: number;
+  totalSessions: number;
+  hourlyRate: number;
+  profileStatus: "PUBLISHED";
+}
+
+export const mockCoaches: Coach[] = [
+  {
+    id: "coach-001",
+    ulid: "01HXGK3V7M2N4P5Q6R8S9T0UAB",
+    slug: "marcus-thompson",
+    firstName: "Marcus",
+    lastName: "Thompson",
+    profileImageUrl: "https://randomuser.me/api/portraits/men/1.jpg",
+    bio: "Former top-producing agent with over $200M in career sales. I help agents build scalable businesses through proven lead generation systems and team-building strategies.",
+    coachSkills: ["Lead Generation", "Team Building", "Negotiation", "CRM Optimization"],
+    specialties: ["Luxury Residential", "Team Leadership", "Listing Presentations"],
+    averageRating: 4.9,
+    totalSessions: 342,
+    hourlyRate: 175,
+    profileStatus: "PUBLISHED",
+  },
+  {
+    id: "coach-002",
+    ulid: "01HXGK4W8N3O5P6Q7R9S0T1UBC",
+    slug: "sarah-chen",
+    firstName: "Sarah",
+    lastName: "Chen",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/2.jpg",
+    bio: "Specializing in digital marketing for real estate professionals. I've helped over 500 agents double their online lead flow using social media and content marketing strategies.",
+    coachSkills: ["Social Media Marketing", "Content Strategy", "Brand Building", "Video Marketing"],
+    specialties: ["Digital Marketing", "Personal Branding", "Instagram & TikTok for Agents"],
+    averageRating: 4.8,
+    totalSessions: 278,
+    hourlyRate: 150,
+    profileStatus: "PUBLISHED",
+  },
+  {
+    id: "coach-003",
+    ulid: "01HXGK5X9O4P6Q7R8S0T1U2VCD",
+    slug: "james-rodriguez",
+    firstName: "James",
+    lastName: "Rodriguez",
+    profileImageUrl: "https://randomuser.me/api/portraits/men/3.jpg",
+    bio: "Commercial real estate veteran with 18 years of experience. I coach agents transitioning from residential to commercial, focusing on deal analysis and client acquisition.",
+    coachSkills: ["Deal Analysis", "Commercial Leasing", "Investment Strategy", "Client Acquisition"],
+    specialties: ["Commercial Real Estate", "Investment Properties", "1031 Exchanges"],
+    averageRating: 4.7,
+    totalSessions: 195,
+    hourlyRate: 200,
+    profileStatus: "PUBLISHED",
+  },
+  {
+    id: "coach-004",
+    ulid: "01HXGK6Y0P5Q7R8S9T1U2V3WDE",
+    slug: "amanda-foster",
+    firstName: "Amanda",
+    lastName: "Foster",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/4.jpg",
+    bio: "Certified business coach helping real estate agents build sustainable practices. My framework focuses on work-life balance while scaling revenue through systems and delegation.",
+    coachSkills: ["Business Planning", "Time Management", "Delegation", "Systems Design"],
+    specialties: ["Business Growth", "Work-Life Balance", "Agent Productivity"],
+    averageRating: 4.9,
+    totalSessions: 410,
+    hourlyRate: 165,
+    profileStatus: "PUBLISHED",
+  },
+  {
+    id: "coach-005",
+    ulid: "01HXGK7Z1Q6R8S9T0U2V3W4XEF",
+    slug: "david-kim",
+    firstName: "David",
+    lastName: "Kim",
+    profileImageUrl: "https://randomuser.me/api/portraits/men/5.jpg",
+    bio: "New agent specialist — I take fresh licensees from zero to their first 20 transactions. My step-by-step onboarding system eliminates the guesswork in building your pipeline.",
+    coachSkills: ["New Agent Training", "Pipeline Building", "Cold Calling", "Open Houses"],
+    specialties: ["New Agent Development", "First-Year Success", "Sphere of Influence"],
+    averageRating: 4.6,
+    totalSessions: 156,
+    hourlyRate: 120,
+    profileStatus: "PUBLISHED",
+  },
+  {
+    id: "coach-006",
+    ulid: "01HXGK8A2R7S9T0U1V3W4X5YFG",
+    slug: "lisa-martinez",
+    firstName: "Lisa",
+    lastName: "Martinez",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/6.jpg",
+    bio: "Negotiation expert and former real estate attorney. I train agents to win in multiple-offer situations, navigate tough inspections, and protect their clients' interests.",
+    coachSkills: ["Negotiation Tactics", "Contract Law", "Risk Management", "Conflict Resolution"],
+    specialties: ["Negotiation Mastery", "Legal Compliance", "Buyer Representation"],
+    averageRating: 4.8,
+    totalSessions: 223,
+    hourlyRate: 185,
+    profileStatus: "PUBLISHED",
+  },
+  {
+    id: "coach-007",
+    ulid: "01HXGK9B3S8T0U1V2W4X5Y6ZGH",
+    slug: "robert-williams",
+    firstName: "Robert",
+    lastName: "Williams",
+    profileImageUrl: "https://randomuser.me/api/portraits/men/7.jpg",
+    bio: "Brokerage owner and team leader coaching on recruiting, retention, and culture building. I've scaled two brokerages to 100+ agents and $1B+ in annual volume.",
+    coachSkills: ["Recruiting", "Retention Strategy", "Culture Building", "P&L Management"],
+    specialties: ["Brokerage Growth", "Team Recruiting", "Office Management"],
+    averageRating: 4.7,
+    totalSessions: 189,
+    hourlyRate: 225,
+    profileStatus: "PUBLISHED",
+  },
+  {
+    id: "coach-008",
+    ulid: "01HXGKAC4T9U1V2W3X5Y6Z7AHI",
+    slug: "jennifer-patel",
+    firstName: "Jennifer",
+    lastName: "Patel",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/8.jpg",
+    bio: "Real estate tech strategist helping agents leverage AI, automation, and CRM systems to close more deals with less effort. Speaker at NAR, Inman Connect, and T3 Sixty.",
+    coachSkills: ["CRM Systems", "AI Tools", "Marketing Automation", "Tech Stack Optimization"],
+    specialties: ["Real Estate Technology", "Automation", "Data-Driven Marketing"],
+    averageRating: 4.8,
+    totalSessions: 264,
+    hourlyRate: 160,
+    profileStatus: "PUBLISHED",
+  },
+];
