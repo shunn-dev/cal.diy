@@ -8,7 +8,6 @@ import getCalendarsEvents, {
 import { getRichDescription, getUid } from "@calcom/lib/CalEventParser";
 import { CalendarAppDelegationCredentialError } from "@calcom/lib/CalendarAppError";
 import { ORGANIZER_EMAIL_EXEMPT_DOMAINS } from "@calcom/lib/constants";
-import { buildNonDelegationCredentials } from "@calcom/lib/delegationCredential";
 import logger from "@calcom/lib/logger";
 import { getPiiFreeCalendarEvent, getPiiFreeCredential } from "@calcom/lib/piiFreeData";
 import { safeStringify } from "@calcom/lib/safeStringify";
@@ -21,7 +20,7 @@ import type {
   NewCalendarEventType,
   SelectedCalendar,
 } from "@calcom/types/Calendar";
-import type { CredentialForCalendarService, CredentialPayload } from "@calcom/types/Credential";
+import type { CredentialPayload } from "@calcom/types/Credential";
 import type { EventResult } from "@calcom/types/EventManager";
 import { sortBy } from "lodash";
 
@@ -75,7 +74,7 @@ export const cleanIntegrationKeys = (appIntegration: IntegrationWithCredentials)
   return rest;
 };
 
-export const getCalendarCredentials = (credentials: Array<CredentialForCalendarService>) => {
+export const getCalendarCredentials = (credentials: Array<CredentialPayload>) => {
   const calendarCredentials = getApps(credentials, true)
     .filter((app) => app.type.endsWith("_calendar"))
     .flatMap((app) => {
@@ -90,16 +89,11 @@ export const getCalendarCredentials = (credentials: Array<CredentialForCalendarS
   return calendarCredentials;
 };
 
-export const getCalendarCredentialsWithoutDelegation = (credentials: CredentialPayload[]) => {
-  return getCalendarCredentials(buildNonDelegationCredentials(credentials));
-};
-
 export type ConnectedCalendar = Omit<IntegrationCalendar, "primary"> & {
   primary: boolean | null;
   isSelected: boolean;
   readOnly: boolean;
   credentialId: number;
-  delegationCredentialId: string | null;
 };
 
 export const getConnectedCalendars = async (
@@ -127,12 +121,10 @@ export const getConnectedCalendars = async (
         const calendar = await item.calendar;
         // Don't leak credentials to the client
         const credentialId = credential.id;
-        const delegationCredentialId = credential.delegatedToId ?? null;
         if (!calendar) {
           return {
             integration: safeToSendIntegration,
             credentialId,
-            delegationCredentialId,
           };
         }
         const calendarInstance = await calendar();
@@ -140,7 +132,6 @@ export const getConnectedCalendars = async (
           return {
             integration: safeToSendIntegration,
             credentialId,
-            delegationCredentialId,
             error: {
               message: "Could not get calendar instance",
             },
@@ -155,7 +146,6 @@ export const getConnectedCalendars = async (
               primary: cal.primary || null,
               isSelected: selectedCalendars.some((selected) => selected.externalId === cal.externalId),
               credentialId,
-              delegationCredentialId,
             };
           }),
           ["primary"]
@@ -174,7 +164,6 @@ export const getConnectedCalendars = async (
         return {
           integration: safeToSendIntegration,
           credentialId,
-          delegationCredentialId,
           primary,
           calendars,
         };
@@ -197,7 +186,6 @@ export const getConnectedCalendars = async (
         return {
           integration: cleanIntegrationKeys(item.integration),
           credentialId: item.credential.id,
-          delegationCredentialId: item.credential.delegatedToId,
           error: {
             message: errorMessage,
           },
@@ -230,72 +218,8 @@ export const getConnectedCalendars = async (
   return { connectedCalendars, destinationCalendar };
 };
 
-/**
- * This function deduplicates credentials based on selected calendars
- * It removes regular credentials for which corresponding delegation credentials exist which can be identified only associating them with selected calendars
- *
- * This is important to prevent unnecessary/duplicate calls to calendar APIs
- */
-export const deduplicateCredentialsBasedOnSelectedCalendars = ({
-  credentials,
-  selectedCalendars,
-}: {
-  credentials: CredentialForCalendarService[];
-  selectedCalendars: SelectedCalendar[];
-}) => {
-  // Only proceed if we have credentials
-  if (credentials.length === 0) {
-    return credentials;
-  }
-
-  // Get the user email from the first credential
-  const userEmail = credentials[0].user?.email;
-
-  // If no email, we can't identify which credential is duplicate
-  if (!userEmail) {
-    return credentials;
-  }
-
-  // Check if there are delegation credentials for the same integration types
-  const delegationCredentials = credentials.filter((credential) => credential.delegatedToId);
-
-  // Find all selected calendars with externalId matching the user's email and having a regular credential
-  const selectedCalendarsWithUserEmailConnectedWithRegularCredential = selectedCalendars.filter(
-    (calendar) => calendar.externalId === userEmail && calendar.credentialId && calendar.credentialId > 0
-  );
-
-  // If no delegation credentials or no regular credentials connected selected calendars, return original credentials
-  if (
-    delegationCredentials.length === 0 ||
-    selectedCalendarsWithUserEmailConnectedWithRegularCredential.length === 0
-  ) {
-    return credentials;
-  }
-
-  const deduplicatedCredentials = [...credentials];
-
-  // For each selected calendar with user email, check if a delegation credential exists for the same integration.
-  // If yes, we remove such a regular credential as that is a duplicate
-  const credentialIdsToRemove = selectedCalendarsWithUserEmailConnectedWithRegularCredential
-    .filter((calendar) =>
-      delegationCredentials.some((credential) => credential.type === calendar.integration)
-    )
-    .map((calendar) => calendar.credentialId);
-
-  // Remove the regular credentials that are now handled by delegation credentials
-  return deduplicatedCredentials.filter((credential) => !credentialIdsToRemove.includes(credential.id));
-};
-
 export const getBusyCalendarTimes = async (
-  /**
-   * withCredentials can possibly have duplicate credential in case DelegationCredential is enabled.
-   * There is no way to deduplicate that at the moment because a `credential` doesn't directly know to which external_id(or email it is connected to).
-   * So, there could be multiple credentials for the same user.
-   * 1. Delegated Credential - that fetches events for john@acme.com
-   * 2. Regular Credential - that fetches events for john@personal.com
-   *
-   */
-  withCredentials: CredentialForCalendarService[],
+  withCredentials: CredentialPayload[],
   dateFrom: string,
   dateTo: string,
   selectedCalendars: SelectedCalendar[],
@@ -303,21 +227,6 @@ export const getBusyCalendarTimes = async (
   includeTimeZone?: boolean
 ) => {
   let results: (EventBusyDate & { timeZone?: string })[][] = [];
-
-  const deduplicatedCredentials = deduplicateCredentialsBasedOnSelectedCalendars({
-    credentials: withCredentials,
-    selectedCalendars,
-  });
-
-  if (deduplicatedCredentials.length !== withCredentials.length) {
-    log.info(
-      "Deduplicated credentials and removed",
-      withCredentials.length - deduplicatedCredentials.length,
-      "duplicates. Total number of credentials now is",
-      deduplicatedCredentials.length
-    );
-  }
-
   // const months = getMonths(dateFrom, dateTo);
   // Subtract 11 hours from the start date to avoid problems in UTC- time zones.
   const startDate = dayjs(dateFrom).subtract(11, "hours").format();
@@ -326,14 +235,14 @@ export const getBusyCalendarTimes = async (
   try {
     if (includeTimeZone) {
       results = await getCalendarsEventsWithTimezones(
-        deduplicatedCredentials,
+        withCredentials,
         startDate,
         endDate,
         selectedCalendars
       );
     } else {
       results = await getCalendarsEvents(
-        deduplicatedCredentials,
+        withCredentials,
         startDate,
         endDate,
         selectedCalendars,
@@ -351,7 +260,7 @@ export const getBusyCalendarTimes = async (
 };
 
 export const createEvent = async (
-  credential: CredentialForCalendarService,
+  credential: CredentialPayload,
   originalEvent: CalendarEvent,
   externalId?: string
 ): Promise<EventResult<NewCalendarEventType>> => {
@@ -374,16 +283,11 @@ export const createEvent = async (
 
   const calEvent = processEvent(originalEvent);
 
-  const externalCalendarIdWhenDelegationCredentialIsChosen = credential.delegatedToId
-    ? externalId
-    : undefined;
-
   // TODO: Surface success/error messages coming from apps to improve end user visibility
   const creationResult = calendar
     ? await calendar
-        // Ideally we should pass externalId always, but let's start with DelegationCredential case first as in that case, CalendarService need to handle a special case for DelegationCredential to determine the selectedCalendar.
         // Such logic shouldn't exist in CalendarService as it would be same for all calendar apps.
-        .createEvent(calEvent, credential.id, externalCalendarIdWhenDelegationCredentialIsChosen)
+        .createEvent(calEvent, credential.id)
         .catch(async (error: { code: number; calError: string }) => {
           success = false;
           /**
@@ -435,12 +339,11 @@ export const createEvent = async (
     calWarnings: creationResult?.additionalInfo?.calWarnings || [],
     externalId,
     credentialId: credential.id,
-    delegatedToId: credential.delegatedToId ?? undefined,
   };
 };
 
 export const updateEvent = async (
-  credential: CredentialForCalendarService,
+  credential: CredentialPayload,
   rawCalEvent: CalendarEvent,
   bookingRefUid: string | null,
   externalCalendarId: string | null
@@ -526,7 +429,7 @@ export const deleteEvent = async ({
   event,
   externalCalendarId,
 }: {
-  credential: CredentialForCalendarService;
+  credential: CredentialPayload;
   bookingRefUid: string;
   event: CalendarEvent;
   externalCalendarId?: string | null;

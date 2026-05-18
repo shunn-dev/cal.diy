@@ -1,10 +1,6 @@
 import type { z } from "zod";
 
-import { enrichUserWithDelegationCredentialsIncludeServiceAccountKey } from "@calcom/app-store/delegationCredential";
 import { eventTypeAppMetadataOptionalSchema } from "@calcom/app-store/zod-utils";
-import { UserRepository } from "@calcom/features/users/repositories/UserRepository";
-import prisma from "@calcom/prisma";
-import { credentialForCalendarServiceSelect } from "@calcom/prisma/selects/credential";
 import type { EventTypeMetaDataSchema } from "@calcom/prisma/zod-utils";
 import type { CredentialPayload } from "@calcom/types/Credential";
 
@@ -24,59 +20,6 @@ export const getAllCredentialsIncludeServiceAccountKey = async (
   eventType: EventType
 ) => {
   let allCredentials = Array.isArray(user.credentials) ? user.credentials : [];
-
-  if (eventType?.team?.id) {
-    const teamCredentialsQuery = await prisma.credential.findMany({
-      where: {
-        teamId: eventType.team.id,
-      },
-      select: credentialForCalendarServiceSelect,
-    });
-    if (Array.isArray(teamCredentialsQuery)) {
-      allCredentials.push(...teamCredentialsQuery);
-    }
-  }
-
-  if (eventType?.parentId) {
-    const teamCredentialsQuery = await prisma.team.findFirst({
-      where: {
-        eventTypes: {
-          some: {
-            id: eventType.parentId,
-          },
-        },
-      },
-      select: {
-        credentials: {
-          select: credentialForCalendarServiceSelect,
-        },
-      },
-    });
-    if (teamCredentialsQuery?.credentials && Array.isArray(teamCredentialsQuery.credentials)) {
-      allCredentials.push(...teamCredentialsQuery.credentials);
-    }
-  }
-
-  const { profile } = await new UserRepository(prisma).enrichUserWithItsProfile({
-    user: user,
-  });
-
-  if (profile?.organizationId) {
-    const org = await prisma.team.findUnique({
-      where: {
-        id: profile.organizationId,
-      },
-      select: {
-        credentials: {
-          select: credentialForCalendarServiceSelect,
-        },
-      },
-    });
-
-    if (org?.credentials && Array.isArray(org.credentials)) {
-      allCredentials.push(...org.credentials);
-    }
-  }
 
   // Only return CRM credentials that are enabled on the event type
   const eventTypeAppMetadata = eventTypeAppMetadataOptionalSchema.parse(eventType?.metadata?.apps);
@@ -112,10 +55,7 @@ export const getAllCredentialsIncludeServiceAccountKey = async (
       // If the CRM app doesn't exist on the event type metadata, check that the credential belongs to the user/team/org and is an old CRM credential
       if (
         credential.type.includes("_other_calendar") &&
-        (credential.userId === eventType?.userId ||
-          credential.teamId === eventType?.team?.id ||
-          credential.teamId === eventType?.team?.parentId ||
-          credential.teamId === profile?.organizationId)
+        (credential.userId === eventType?.userId)
       ) {
         // If the CRM app doesn't exist on the event type metadata, assume it's an older CRM credential
         return credential;
@@ -123,9 +63,7 @@ export const getAllCredentialsIncludeServiceAccountKey = async (
     }
   });
 
-  const userWithDelegationCredentials = await enrichUserWithDelegationCredentialsIncludeServiceAccountKey({
-    user: { ...user, credentials: allCredentials },
-  });
+  const userWithDelegationCredentials = { ...user, credentials: allCredentials };
 
   return userWithDelegationCredentials.credentials;
 };

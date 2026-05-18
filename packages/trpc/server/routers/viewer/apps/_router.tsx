@@ -5,7 +5,6 @@ import { ZAppCredentialsByTypeInputSchema } from "./appCredentialsByType.schema"
 import { checkGlobalKeysSchema } from "./checkGlobalKeys.schema";
 import { ZIntegrationsInputSchema } from "./integrations.schema";
 import { ZListLocalInputSchema } from "./listLocal.schema";
-import { ZLocationOptionsInputSchema } from "./locationOptions.schema";
 import { ZQueryForDependenciesInputSchema } from "./queryForDependencies.schema";
 import { ZSaveKeysInputSchema } from "./saveKeys.schema";
 import { ZSetDefaultConferencingAppSchema } from "./setDefaultConferencingApp.schema";
@@ -61,9 +60,9 @@ export const appsRouter = router({
     });
   }),
 
-  locationOptions: authedProcedure.input(ZLocationOptionsInputSchema).query(async ({ ctx, input }) => {
+  locationOptions: authedProcedure.query(async ({ ctx }) => {
     const { locationOptionsHandler } = await import("./locationOptions.handler");
-    return locationOptionsHandler({ ctx, input });
+    return locationOptionsHandler({ ctx });
   }),
 
   toggle: authedAdminProcedure.input(ZToggleInputSchema).mutation(async ({ ctx, input }) => {

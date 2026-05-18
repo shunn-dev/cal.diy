@@ -13,11 +13,6 @@ async function getEventType(eventTypeId: EventType["id"]) {
     },
     include: {
       customInputs: true,
-      profile: {
-        select: {
-          organizationId: true,
-        },
-      },
     },
   });
 
@@ -25,13 +20,9 @@ async function getEventType(eventTypeId: EventType["id"]) {
     throw new Error(`EventType:${eventTypeId} not found`);
   }
 
-  const { profile, ...restEventType } = rawEventType;
-
-  const isOrgTeamEvent = !!rawEventType?.teamId && !!profile?.organizationId;
-
   const eventType = {
-    ...restEventType,
-    bookingFields: getBookingFieldsWithSystemFields({ ...restEventType, isOrgTeamEvent }),
+    ...rawEventType,
+    bookingFields: getBookingFieldsWithSystemFields({ ...rawEventType }),
   };
   return eventType;
 }

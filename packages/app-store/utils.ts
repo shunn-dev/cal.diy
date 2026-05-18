@@ -7,7 +7,7 @@ import { getPiiFreeCredential } from "@calcom/lib/piiFreeData";
 import { safeStringify } from "@calcom/lib/safeStringify";
 import type { AppCategories } from "@calcom/prisma/client";
 import type { App, AppMeta } from "@calcom/types/App";
-import type { CredentialForCalendarService } from "@calcom/types/Credential";
+import type { CredentialPayload } from "@calcom/types/Credential";
 
 export * from "./_utils/getEventTypeAppData";
 
@@ -35,19 +35,13 @@ const ALL_APPS_MAP = Object.keys(appStoreMetadata).reduce(
   {} as Record<string, AppMeta>
 );
 
-export type CredentialDataWithTeamName = CredentialForCalendarService & {
-  team?: {
-    name: string;
-  } | null;
-};
-
 export const ALL_APPS = Object.values(ALL_APPS_MAP);
 
 /**
  * This should get all available apps to the user based on his saved
  * credentials, this should also get globally available apps.
  */
-function getApps(credentials: CredentialDataWithTeamName[], filterOnCredentials?: boolean) {
+function getApps(credentials: CredentialPayload[], filterOnCredentials?: boolean) {
   const apps = ALL_APPS.reduce(
     (reducedArray, appMeta) => {
       const appCredentials = credentials.filter((credential) => credential.appId === appMeta.slug);
@@ -108,8 +102,8 @@ function getApps(credentials: CredentialDataWithTeamName[], filterOnCredentials?
       return reducedArray;
     },
     [] as (App & {
-      credential: CredentialDataWithTeamName;
-      credentials: CredentialDataWithTeamName[];
+      credential: CredentialPayload;
+      credentials: CredentialPayload[];
       locationOption: LocationOption | null;
     })[]
   );
@@ -187,8 +181,8 @@ export const defaultVideoAppCategories: AppCategories[] = [
 
 export function sanitizeAppForViewer<
   T extends App & {
-    credential?: CredentialDataWithTeamName | null;
-    credentials?: CredentialDataWithTeamName[];
+    credential?: CredentialPayload | null;
+    credentials?: CredentialPayload[];
     locationOption?: LocationOption | null;
   },
 >(app: T): Omit<T, "key" | "credential" | "credentials"> {

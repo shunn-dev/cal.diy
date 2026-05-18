@@ -4,7 +4,6 @@ import { Pool } from "pg";
 import { bookingIdempotencyKeyExtension } from "./extensions/booking-idempotency-key";
 import { disallowUndefinedDeleteUpdateManyExtension } from "./extensions/disallow-undefined-delete-update-many";
 import { excludeLockedUsersExtension } from "./extensions/exclude-locked-users";
-import { excludePendingPaymentsExtension } from "./extensions/exclude-pending-payment-teams";
 import { PrismaClient, type Prisma } from "./generated/prisma/client";
 
 const connectionString = process.env.DATABASE_URL || "";
@@ -66,7 +65,6 @@ export const customPrisma = (options?: Prisma.PrismaClientOptions) => {
 
   return new PrismaClient(finalOptions)
     .$extends(excludeLockedUsersExtension())
-    .$extends(excludePendingPaymentsExtension())
     .$extends(bookingIdempotencyKeyExtension())
     .$extends(disallowUndefinedDeleteUpdateManyExtension()) as unknown as PrismaClient;
 };
@@ -78,7 +76,6 @@ export const customPrisma = (options?: Prisma.PrismaClientOptions) => {
 // this makes the PrismaClient export type-hint impossible and it also is a massive hit on Prisma type hinting performance.
 export const prisma: PrismaClient = baseClient
   .$extends(excludeLockedUsersExtension())
-  .$extends(excludePendingPaymentsExtension())
   .$extends(bookingIdempotencyKeyExtension())
   .$extends(disallowUndefinedDeleteUpdateManyExtension()) as unknown as PrismaClient;
 

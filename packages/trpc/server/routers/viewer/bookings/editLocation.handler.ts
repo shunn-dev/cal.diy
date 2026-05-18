@@ -1,11 +1,10 @@
-import { getUsersCredentialsIncludeServiceAccountKey } from "@calcom/app-store/delegationCredential";
 import { getEventLocationType, OrganizerDefaultConferencingAppType } from "@calcom/app-store/locations";
 import { getAppFromSlug } from "@calcom/app-store/utils";
 import { sendLocationChangeEmailsAndSMS } from "@calcom/emails/email-manager";
 import EventManager from "@calcom/features/bookings/lib/EventManager";
 import { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
 import { CredentialRepository } from "@calcom/features/credentials/repositories/CredentialRepository";
-import { CredentialAccessService } from "@calcom/features/credentials/services/CredentialAccessService";
+import { ensureAccessible } from "@calcom/features/credentials/services/CredentialAccessService";
 import { UserRepository } from "@calcom/features/users/repositories/UserRepository";
 import { buildCalEventFromBooking } from "@calcom/lib/buildCalEventFromBooking";
 import { getVideoCallUrlFromCalEvent } from "@calcom/lib/CalEventParser";
@@ -23,9 +22,7 @@ import type { z } from "zod";
 import type { TrpcSessionUser } from "../../../types";
 import type { TEditLocationInputSchema } from "./editLocation.schema";
 import type { BookingsProcedureContext } from "./util";
-
-type ActionSource = string;
-type ValidActionSource = string;
+import { credentialForCalendarServiceSelect } from "@calcom/prisma/selects/credential";
 
 // #region EditLocation Types and Helpers
 type EditLocationOptions = {
@@ -33,7 +30,6 @@ type EditLocationOptions = {
     user: NonNullable<TrpcSessionUser>;
   } & BookingsProcedureContext;
   input: TEditLocationInputSchema;
-  actionSource: ValidActionSource;
 };
 
 type UserMetadata = z.infer<typeof userMetadata>;
@@ -132,16 +128,19 @@ async function getAllCredentialsIncludeServiceAccountKey({
   conferenceCredentialId: number | null;
   bookingOwnerId: number | null;
 }) {
-  const credentials = await getUsersCredentialsIncludeServiceAccountKey(user);
+  const credentials = await prisma.credential.findMany({
+    where: {
+      userId: user.id,
+    },
+    select: credentialForCalendarServiceSelect
+  });
 
   let conferenceCredential:
     | Awaited<ReturnType<typeof CredentialRepository.findFirstByIdWithKeyAndUser>>
     | undefined;
 
   if (conferenceCredentialId) {
-    // Validate that the credential is accessible before fetching it
-    const credentialAccessService = new CredentialAccessService();
-    await credentialAccessService.ensureAccessible({
+    await ensureAccessible({
       credentialId: conferenceCredentialId,
       loggedInUserId: user.id,
       bookingOwnerId,
@@ -259,12 +258,11 @@ export function getLocationForOrganizerDefaultConferencingAppInEvtFormat({
   return appLink;
 }
 
-export async function editLocationHandler({ ctx, input, actionSource }: EditLocationOptions) {
+export async function editLocationHandler({ ctx, input }: EditLocationOptions) {
   const { newLocation, credentialId: conferenceCredentialId } = input;
   const { booking, user: loggedInUser } = ctx;
 
   const organizer = await new UserRepository(prisma).findByIdOrThrow({ id: booking.userId || 0 });
-  const organizationId = booking.user?.profiles?.[0]?.organizationId ?? null;
 
   const newLocationInEvtFormat = await getLocationInEvtFormatOrThrow({
     location: newLocation,
@@ -277,7 +275,6 @@ export async function editLocationHandler({ ctx, input, actionSource }: EditLoca
     organizer,
     location: newLocationInEvtFormat,
     conferenceCredentialId,
-    organizationId,
   });
 
   const eventManager = new EventManager({

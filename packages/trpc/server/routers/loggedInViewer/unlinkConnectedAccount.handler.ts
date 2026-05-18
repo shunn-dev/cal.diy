@@ -1,5 +1,3 @@
-import type { GetServerSidePropsContext, NextApiResponse } from "next";
-
 import { prisma } from "@calcom/prisma";
 import { IdentityProvider } from "@calcom/prisma/enums";
 
@@ -10,7 +8,6 @@ type UpdateProfileOptions = {
       identityProvider: IdentityProvider;
       identityProviderId: string | null;
     };
-    res?: NextApiResponse | GetServerSidePropsContext["res"];
   };
 };
 

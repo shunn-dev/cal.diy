@@ -89,8 +89,6 @@ type Props = {
     slug: string | null;
   };
   recurringEvent: RecurringEvent | null;
-  team?: string | null;
-  teamId?: number;
   setIsCancellationMode: (value: boolean) => void;
   theme: string | null;
   allRemainingBookings: boolean;

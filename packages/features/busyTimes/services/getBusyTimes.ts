@@ -14,7 +14,7 @@ import prisma from "@calcom/prisma";
 import type { Booking, EventType, Prisma, SelectedCalendar } from "@calcom/prisma/client";
 import { BookingStatus } from "@calcom/prisma/enums";
 import type { CalendarFetchMode, EventBusyDetails } from "@calcom/types/Calendar";
-import type { CredentialForCalendarService } from "@calcom/types/Credential";
+import type { CredentialPayload } from "@calcom/types/Credential";
 
 const BATCH_SIZE_FOR_LIMIT_CHECKS = 50;
 const MAX_CONCURRENT_LIMIT_CHECK_BATCHES = 5;
@@ -27,7 +27,7 @@ export class BusyTimesService {
   constructor(public readonly dependencies: IBusyTimesService) {}
 
   async _getBusyTimes(params: {
-    credentials: CredentialForCalendarService[];
+    credentials: CredentialPayload[];
     userId: number;
     userEmail: string;
     username: string;
@@ -112,7 +112,7 @@ export class BusyTimesService {
     if (!bookings) {
       const bookingRepo = this.dependencies.bookingRepo;
       bookings = await bookingRepo.findAllExistingBookingsForEventTypeBetween({
-        userIdAndEmailMap: new Map([[userId, userEmail]]),
+        userIdAndEmail: { userId, email: userEmail},
         eventTypeId,
         startDate: startTimeAdjustedWithMaxBuffer,
         endDate: endTimeAdjustedWithMaxBuffer,

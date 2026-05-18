@@ -2,7 +2,6 @@ import {
   getCalendarCredentials,
   getConnectedCalendars,
 } from "@calcom/features/calendars/lib/CalendarManager";
-import { buildNonDelegationCredentials } from "@calcom/lib/delegationCredential";
 import { prisma } from "@calcom/prisma";
 import { credentialForCalendarServiceSelect } from "@calcom/prisma/selects/credential";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
@@ -28,7 +27,7 @@ const _checkInvalidGoogleCalendarCredentials = async ({ ctx }: Props) => {
   });
 
   // TODO: Call top buildNonDelegationCredentials here can be avoided by moving credential prisma query to repository.
-  const calendarCredentials = getCalendarCredentials(buildNonDelegationCredentials(userCredentials));
+  const calendarCredentials = getCalendarCredentials(userCredentials);
 
   const { connectedCalendars } = await getConnectedCalendars(
     calendarCredentials,

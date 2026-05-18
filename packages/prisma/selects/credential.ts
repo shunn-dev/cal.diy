@@ -1,5 +1,7 @@
 import type { Prisma } from "../client";
 
+export type CredentialForCalendarServiceSelect = typeof credentialForCalendarServiceSelect;
+
 export const credentialForCalendarServiceSelect = {
   id: true,
   appId: true,
@@ -10,11 +12,9 @@ export const credentialForCalendarServiceSelect = {
       email: true,
     },
   },
-  teamId: true,
   key: true,
   encryptedKey: true,
   invalid: true,
-  delegationCredentialId: true,
 } satisfies Prisma.CredentialSelect;
 
 export const safeCredentialSelect = {
@@ -29,8 +29,6 @@ export const safeCredentialSelect = {
       email: true,
     },
   },
-  teamId: true,
   appId: true,
   invalid: true,
-  delegationCredentialId: true,
 } satisfies Prisma.CredentialSelect;

@@ -9,7 +9,6 @@ const {
   mockFindMany,
   mockGetTeamIdsWithPermission,
   MockUserRepository,
-  MockPermissionCheckService,
 } = vi.hoisted(() => {
   const mockFindAllProfilesForUserIncludingMovedUser = vi.fn();
   const mockEnrichUserWithTheProfile = vi.fn();
@@ -21,9 +20,7 @@ const {
     enrichUserWithTheProfile = (...args: unknown[]) => mockEnrichUserWithTheProfile(...args);
   }
 
-  class MockPermissionCheckService {
-    getTeamIdsWithPermission = (...args: unknown[]) => mockGetTeamIdsWithPermission(...args);
-  }
+
 
   return {
     mockFindAllProfilesForUserIncludingMovedUser,
@@ -32,7 +29,6 @@ const {
     mockFindMany,
     mockGetTeamIdsWithPermission,
     MockUserRepository,
-    MockPermissionCheckService,
   };
 });
 
@@ -46,10 +42,6 @@ vi.mock("@calcom/features/profile/repositories/ProfileRepository", () => ({
 
 vi.mock("@calcom/features/users/repositories/UserRepository", () => ({
   UserRepository: MockUserRepository,
-}));
-
-vi.mock("@calcom/features/pbac/services/permission-check.service", () => ({
-  PermissionCheckService: MockPermissionCheckService,
 }));
 
 vi.mock("@calcom/lib/getAvatarUrl", () => ({

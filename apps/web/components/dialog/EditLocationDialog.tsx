@@ -44,7 +44,6 @@ interface ISetLocationDialog {
   isOpenDialog: boolean;
   setSelectedLocation?: (param: LocationOption | undefined) => void;
   setEditingLocationType?: (param: string) => void;
-  teamId?: number;
 }
 
 const LocationInput = (props: {
@@ -89,10 +88,9 @@ export const EditLocationDialog = (props: ISetLocationDialog) => {
     defaultValues,
     setSelectedLocation,
     setEditingLocationType,
-    teamId,
   } = props;
   const { t } = useLocale();
-  const locationsQuery = trpc.viewer.apps.locationOptions.useQuery({ teamId });
+  const locationsQuery = trpc.viewer.apps.locationOptions.useQuery();
 
   useEffect(() => {
     if (selection) {
@@ -272,10 +270,6 @@ export const EditLocationDialog = (props: ISetLocationDialog) => {
                 success={({ data }) => {
                   if (!data.length) return null;
                   let locationOptions = [...data].map((option) => {
-                    if (teamId) {
-                      // Let host's Default conferencing App option show for Team Event
-                      return option;
-                    }
                     return {
                       ...option,
                       options: option.options.filter((o) => o.value !== OrganizerDefaultConferencingAppType),

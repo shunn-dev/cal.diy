@@ -15,7 +15,6 @@ import CRMScheduler from "@calcom/features/crmManager/crmScheduler";
 import { FeaturesRepository } from "@calcom/features/flags/features.repository";
 import { getUid } from "@calcom/lib/CalEventParser";
 import { symmetricDecrypt } from "@calcom/lib/crypto";
-import { isDelegationCredential } from "@calcom/lib/delegationCredential";
 import logger from "@calcom/lib/logger";
 import {
   getPiiFreeDestinationCalendar,
@@ -83,15 +82,10 @@ const getCredential = ({
   allCredentials,
 }: {
   id: {
-    delegationCredentialId: string | null;
     credentialId: number | null;
   };
   allCredentials: CredentialForCalendarService[];
-}) => {
-  return id.delegationCredentialId
-    ? allCredentials.find((c) => c.delegatedToId === id.delegationCredentialId)
-    : allCredentials.find((c) => c.id === id.credentialId);
-};
+}) => allCredentials.find((c) => c.id === id.credentialId);
 
 export const processLocation = (event: CalendarEvent): CalendarEvent => {
   // If location is set to an integration location
@@ -114,7 +108,6 @@ export const processLocation = (event: CalendarEvent): CalendarEvent => {
 function getCredentialPayload(result: EventResult<Exclude<Event, AdditionalInformation>>) {
   return {
     credentialId: result?.credentialId && result.credentialId > 0 ? result.credentialId : undefined,
-    delegationCredentialId: result?.delegatedToId || undefined,
   };
 }
 
@@ -155,9 +148,6 @@ export default class EventManager {
       // This sorting is mostly applicable for fallback which happens when there is no explicit destinationCalendar set.
       // That could be true for really old accounts but not for new
       .sort(latestCredentialFirst)
-      // Keep Delegation Credentials first so because those credentials never expire and are preferred.
-      // Also, those credentials have consistent permission for all the members avoiding the scenario where user doesn't give all permissions
-      .sort(delegatedCredentialFirst);
 
     this.videoCredentials = appCredentials
       .filter((cred) => cred.type.endsWith("_video") || cred.type.endsWith("_conferencing"))
@@ -314,18 +304,11 @@ export default class EventManager {
 
     // Fallback to Cal Video if Google Meet is selected w/o a Google Calendar connection
     if (evt.location === MeetLocationType && mainHostDestinationCalendar?.integration !== "google_calendar") {
-      const [googleCalendarCredential] = this.calendarCredentials.filter(
-        (cred) => cred.type === "google_calendar"
+      log.warn(
+        "Falling back to Cal Video integration for Regular Credential as Google Calendar is not set as destination calendar"
       );
-      // Delegation Credential case won't normally have DestinationCalendar set and thus fallback of using Google Calendar credential would be used. Identify that case.
-      // TODO: We could extend this logic to Regular Credentials also. Having a Google Calendar credential would cause fallback to use that credential to create calendar and thus we could have Google Meet link
-      if (!isDelegationCredential({ credentialId: googleCalendarCredential?.id })) {
-        log.warn(
-          "Falling back to Cal Video integration for Regular Credential as Google Calendar is not set as destination calendar"
-        );
-        evt["location"] = "integrations:daily";
-        evt["conferenceCredentialId"] = undefined;
-      }
+      evt["location"] = "integrations:daily";
+      evt["conferenceCredentialId"] = undefined;
     }
 
     const isDedicated = evt.location ? isDedicatedIntegration(evt.location) : null;
@@ -517,7 +500,6 @@ export default class EventManager {
     const calendarCredential = await this.getCalendarCredential(
       credentialId,
       credentialType,
-      reference.delegationCredentialId
     );
 
     if (calendarCredential) {
@@ -573,11 +555,7 @@ export default class EventManager {
   private async getCalendarCredential(
     credentialId: number | null | undefined,
     type: string,
-    delegationCredentialId?: string | null
   ): Promise<CredentialForCalendarService | null | undefined> {
-    if (delegationCredentialId) {
-      return this.calendarCredentials.find((cred) => cred.delegatedToId === delegationCredentialId);
-    }
     const credential = this.calendarCredentials.find((cred) => cred.id === credentialId);
     if (credential) {
       return credential;
@@ -865,11 +843,7 @@ export default class EventManager {
     const fallbackToFirstCalendarInTheList = async () => {
       const [credential] = this.calendarCredentials.filter((cred) => !cred.type.endsWith("other_calendar"));
       if (credential) {
-        if (!isDelegationCredential({ credentialId: credential.id })) {
-          log.warn("Check the User setup, it isn't normal to fallback for regular credential.");
-        } else {
-          // It is completely normal to fallback for delegation credential as in that case by default no destination calendar would be set.
-        }
+        log.warn("Check the User setup, it isn't normal to fallback for regular credential.");
         const createdEvent = await createEvent(credential, event);
         log.silly("Created Calendar event using credential", safeStringify({ credential, createdEvent }));
         if (createdEvent) {
@@ -901,11 +875,10 @@ export default class EventManager {
       for (const destination of destinationCalendars) {
         if (eventCreated) break;
         log.silly("Creating Calendar event", JSON.stringify({ destination }));
-        if (destination.credentialId || destination.delegationCredentialId) {
+        if (destination.credentialId) {
           let credential = getCredential({
             id: {
               credentialId: destination.credentialId,
-              delegationCredentialId: destination.delegationCredentialId,
             },
             allCredentials: this.calendarCredentials,
           });
@@ -922,26 +895,12 @@ export default class EventManager {
                   type: credentialFromDB.type,
                   key: credentialFromDB.key,
                   userId: credentialFromDB.userId,
-                  teamId: credentialFromDB.teamId,
                   invalid: credentialFromDB.invalid,
                   appId: credentialFromDB.appId,
                   user: credentialFromDB.user,
                   encryptedKey: credentialFromDB.encryptedKey,
-                  delegatedToId: credentialFromDB.delegatedToId,
-                  delegatedTo: credentialFromDB.delegatedTo,
-                  delegationCredentialId: credentialFromDB.delegationCredentialId,
                 };
               }
-            } else if (destination.delegationCredentialId) {
-              log.warn(
-                "DelegationCredential: DelegationCredential seems to be disabled, falling back to first non-delegationCredential"
-              );
-              // In case DelegationCredential is disabled, we land here where the destination calendar is connected to a Delegation credential, but the credential isn't available(because DelegationCredential is disabled)
-              // In this case, we fallback to the first non-delegationCredential. That would be there for all existing users before DelegationCredential was enabled
-              const firstNonDelegatedCalendarCredential = this.calendarCredentials.find(
-                (cred) => !cred.type.endsWith("other_calendar") && !cred.delegatedToId
-              );
-              credential = firstNonDelegatedCalendarCredential;
             }
           }
           if (credential) {
@@ -1139,14 +1098,10 @@ export default class EventManager {
                 type: credentialFromDB.type,
                 key: credentialFromDB.key,
                 userId: credentialFromDB.userId,
-                teamId: credentialFromDB.teamId,
                 invalid: credentialFromDB.invalid,
                 appId: credentialFromDB.appId,
                 user: credentialFromDB.user,
                 encryptedKey: credentialFromDB.encryptedKey,
-                delegatedToId: credentialFromDB.delegatedToId,
-                delegatedTo: credentialFromDB.delegatedTo,
-                delegationCredentialId: credentialFromDB.delegationCredentialId,
               };
             }
           }

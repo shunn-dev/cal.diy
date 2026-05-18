@@ -17,60 +17,7 @@ export const hashedLinkSelect = {
   usageCount: true,
   eventType: {
     select: {
-      userId: true,
-      teamId: true,
-      users: {
-        select: {
-          username: true,
-          profiles: {
-            select: {
-              id: true,
-              organizationId: true,
-              username: true,
-            },
-          },
-        },
-      },
-      team: {
-        select: {
-          id: true,
-          slug: true,
-          hideBranding: true,
-          parent: {
-            select: {
-              hideBranding: true,
-            },
-          },
-          members: {
-            select: {
-              user: {
-                select: {
-                  timeZone: true,
-                },
-              },
-            },
-            take: 1,
-          },
-        },
-      },
-      hosts: {
-        select: {
-          user: {
-            select: {
-              timeZone: true,
-            },
-          },
-        },
-      },
-      profile: {
-        select: {
-          user: {
-            select: {
-              timeZone: true,
-            },
-          },
-        },
-      },
+      ownerUserId: true,
       owner: {
         select: {
           timeZone: true,
@@ -164,8 +111,7 @@ export class HashedLinkRepository {
         eventTypeId: true,
         eventType: {
           select: {
-            teamId: true,
-            userId: true,
+            ownerUserId: true,
           },
         },
       },
@@ -197,8 +143,7 @@ export class HashedLinkRepository {
         eventTypeId: true,
         eventType: {
           select: {
-            teamId: true,
-            userId: true,
+            ownerUserId: true,
           },
         },
       },
@@ -217,26 +162,7 @@ export class HashedLinkRepository {
         usageCount: true,
         eventType: {
           select: {
-            userId: true,
-            teamId: true,
-            hosts: {
-              select: {
-                user: {
-                  select: {
-                    timeZone: true,
-                  },
-                },
-              },
-            },
-            profile: {
-              select: {
-                user: {
-                  select: {
-                    timeZone: true,
-                  },
-                },
-              },
-            },
+            ownerUserId: true,
             owner: {
               select: {
                 timeZone: true,

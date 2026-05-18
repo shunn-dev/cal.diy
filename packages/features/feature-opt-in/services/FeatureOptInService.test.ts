@@ -71,16 +71,6 @@ vi.mock("@calcom/features/membership/repositories/MembershipRepository", () => (
   },
 }));
 
-// Mock PermissionCheckService - needs to be a class that can be instantiated
-let mockCheckPermission: Mock = vi.fn();
-vi.mock("@calcom/features/pbac/services/permission-check.service", () => ({
-  PermissionCheckService: class {
-    checkPermission(...args: unknown[]): unknown {
-      return mockCheckPermission(...args);
-    }
-  },
-}));
-
 let mockFindOwnedTeamsByUserId: Mock = vi.fn();
 
 // Mock prisma
@@ -694,29 +684,6 @@ describe("FeatureOptInService", () => {
   });
 
   describe("checkFeatureOptInEligibility - simulation logic", () => {
-    let mockMembershipRepository: { findAllByUserId: ReturnType<typeof vi.fn> };
-    let mockPermissionCheckService: { checkPermission: ReturnType<typeof vi.fn> };
-
-    beforeEach(() => {
-      mockMembershipRepository = {
-        findAllByUserId: vi.fn(),
-      };
-      mockPermissionCheckService = {
-        checkPermission: vi.fn(),
-      };
-
-      vi.doMock("@calcom/features/membership/repositories/MembershipRepository", () => ({
-        MembershipRepository: class {
-          findAllByUserId(...args: unknown[]): unknown {
-            return mockMembershipRepository.findAllByUserId(...args);
-          }
-        },
-      }));
-      vi.doMock("@calcom/features/pbac/services/permission-check.service", () => ({
-        PermissionCheckService: vi.fn(() => mockPermissionCheckService),
-      }));
-    });
-
     it("should return blocked when strict policy feature would not be enabled even after user opts in", async () => {
       const { computeEffectiveStateAcrossTeams } = await import("../lib/computeEffectiveState");
 

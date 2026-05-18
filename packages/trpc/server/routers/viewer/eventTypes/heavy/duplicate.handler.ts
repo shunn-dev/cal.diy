@@ -30,14 +30,6 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
       },
       include: {
         customInputs: true,
-        schedule: true,
-        users: {
-          select: {
-            id: true,
-          },
-        },
-        hosts: true,
-        team: true,
         hashedLink: true,
         destinationCalendar: true,
         calVideoSettings: {
@@ -59,29 +51,14 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
       throw new TRPCError({ code: "NOT_FOUND" });
     }
 
-    // Validate user is owner of event type or in the team
-    if (eventType.userId !== ctx.user.id) {
-      if (eventType.teamId) {
-        const isMember = await prisma.membership.findUnique({
-          where: {
-            userId_teamId: {
-              userId: ctx.user.id,
-              teamId: eventType.teamId,
-            },
-          },
-        });
-        if (!isMember) {
-          throw new TRPCError({ code: "FORBIDDEN" });
-        }
-      }
+    // Validate user is owner of event type
+    if (eventType.ownerUserId !== ctx.user.id) {
+      throw new TRPCError({ code: "FORBIDDEN" });
     }
 
     const {
       customInputs,
-      users,
       locations,
-      team,
-      hosts,
       recurringEvent,
       bookingLimits,
       durationLimits,
@@ -93,39 +70,25 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
 
       id: _id,
 
-      schedule: _schedule,
       // @ts-expect-error - descriptionAsSafeHTML is added on the fly using a prisma middleware it shouldn't be used to create event type. Such a property doesn't exist on schema
       descriptionAsSafeHTML: _descriptionAsSafeHTML,
       secondaryEmailId,
-      instantMeetingScheduleId: _instantMeetingScheduleId,
-      restrictionScheduleId: _restrictionScheduleId,
       calVideoSettings,
       ...rest
     } = eventType;
 
     const data: Prisma.EventTypeCreateInput = {
       ...rest,
+      owner: {
+        connect: {
+          id: eventType.ownerUserId,
+        }
+      },
       title: newEventTitle,
       slug: newSlug,
       description: newDescription,
       length: newLength,
       locations: locations ?? undefined,
-      team: team ? { connect: { id: team.id } } : undefined,
-      users: users ? { connect: users.map((user) => ({ id: user.id })) } : undefined,
-      hosts: hosts
-        ? {
-            createMany: {
-              data: hosts.map(({ eventTypeId: _, ...rest }) => rest),
-            },
-          }
-        : undefined,
-      restrictionSchedule: _restrictionScheduleId
-        ? {
-            connect: {
-              id: _restrictionScheduleId,
-            },
-          }
-        : undefined,
       recurringEvent: recurringEvent || undefined,
       bookingLimits: bookingLimits ?? undefined,
       durationLimits: durationLimits ?? undefined,
@@ -133,9 +96,6 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
       customReplyToEmail: customReplyToEmail ?? undefined,
       metadata: metadata === null ? Prisma.DbNull : metadata,
       bookingFields: eventType.bookingFields === null ? Prisma.DbNull : eventType.bookingFields,
-      rrSegmentQueryValue:
-        eventType.rrSegmentQueryValue === null ? Prisma.DbNull : eventType.rrSegmentQueryValue,
-      assignRRMembersUsingSegment: eventType.assignRRMembersUsingSegment,
     };
 
     // Validate the secondary email
@@ -177,7 +137,7 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
     if (hashedLink.length > 0) {
       const newHashedLinksData = hashedLink.map((originalLink, index) => ({
         link: generateHashedLink(
-          `${users[0]?.id ?? newEventType.teamId ?? originalLink.eventTypeId}-${index}`
+          `${eventType.ownerUserId}-${index}`
         ),
         eventTypeId: newEventType.id,
         expiresAt: originalLink.expiresAt,

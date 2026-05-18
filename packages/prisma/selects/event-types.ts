@@ -5,7 +5,6 @@ export const baseEventTypeSelect = {
   title: true,
   description: true,
   length: true,
-  schedulingType: true,
   recurringEvent: true,
   slug: true,
   hidden: true,
@@ -41,9 +40,8 @@ export const bookEventTypeSelect = {
   price: true,
   currency: true,
   disableGuests: true,
-  userId: true,
   bookingFields: true,
-  users: {
+  owner: {
     select: {
       id: true,
       username: true,
@@ -55,23 +53,11 @@ export const bookEventTypeSelect = {
     },
   },
   successRedirectUrl: true,
-  team: {
-    select: {
-      logoUrl: true,
-      parent: {
-        select: {
-          logoUrl: true,
-          name: true,
-        },
-      },
-    },
-  },
 } satisfies Prisma.EventTypeSelect;
 
 export const availiblityPageEventTypeSelect = {
   id: true,
   title: true,
-  availability: true,
   description: true,
   length: true,
   offsetStart: true,
@@ -83,43 +69,22 @@ export const availiblityPageEventTypeSelect = {
   periodDays: true,
   periodCountCalendarDays: true,
   locations: true,
-  schedulingType: true,
   recurringEvent: true,
   requiresConfirmation: true,
-  schedule: {
-    select: {
-      availability: true,
-      timeZone: true,
-    },
-  },
-  hidden: true,
-  userId: true,
-  slug: true,
-  minimumBookingNotice: true,
-  beforeEventBuffer: true,
-  afterEventBuffer: true,
-  timeZone: true,
-  metadata: true,
-  slotInterval: true,
-  users: {
+  owner: {
     select: {
       id: true,
       avatarUrl: true,
       name: true,
       username: true,
-      hideBranding: true,
       timeZone: true,
     },
   },
-  team: {
-    select: {
-      logoUrl: true,
-      parent: {
-        select: {
-          logoUrl: true,
-          name: true,
-        },
-      },
-    },
-  },
+  hidden: true,
+  slug: true,
+  minimumBookingNotice: true,
+  beforeEventBuffer: true,
+  afterEventBuffer: true,
+  metadata: true,
+  slotInterval: true,
 } satisfies Prisma.EventTypeSelect;

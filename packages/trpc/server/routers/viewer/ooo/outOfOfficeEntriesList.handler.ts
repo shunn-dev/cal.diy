@@ -3,7 +3,6 @@ import { getTranslation } from "@calcom/i18n/server";
 import prisma from "@calcom/prisma";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
 
-import { TRPCError } from "@trpc/server";
 
 import { type TOutOfOfficeEntriesListSchema } from "./outOfOfficeEntriesList.schema";
 
@@ -19,69 +18,12 @@ export const outOfOfficeEntriesList = async ({ ctx, input }: GetOptions) => {
   const {
     cursor,
     limit,
-    fetchTeamMembersEntries,
     searchTerm,
     endDateFilterStartRange,
     endDateFilterEndRange,
   } = input;
-  let fetchOOOEntriesForIds = [ctx.user.id];
-  let reportingUserIds = [0];
-
-  if (fetchTeamMembersEntries) {
-    // Get teams of context user
-    const teams = await prisma.membership.findMany({
-      where: {
-        userId: ctx.user.id,
-        accepted: true,
-      },
-      select: {
-        teamId: true,
-        role: true,
-      },
-    });
-    if (teams.length === 0) {
-      throw new TRPCError({ code: "NOT_FOUND", message: t("user_has_no_team_yet") });
-    }
-    const ownerOrAdminTeamIds = teams
-      .filter((team) => checkAdminOrOwner(team.role))
-      .map((team) => team.teamId);
-
-    // Fetch team member userIds
-    const teamMembers = await prisma.team.findMany({
-      where: {
-        id: {
-          in: teams.map((team) => team.teamId),
-        },
-      },
-      select: {
-        id: true,
-        members: {
-          select: {
-            userId: true,
-            accepted: true,
-          },
-        },
-      },
-    });
-    const userIds = teamMembers
-      .flatMap((team) => team.members.filter((member) => member.accepted).map((member) => member.userId))
-      .filter((id) => id !== ctx.user.id);
-    if (userIds.length === 0) {
-      throw new TRPCError({ code: "NOT_FOUND", message: t("no_team_members") });
-    }
-    fetchOOOEntriesForIds = userIds;
-
-    const adminTeams = teamMembers.filter(({ id }) => ownerOrAdminTeamIds.includes(id));
-
-    reportingUserIds = adminTeams.flatMap(({ members }) =>
-      members.filter(({ accepted, userId }) => accepted && userId !== ctx.user.id).map(({ userId }) => userId)
-    );
-  }
-
   const whereClause = {
-    userId: {
-      in: fetchOOOEntriesForIds,
-    },
+    userId: ctx.user.id,
     end: {
       gte: endDateFilterStartRange ?? new Date().toISOString(),
       lte: endDateFilterEndRange,
@@ -96,15 +38,6 @@ export const outOfOfficeEntriesList = async ({ ctx, input }: GetOptions) => {
                 OR: [{ email: { contains: searchTerm } }, { name: { contains: searchTerm } }],
               },
             },
-            ...(fetchTeamMembersEntries
-              ? [
-                  {
-                    user: {
-                      OR: [{ email: { contains: searchTerm } }, { name: { contains: searchTerm } }],
-                    },
-                  },
-                ]
-              : []),
           ],
         }
       : {}),
@@ -121,14 +54,6 @@ export const outOfOfficeEntriesList = async ({ ctx, input }: GetOptions) => {
       uuid: true,
       start: true,
       end: true,
-      toUserId: true,
-      toUser: {
-        select: {
-          username: true,
-          name: true,
-          email: true,
-        },
-      },
       reason: {
         select: {
           id: true,
@@ -139,17 +64,6 @@ export const outOfOfficeEntriesList = async ({ ctx, input }: GetOptions) => {
       },
       notes: true,
       showNotePublicly: true,
-      user: fetchTeamMembersEntries
-        ? {
-            select: {
-              id: true,
-              username: true,
-              email: true,
-              avatarUrl: true,
-              name: true,
-            },
-          }
-        : false,
     },
     orderBy: {
       start: "asc",
@@ -169,7 +83,7 @@ export const outOfOfficeEntriesList = async ({ ctx, input }: GetOptions) => {
       outOfOfficeEntries.map((ooo) => {
         return {
           ...ooo,
-          canEditAndDelete: fetchTeamMembersEntries ? reportingUserIds.includes(ooo.user.id) : true,
+          canEditAndDelete: true,
         };
       }) || [],
     nextCursor,

@@ -113,26 +113,6 @@ export const bookerLayouts = z
   })
   .nullable();
 
-export const orgOnboardingInvitedMembersSchema = z.array(
-  z.object({
-    email: z.string().email(),
-    name: z.string().optional(),
-    teamId: z.number().optional(),
-    teamName: z.string().optional(),
-    role: z.enum(["MEMBER", "ADMIN"]).optional().default("MEMBER"),
-  })
-);
-
-export const orgOnboardingTeamsSchema = z.array(
-  z.object({
-    id: z.number(),
-    name: z.string(),
-    isBeingMigrated: z.boolean(),
-    // "slug" is null for new teams
-    slug: z.string().nullable(),
-  })
-);
-
 export const defaultBookerLayoutSettings = {
   defaultLayout: BookerLayouts.MONTH_VIEW,
   // if the user has no explicit layouts set (not in user profile and not in event settings), all layouts are enabled.
@@ -361,7 +341,6 @@ const schemaDefaultConferencingApp = z.object({
 
 export const userMetadata = z
   .object({
-    proPaidForByTeamId: z.number().optional(),
     stripeCustomerId: z.string().optional(),
     vitalSettings: vitalSettingsUpdateSchema.optional(),
     isPremium: z.boolean().optional(),
@@ -372,73 +351,12 @@ export const userMetadata = z
       .string()
       .transform((data) => data.toLowerCase())
       .optional(),
-    migratedToOrgFrom: z
-      .object({
-        username: z.string().or(z.null()).optional(),
-        lastMigrationTime: z.string().optional(),
-        reverted: z.boolean().optional(),
-        revertTime: z.string().optional(),
-      })
-      .optional(),
   })
   .nullable();
 
 export type DefaultConferencingApp = z.infer<typeof schemaDefaultConferencingApp>;
 
-export const orgSettingsSchema = z
-  .object({
-    isOrganizationVerified: z.boolean().optional(),
-    isOrganizationConfigured: z.boolean().optional(),
-    isAdminReviewed: z.boolean().optional(),
-    orgAutoAcceptEmail: z.string().optional(),
-    isAdminAPIEnabled: z.boolean().optional(),
-  })
-  .nullable();
 export type userMetadataType = z.infer<typeof userMetadata>;
-
-export enum BillingPeriod {
-  MONTHLY = "MONTHLY",
-  ANNUALLY = "ANNUALLY",
-}
-
-const baseTeamMetadataSchema = z.object({
-  defaultConferencingApp: schemaDefaultConferencingApp.optional(),
-  requestedSlug: z.string().or(z.null()),
-  paymentId: z.string(),
-  subscriptionId: z.string().nullable(),
-  subscriptionItemId: z.string().nullable(),
-  orgSeats: z.number().nullable(),
-  orgPricePerSeat: z.number().nullable(),
-  migratedToOrgFrom: z
-    .object({
-      teamSlug: z.string().or(z.null()).optional(),
-      lastMigrationTime: z.string().optional(),
-      reverted: z.boolean().optional(),
-      lastRevertTime: z.string().optional(),
-    })
-    .optional(),
-  billingPeriod: z.nativeEnum(BillingPeriod).optional(),
-});
-
-export const teamMetadataSchema = baseTeamMetadataSchema.partial().nullable();
-
-export const teamMetadataStrictSchema = baseTeamMetadataSchema
-  .extend({
-    subscriptionId: z
-      .string()
-      .refine((val) => val.startsWith("sub_"), {
-        message: "subscriptionId must start with 'sub_'",
-      })
-      .nullable(),
-    subscriptionItemId: z
-      .string()
-      .refine((val) => val.startsWith("si_"), {
-        message: "subscriptionItemId must start with 'si_'",
-      })
-      .nullable(),
-  })
-  .partial()
-  .nullable();
 
 export const bookingMetadataSchema = z
   .object({
@@ -654,9 +572,6 @@ export const allManagedEventTypeProps: { [k in keyof Omit<Prisma.EventTypeSelect
   title: true,
   description: true,
   interfaceLanguage: true,
-  isInstantEvent: true,
-  instantMeetingParameters: true,
-  instantMeetingExpiryTimeOffsetInSeconds: true,
   currency: true,
   periodDays: true,
   position: true,
@@ -666,7 +581,6 @@ export const allManagedEventTypeProps: { [k in keyof Omit<Prisma.EventTypeSelect
   offsetStart: true,
   locations: true,
   hidden: true,
-  availability: true,
   recurringEvent: true,
   customInputs: true,
   minimumRescheduleNotice: true,
@@ -680,7 +594,6 @@ export const allManagedEventTypeProps: { [k in keyof Omit<Prisma.EventTypeSelect
   requiresConfirmationWillBlockSlot: true,
   eventName: true,
   metadata: true,
-  children: true,
   hideCalendarNotes: true,
   hideCalendarEventDetails: true,
   minimumBookingNotice: true,
@@ -698,7 +611,6 @@ export const allManagedEventTypeProps: { [k in keyof Omit<Prisma.EventTypeSelect
   onlyShowFirstAvailableSlot: true,
   showOptimizedSlots: true,
   slotInterval: true,
-  scheduleId: true,
   bookingFields: true,
   durationLimits: true,
   maxActiveBookingsPerBooker: true,
@@ -706,12 +618,9 @@ export const allManagedEventTypeProps: { [k in keyof Omit<Prisma.EventTypeSelect
   lockTimeZoneToggleOnBookingPage: true,
   lockedTimeZone: true,
   requiresBookerEmailVerification: true,
-  assignAllTeamMembers: true,
-  isRRWeightsEnabled: true,
   eventTypeColor: true,
   allowReschedulingPastBookings: true,
   hideOrganizerEmail: true,
-  rescheduleWithSameRoundRobinHost: true,
   maxLeadThreshold: true,
   customReplyToEmail: true,
   bookingRequiresAuthentication: true,
@@ -721,7 +630,6 @@ export const allManagedEventTypeProps: { [k in keyof Omit<Prisma.EventTypeSelect
 // Eventually this is going to be just a default and the user can change the config through the UI
 export const unlockedManagedEventTypeProps = {
   locations: allManagedEventTypeProps.locations,
-  scheduleId: allManagedEventTypeProps.scheduleId,
   destinationCalendar: allManagedEventTypeProps.destinationCalendar,
 };
 
@@ -729,13 +637,10 @@ export const unlockedManagedEventTypeProps = {
 // (excludes Prisma relation fields like children, users, availability, etc.)
 // This is used with EventTypeSchema.pick() which requires exact key matching
 // IMPORTANT: This must match the scalar fields in allManagedEventTypeProps exactly
-export const allManagedEventTypePropsForZod = {
+export const allManagedEventTypePropsForZod: typeof allManagedEventTypeProps = {
   title: true,
   description: true,
   interfaceLanguage: true,
-  isInstantEvent: true,
-  instantMeetingParameters: true,
-  instantMeetingExpiryTimeOffsetInSeconds: true,
   currency: true,
   periodDays: true,
   position: true,
@@ -754,7 +659,6 @@ export const allManagedEventTypePropsForZod = {
   allowReschedulingCancelledBookings: true,
   requiresConfirmation: true,
   canSendCalVideoTranscriptionEmails: true,
-  requiresConfirmationForFreeEmail: true,
   requiresConfirmationWillBlockSlot: true,
   eventName: true,
   metadata: true,
@@ -773,7 +677,6 @@ export const allManagedEventTypePropsForZod = {
   onlyShowFirstAvailableSlot: true,
   showOptimizedSlots: true,
   slotInterval: true,
-  scheduleId: true,
   bookingFields: true,
   durationLimits: true,
   maxActiveBookingsPerBooker: true,
@@ -781,12 +684,9 @@ export const allManagedEventTypePropsForZod = {
   lockTimeZoneToggleOnBookingPage: true,
   lockedTimeZone: true,
   requiresBookerEmailVerification: true,
-  assignAllTeamMembers: true,
-  isRRWeightsEnabled: true,
   eventTypeColor: true,
   allowReschedulingPastBookings: true,
   hideOrganizerEmail: true,
-  rescheduleWithSameRoundRobinHost: true,
   maxLeadThreshold: true,
   customReplyToEmail: true,
   bookingRequiresAuthentication: true,
@@ -853,9 +753,6 @@ export const serviceAccountKeySchema = z
   .passthrough();
 
 export type TServiceAccountKeySchema = z.infer<typeof serviceAccountKeySchema>;
-
-// rrSegmentQueryValue is stored as JSON in EventType - just parse as nullable JSON object
-export const rrSegmentQueryValueSchema = z.record(z.string(), z.unknown()).nullish();
 
 // Routing Form Fields
 export const fieldTypeEnum = z.enum([

@@ -16,15 +16,13 @@ export const listHandler = async ({ ctx }: ListOptions) => {
   });
   return await prisma.eventType.findMany({
     where: {
-      userId: ctx.user.id,
-      team: null,
+      ownerUserId: ctx.user.id,
     },
     select: {
       id: true,
       title: true,
       description: true,
       length: true,
-      schedulingType: true,
       slug: true,
       hidden: true,
       metadata: true,

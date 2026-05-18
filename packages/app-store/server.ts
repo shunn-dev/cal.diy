@@ -1,8 +1,6 @@
 import type { TFunction } from "i18next";
 
-import { enrichUserWithDelegationConferencingCredentialsWithoutOrgId } from "@calcom/app-store/delegationCredential";
 import { defaultVideoAppCategories } from "@calcom/app-store/utils";
-import { buildNonDelegationCredentials } from "@calcom/lib/delegationCredential";
 import { prisma } from "@calcom/prisma";
 import type { Prisma } from "@calcom/prisma/client";
 import { AppCategories } from "@calcom/prisma/enums";
@@ -12,7 +10,7 @@ import getEnabledAppsFromCredentials from "./_utils/getEnabledAppsFromCredential
 import { defaultLocations } from "./locations";
 
 export async function getLocationGroupedOptions(
-  userOrTeamId: { userId: number } | { teamId: number },
+  {userId}: { userId: number },
   t: TFunction
 ) {
   const apps: Record<
@@ -28,75 +26,17 @@ export async function getLocationGroupedOptions(
     }[]
   > = {};
 
-  // don't default to {}, when you do TS no longer determines the right types.
-  let idToSearchObject: Prisma.CredentialWhereInput;
-  let user = null;
-  if ("teamId" in userOrTeamId) {
-    const teamId = userOrTeamId.teamId;
-    // See if the team event belongs to an org
-    const org = await prisma.team.findFirst({
-      where: {
-        children: {
-          some: {
-            id: teamId,
-          },
-        },
-      },
-    });
-
-    if (org) {
-      idToSearchObject = {
-        teamId: {
-          in: [teamId, org.id],
-        },
-      };
-    } else {
-      idToSearchObject = { teamId };
-    }
-  } else {
-    idToSearchObject = { userId: userOrTeamId.userId };
-    user = await prisma.user.findUnique({
-      where: {
-        id: userOrTeamId.userId,
-      },
-    });
-  }
-
-  const nonDelegationCredentials = await prisma.credential.findMany({
+  const credentials = await prisma.credential.findMany({
     where: {
-      ...idToSearchObject,
+      id: userId,
       app: {
         categories: {
           hasSome: defaultVideoAppCategories,
         },
       },
     },
-    select: {
-      ...credentialForCalendarServiceSelect,
-      team: {
-        select: {
-          name: true,
-        },
-      },
-    },
+    select: credentialForCalendarServiceSelect,
   });
-
-  let credentials;
-  if (user) {
-    // We only add delegationCredentials if the request for location options is for a user because DelegationCredential Credential is applicable to Users only.
-    const { credentials: allCredentials } = await enrichUserWithDelegationConferencingCredentialsWithoutOrgId(
-      {
-        user: {
-          ...user,
-          credentials: nonDelegationCredentials,
-        },
-      }
-    );
-    credentials = allCredentials;
-  } else {
-    // TODO: We can avoid calling buildNonDelegationCredentials here by moving the above prisma query to the repository and doing it there
-    credentials = buildNonDelegationCredentials(nonDelegationCredentials);
-  }
 
   const integrations = await getEnabledAppsFromCredentials(credentials, { filterOnCredentials: true });
 

@@ -35,22 +35,11 @@ export const handleNoShowFee = async ({
       name?: string | null;
       locale: string | null;
       timeZone: string;
-      hideBranding: boolean | null;
-      profiles: {
-        organizationId: number | null;
-        organization: { hideBranding: boolean | null } | null;
-      }[];
     } | null;
     eventType: {
       title: string;
       hideOrganizerEmail: boolean;
-      teamId: number | null;
       metadata?: Prisma.JsonValue;
-      team?: {
-        id: number;
-        hideBranding: boolean | null;
-        parent: { hideBranding: boolean | null } | null;
-      } | null;
     } | null;
     attendees: {
       name: string;
@@ -71,7 +60,6 @@ export const handleNoShowFee = async ({
   const tOrganizer = await getTranslation(booking.user?.locale ?? "en", "common");
 
   const userId = booking.userId;
-  const teamId = booking.eventType?.teamId;
   const appId = payment.appId;
 
   const eventTypeMetdata = eventTypeMetaDataSchemaWithTypedApps.parse(booking.eventType?.metadata ?? {});
@@ -111,31 +99,15 @@ export const handleNoShowFee = async ({
       currency: payment.currency,
       paymentOption: payment.paymentOption,
     },
-    organizationId: booking.user?.profiles?.[0]?.organizationId ?? null,
-    hideBranding: booking.eventTypeId
-      ? await getEventTypeService().shouldHideBrandingForEventType(booking.eventTypeId, {
-          team: booking.eventType?.team
-            ? { hideBranding: booking.eventType.team.hideBranding, parent: booking.eventType.team.parent }
-            : null,
-          owner: booking.user
-            ? {
-                id: booking.user.id,
-                hideBranding: booking.user.hideBranding,
-                profiles: booking.user.profiles ?? [],
-              }
-            : null,
-        } satisfies EventTypeBrandingData)
-      : false,
   };
 
-  const paymentCredential = await CredentialRepository.findPaymentCredentialByAppIdAndUserIdOrTeamId({
+  const paymentCredential = await CredentialRepository.findPaymentCredentialByAppIdAndUserId({
     appId,
     userId,
-    teamId,
   });
 
   if (!paymentCredential) {
-    log.error(`No payment credential found for user ${userId} or team ${teamId}`);
+    log.error(`No payment credential found for user ${userId}`);
     throw new Error("No payment credential found");
   }
 

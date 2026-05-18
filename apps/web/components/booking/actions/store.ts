@@ -11,13 +11,10 @@ export type BookingActionsStore = {
   meetingSessionDetailsDialogIsOpen: boolean;
   isNoShowDialogOpen: boolean;
   isOpenRescheduleDialog: boolean;
-  isOpenReassignDialog: boolean;
   isOpenSetLocationDialog: boolean;
   isOpenAddGuestsDialog: boolean;
-  isOpenReportDialog: boolean;
   rerouteDialogIsOpen: boolean;
   isCancelDialogOpen: boolean;
-  isOpenWrongAssignmentDialog: boolean;
 
   // Dialog setters
   setRejectionDialogIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -26,13 +23,10 @@ export type BookingActionsStore = {
   setMeetingSessionDetailsDialogIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setIsNoShowDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setIsOpenRescheduleDialog: React.Dispatch<React.SetStateAction<boolean>>;
-  setIsOpenReassignDialog: React.Dispatch<React.SetStateAction<boolean>>;
   setIsOpenLocationDialog: React.Dispatch<React.SetStateAction<boolean>>;
   setIsOpenAddGuestsDialog: React.Dispatch<React.SetStateAction<boolean>>;
-  setIsOpenReportDialog: React.Dispatch<React.SetStateAction<boolean>>;
   setRerouteDialogIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setIsCancelDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  setIsOpenWrongAssignmentDialog: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
 export const createBookingActionsStore = () => {
@@ -79,10 +73,6 @@ export const createBookingActionsStore = () => {
       set((state) => ({
         isOpenRescheduleDialog: typeof isOpen === "function" ? isOpen(state.isOpenRescheduleDialog) : isOpen,
       })),
-    setIsOpenReassignDialog: (isOpen) =>
-      set((state) => ({
-        isOpenReassignDialog: typeof isOpen === "function" ? isOpen(state.isOpenReassignDialog) : isOpen,
-      })),
     setIsOpenLocationDialog: (isOpen) =>
       set((state) => ({
         isOpenSetLocationDialog:
@@ -92,10 +82,6 @@ export const createBookingActionsStore = () => {
       set((state) => ({
         isOpenAddGuestsDialog: typeof isOpen === "function" ? isOpen(state.isOpenAddGuestsDialog) : isOpen,
       })),
-    setIsOpenReportDialog: (isOpen) =>
-      set((state) => ({
-        isOpenReportDialog: typeof isOpen === "function" ? isOpen(state.isOpenReportDialog) : isOpen,
-      })),
     setRerouteDialogIsOpen: (isOpen) =>
       set((state) => ({
         rerouteDialogIsOpen: typeof isOpen === "function" ? isOpen(state.rerouteDialogIsOpen) : isOpen,
@@ -103,11 +89,6 @@ export const createBookingActionsStore = () => {
     setIsCancelDialogOpen: (isOpen) =>
       set((state) => ({
         isCancelDialogOpen: typeof isOpen === "function" ? isOpen(state.isCancelDialogOpen) : isOpen,
-      })),
-    setIsOpenWrongAssignmentDialog: (isOpen) =>
-      set((state) => ({
-        isOpenWrongAssignmentDialog:
-          typeof isOpen === "function" ? isOpen(state.isOpenWrongAssignmentDialog) : isOpen,
       })),
   }));
 };

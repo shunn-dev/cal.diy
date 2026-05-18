@@ -47,43 +47,16 @@ export interface IFilterSegmentRepository {
 
 export class FilterSegmentRepository implements IFilterSegmentRepository {
   async get({ userId, tableIdentifier }: { userId: number; tableIdentifier: string }) {
-    // Get all teams that the user is a member of
-    const userTeamIds = await prisma.membership
-      .findMany({
-        where: {
-          userId,
-          accepted: true,
-        },
-        select: {
-          teamId: true,
-        },
-      })
-      .then((memberships) => memberships.map((m) => m.teamId));
-
     // Fetch both user-scoped and team-scoped segments
     const segments = await prisma.filterSegment.findMany({
       where: {
         tableIdentifier,
-        OR: [
-          // User-scoped segments created by the current user
-          {
-            scope: "USER",
-            userId,
-          },
-          // Team-scoped segments for teams the user belongs to
-          {
-            scope: "TEAM",
-            teamId: {
-              in: userTeamIds,
-            },
-          },
-        ],
+        userId,
       },
       select: {
         id: true,
         name: true,
         tableIdentifier: true,
-        scope: true,
         activeFilters: true,
         sorting: true,
         columnVisibility: true,
@@ -93,16 +66,8 @@ export class FilterSegmentRepository implements IFilterSegmentRepository {
         createdAt: true,
         updatedAt: true,
         userId: true,
-        teamId: true,
-        team: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
       },
       orderBy: [
-        { scope: "desc" }, // USER segments first, then TEAM segments
         { createdAt: "desc" }, // Newest first within each scope
       ],
     });
@@ -141,51 +106,18 @@ export class FilterSegmentRepository implements IFilterSegmentRepository {
   }
 
   async create({ userId, input }: { userId: number; input: TCreateFilterSegmentInputSchema }) {
-    const { scope, teamId, ...filterData } = input;
-
-    // If scope is TEAM, verify user has admin/owner permissions
-    if (scope === "TEAM") {
-      if (!teamId) {
-        throw new Error("Team ID is required for team scope");
-      }
-
-      const membership = await prisma.membership.findFirst({
-        select: {
-          id: true,
-        },
-        where: {
-          userId,
-          teamId,
-          accepted: true,
-          role: {
-            in: ["ADMIN", "OWNER"],
-          },
-        },
-      });
-
-      if (!membership) {
-        throw new Error("You must be a team admin or owner to create team segments");
-      }
-    }
-
-    // For USER scope, ensure no teamId is provided
-    if (scope === "USER" && teamId) {
-      throw new Error("Team ID is not allowed for user scope");
-    }
+    const filterData = input;
 
     // Create the filter segment
     const filterSegment = await prisma.filterSegment.create({
       data: {
         ...filterData,
-        scope,
-        ...(scope === "TEAM" ? { teamId } : {}),
         userId,
       },
       select: {
         id: true,
         name: true,
         tableIdentifier: true,
-        scope: true,
         activeFilters: true,
         sorting: true,
         columnVisibility: true,
@@ -195,13 +127,6 @@ export class FilterSegmentRepository implements IFilterSegmentRepository {
         createdAt: true,
         updatedAt: true,
         userId: true,
-        teamId: true,
-        team: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
       },
     });
 
@@ -224,26 +149,7 @@ export class FilterSegmentRepository implements IFilterSegmentRepository {
     const existingSegment = await prisma.filterSegment.findFirst({
       where: {
         id,
-        ...(input.scope === "TEAM"
-          ? {
-              scope: "TEAM",
-              teamId: input.teamId,
-              team: {
-                members: {
-                  some: {
-                    userId,
-                    accepted: true,
-                    role: {
-                      in: ["ADMIN", "OWNER"],
-                    },
-                  },
-                },
-              },
-            }
-          : {
-              scope: "USER",
-              userId,
-            }),
+        userId,
       },
       select: {
         id: true,
@@ -270,7 +176,6 @@ export class FilterSegmentRepository implements IFilterSegmentRepository {
         id: true,
         name: true,
         tableIdentifier: true,
-        scope: true,
         activeFilters: true,
         sorting: true,
         columnVisibility: true,
@@ -280,13 +185,6 @@ export class FilterSegmentRepository implements IFilterSegmentRepository {
         createdAt: true,
         updatedAt: true,
         userId: true,
-        teamId: true,
-        team: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
       },
     });
 
@@ -307,27 +205,7 @@ export class FilterSegmentRepository implements IFilterSegmentRepository {
     const existingSegment = await prisma.filterSegment.findFirst({
       where: {
         id,
-        OR: [
-          {
-            scope: "TEAM",
-            teamId: { not: null },
-            team: {
-              members: {
-                some: {
-                  userId,
-                  accepted: true,
-                  role: {
-                    in: ["ADMIN", "OWNER"],
-                  },
-                },
-              },
-            },
-          },
-          {
-            scope: "USER",
-            userId,
-          },
-        ],
+        userId,
       },
       select: {
         id: true,

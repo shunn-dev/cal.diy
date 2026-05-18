@@ -22,14 +22,6 @@ export const meRouter = router({
     const handler = (await import("./getUserTopBanners.handler")).getUserTopBannersHandler;
     return handler({ ctx });
   }),
-  myStats: authedProcedure.query(async ({ ctx }) => {
-    const handler = (await import("./myStats.handler")).myStatsHandler;
-    return handler({ ctx });
-  }),
-  platformMe: authedProcedure.query(async ({ ctx }) => {
-    const handler = (await import("./platformMe.handler")).platformMeHandler;
-    return handler({ ctx });
-  }),
   shouldVerifyEmail: authedProcedure.query(async ({ ctx }) => {
     const handler = (await import("./shouldVerifyEmail.handler")).shouldVerifyEmailHandler;
     return handler({ ctx });

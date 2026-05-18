@@ -23,27 +23,7 @@ export const eventTypeOrderHandler = async ({ ctx, input }: EventTypeOrderOption
       id: {
         in: input.ids,
       },
-      OR: [
-        {
-          userId: user.id,
-        },
-        {
-          users: {
-            some: {
-              id: user.id,
-            },
-          },
-        },
-        {
-          team: {
-            members: {
-              some: {
-                userId: user.id,
-              },
-            },
-          },
-        },
-      ],
+      ownerUserId: user.id,
     },
   });
   const allEventTypeIds = new Set(allEventTypes.map((type) => type.id));

@@ -32,8 +32,6 @@ interface ICancelBookingDialog {
     slug: string | null;
   };
   recurringEvent: RecurringEvent | null;
-  team?: string | null;
-  teamId?: number;
   allRemainingBookings?: boolean;
   seatReferenceUid?: string;
   currentUserEmail?: string;
@@ -60,8 +58,6 @@ export const CancelBookingDialog = (props: ICancelBookingDialog) => {
     booking,
     profile,
     recurringEvent,
-    team,
-    teamId,
     allRemainingBookings = false,
     currentUserEmail,
     bookingCancelledEventProps,
@@ -104,8 +100,6 @@ export const CancelBookingDialog = (props: ICancelBookingDialog) => {
           }}
           profile={profile}
           recurringEvent={recurringEvent}
-          team={team}
-          teamId={teamId}
           setIsCancellationMode={setIsOpenDialog}
           theme={null}
           allRemainingBookings={allRemainingBookings}

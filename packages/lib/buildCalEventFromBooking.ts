@@ -12,7 +12,6 @@ type DestinationCalendar = {
   userId: number | null;
   eventTypeId: number | null;
   credentialId: number | null;
-  delegationCredentialId: string | null;
   createdAt: Date | null;
   updatedAt: Date | null;
   customCalendarReminder: number | null;
@@ -61,13 +60,11 @@ export const buildCalEventFromBooking = async ({
   organizer,
   location,
   conferenceCredentialId,
-  organizationId,
 }: {
   booking: Booking;
   organizer: Organizer;
   location: string;
   conferenceCredentialId: number | null;
-  organizationId: number | null;
 }) => {
   const attendeesList = await Promise.all(
     booking.attendees.map(async (attendee) => {
@@ -111,6 +108,5 @@ export const buildCalEventFromBooking = async ({
     customReplyToEmail: booking.eventType?.customReplyToEmail,
     iCalUID: booking.iCalUID ?? booking.uid,
     iCalSequence: booking.iCalSequence ?? 0,
-    organizationId,
   };
 };

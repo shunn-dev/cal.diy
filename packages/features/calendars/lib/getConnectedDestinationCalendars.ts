@@ -1,12 +1,9 @@
-import { enrichUserWithDelegationCredentialsIncludeServiceAccountKey } from "@calcom/app-store/delegationCredential";
-import type { CredentialDataWithTeamName } from "@calcom/app-store/utils";
 import {
   cleanIntegrationKeys,
   getCalendarCredentials,
   getConnectedCalendars,
 } from "@calcom/features/calendars/lib/CalendarManager";
 import { DestinationCalendarRepository } from "@calcom/features/calendars/repositories/DestinationCalendarRepository";
-import { isDelegationCredential } from "@calcom/lib/delegationCredential";
 import logger from "@calcom/lib/logger";
 import { SelectedCalendarRepository } from "@calcom/features/selectedCalendar/repositories/SelectedCalendarRepository";
 import type { PrismaClient } from "@calcom/prisma";
@@ -15,6 +12,7 @@ import type { DestinationCalendar, SelectedCalendar, User } from "@calcom/prisma
 import { AppCategories } from "@calcom/prisma/enums";
 import { credentialForCalendarServiceSelect } from "@calcom/prisma/selects/credential";
 import type { IntegrationCalendar } from "@calcom/types/Calendar";
+import { CredentialPayload } from "@calcom/types/Credential";
 
 const log = logger.getSubLogger({ prefix: ["getConnectedDestinationCalendarsAndEnsureDefaultsInDb"] });
 
@@ -82,6 +80,7 @@ async function handleNoConnectedCalendars(user: UserWithCalendars) {
 
 type ToggledCalendarDetails = {
   externalId: string;
+  credentialId: number;
   integration: string;
 };
 
@@ -111,12 +110,11 @@ async function handleNoDestinationCalendar({
     integration = "",
     externalId = "",
     credentialId,
-    delegationCredentialId,
     email: primaryEmail,
   } = connectedCalendars[0].primary ?? {};
 
   // Select the first calendar matching the primary by default since that will also be the destination calendar
-  if (onboarding && externalId) {
+  if (onboarding && externalId && credentialId) {
     const calendarIndex = (connectedCalendars[0].calendars || []).findIndex(
       (item) => item.externalId === externalId && item.integration === integration
     );
@@ -124,6 +122,7 @@ async function handleNoDestinationCalendar({
       connectedCalendars[0].calendars[calendarIndex].isSelected = true;
       calendarToEnsureIsEnabledForConflictCheck = {
         externalId,
+        credentialId,
         integration,
       };
     }
@@ -134,13 +133,7 @@ async function handleNoDestinationCalendar({
     integration,
     externalId,
     primaryEmail,
-    ...(!isDelegationCredential({ credentialId })
-      ? {
-          credentialId,
-        }
-      : {
-          delegationCredentialId,
-        }),
+    credentialId,
   });
 
   return {
@@ -163,9 +156,9 @@ async function handleDestinationCalendarNotInConnectedCalendars({
   log.debug(
     `Destination calendar isn't in connectedCalendars, update it to the first primary connected calendar for user ${user.id}`
   );
-  const { integration = "", externalId = "", email: primaryEmail } = connectedCalendars[0].primary ?? {};
+  const { integration = "", externalId = "", credentialId, email: primaryEmail } = connectedCalendars[0].primary ?? {};
   // Select the first calendar matching the primary by default since that will also be the destination calendar
-  if (onboarding && externalId) {
+  if (onboarding && externalId && credentialId) {
     const calendarIndex = (connectedCalendars[0].calendars || []).findIndex(
       (item) => item.externalId === externalId && item.integration === integration
     );
@@ -173,6 +166,7 @@ async function handleDestinationCalendarNotInConnectedCalendars({
       connectedCalendars[0].calendars[calendarIndex].isSelected = true;
       calendarToEnsureIsEnabledForConflictCheck = {
         externalId,
+        credentialId,
         integration,
       };
     }
@@ -218,6 +212,7 @@ async function ensureSelectedCalendarIsInDb({
   user: UserWithCalendars;
   selectedCalendar: {
     integration: string;
+    credentialId: number;
     externalId: string;
   };
   eventTypeId: number | null;
@@ -231,6 +226,7 @@ async function ensureSelectedCalendarIsInDb({
   await SelectedCalendarRepository.createIfNotExists({
     userId: user.id,
     integration: selectedCalendar.integration,
+    credentialId: selectedCalendar.credentialId,
     externalId: selectedCalendar.externalId,
     eventTypeId,
   });
@@ -310,11 +306,8 @@ export async function getConnectedDestinationCalendarsAndEnsureDefaultsInDb({
   let connectedCalendars: Awaited<ReturnType<typeof getConnectedCalendars>>["connectedCalendars"] = [];
   let destinationCalendar: IntegrationCalendar | undefined;
 
-  const { credentials: allCredentials } = await enrichUserWithDelegationCredentialsIncludeServiceAccountKey({
-    user: { id: user.id, email: user.email, credentials: userCredentials },
-  });
   // get user's credentials + their connected integrations
-  const calendarCredentials = getCalendarCredentials(allCredentials);
+  const calendarCredentials = getCalendarCredentials(userCredentials);
 
   if (!skipSync) {
     // get all the connected integrations' calendars (from third party)
@@ -368,6 +361,7 @@ export async function getConnectedDestinationCalendarsAndEnsureDefaultsInDb({
             cal.calendars[index].isSelected = true;
             calendarToEnsureIsEnabledForConflictCheck = {
               externalId: destinationCal.externalId,
+              credentialId: destinationCal.credentialId,
               integration: destinationCal.integration || "",
             };
             return false;
@@ -394,13 +388,12 @@ export async function getConnectedDestinationCalendarsAndEnsureDefaultsInDb({
       const { integration } = item;
       // TODO: Make calendar types more flexible somehow so this isn't needed
       const credential: typeof item.credential & { selectedCalendars: { id: string }[] } =
-        item.credential as CredentialDataWithTeamName & { selectedCalendars: { id: string }[] };
+        item.credential as CredentialPayload & { selectedCalendars: { id: string }[] };
 
       const safeToSendIntegration = cleanIntegrationKeys(integration);
       connectedCalendars.push({
         integration: safeToSendIntegration,
         credentialId: credential.id,
-        delegationCredentialId: credential.delegationCredentialId,
         calendars: selectedCalendars
           .filter((cal) =>
             credential.selectedCalendars.some((appSelectedCal) => appSelectedCal.id === cal.id)
@@ -411,7 +404,6 @@ export async function getConnectedDestinationCalendarsAndEnsureDefaultsInDb({
             readOnly: false,
             primary: null,
             credentialId: credential.id,
-            delegationCredentialId: credential.delegationCredentialId,
           })),
       });
     });

@@ -23,38 +23,19 @@ export async function checkSMSRateLimit({
 }
 
 async function changeSMSLockState(identifier: string, status: SMSLockState) {
-  let userId: number | undefined, teamId: number | undefined;
+  let userId: number | undefined;
 
   if (identifier.startsWith("sms:user:")) {
     userId = Number(identifier.slice(9));
-  } else if (identifier.startsWith("sms:team:")) {
-    teamId = Number(identifier.slice(9));
   }
 
   if (userId) {
-    const user = await prisma.user.findUnique({ where: { id: userId, profiles: { none: {} } } });
+    const user = await prisma.user.findUnique({ where: { id: userId } });
     if (user?.smsLockReviewedByAdmin) return;
 
     await prisma.user.update({
       where: {
         id: userId,
-        profiles: { none: {} },
-      },
-      data: {
-        smsLockState: status,
-      },
-    });
-  } else {
-    const team = await prisma.team.findUnique({
-      where: { id: teamId, parentId: null, isOrganization: false },
-    });
-    if (team?.smsLockReviewedByAdmin) return;
-
-    await prisma.team.update({
-      where: {
-        id: teamId,
-        parentId: null,
-        isOrganization: false,
       },
       data: {
         smsLockState: status,

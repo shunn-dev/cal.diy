@@ -23,10 +23,7 @@ export const userHandler = async ({ input }: UserOptions) => {
   const userAvailabilityService = getUserAvailabilityService();
   const user = await getUser(input.username);
   if (!user) throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
-  return userAvailabilityService.getUserAvailabilityIncludingBusyTimesFromLimits(
-    { returnDateOverrides: true, bypassBusyCalendarTimes: false, ...input },
-    {
-      user,
-    }
+  return userAvailabilityService.getUserAvailabilityFromUserObject(
+    { bypassBusyCalendarTimes: false, user, ...input },
   );
 };

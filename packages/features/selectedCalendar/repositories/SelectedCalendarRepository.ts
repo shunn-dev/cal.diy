@@ -1,5 +1,4 @@
 import type { ISelectedCalendarRepository } from "@calcom/features/selectedCalendar/repositories/SelectedCalendarRepository.interface";
-import { buildCredentialPayloadForPrisma } from "@calcom/lib/server/buildCredentialPayloadForCalendar";
 import type { PrismaClient } from "@calcom/prisma";
 import { prisma } from "@calcom/prisma";
 import type { Prisma } from "@calcom/prisma/client";
@@ -17,7 +16,7 @@ export type FindManyArgs = {
       | {
           in: number[];
         };
-    credentialId?: number | null;
+    credentialId?: number;
     integration?: string;
     externalId?: string;
     eventTypeId?: number | null;
@@ -38,8 +37,6 @@ const ensureUserLevelWhere = {
   eventTypeId: null,
 };
 
-const MAX_SUBSCRIBE_ERRORS = 3;
-
 export class SelectedCalendarRepository implements ISelectedCalendarRepository {
   constructor(private prismaClient: PrismaClient) {}
 
@@ -52,61 +49,6 @@ export class SelectedCalendarRepository implements ISelectedCalendarRepository {
 
   async findByChannelId(channelId: string) {
     return this.prismaClient.selectedCalendar.findFirst({ where: { channelId } });
-  }
-
-  async findNextSubscriptionBatch({
-    take,
-    teamIds,
-    integrations,
-    genericCalendarSuffixes,
-  }: {
-    take: number;
-    teamIds: number[];
-    integrations: string[];
-    genericCalendarSuffixes?: string[];
-  }) {
-    const now = new Date();
-    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-
-    const needsSubscriptionFilter: Prisma.SelectedCalendarWhereInput = {
-      OR: [{ syncSubscribedAt: null }, { channelExpiration: null }, { channelExpiration: { lte: now } }],
-    };
-
-    const retryableWindowFilter: Prisma.SelectedCalendarWhereInput = {
-      OR: [{ syncSubscribedErrorAt: null }, { syncSubscribedErrorAt: { lt: oneDayAgo } }],
-    };
-
-    const retryableErrorCountFilter: Prisma.SelectedCalendarWhereInput = {
-      syncSubscribedErrorCount: { lt: MAX_SUBSCRIBE_ERRORS },
-    };
-
-    const suffixFilters =
-      genericCalendarSuffixes?.map<Prisma.SelectedCalendarWhereInput>((suffix) => ({
-        NOT: { externalId: { endsWith: suffix } },
-      })) ?? [];
-
-    const andFilters = [
-      needsSubscriptionFilter,
-      retryableWindowFilter,
-      retryableErrorCountFilter,
-      ...suffixFilters,
-    ];
-
-    return this.prismaClient.selectedCalendar.findMany({
-      where: {
-        integration: { in: integrations },
-        user: {
-          teams: {
-            some: {
-              accepted: true,
-              teamId: { in: teamIds },
-            },
-          },
-        },
-        AND: andFilters.length ? andFilters : undefined,
-      },
-      take,
-    });
   }
 
   async updateSyncStatus(
@@ -180,28 +122,19 @@ export class SelectedCalendarRepository implements ISelectedCalendarRepository {
   }
 
   static async upsert(data: Prisma.SelectedCalendarUncheckedCreateInput) {
-    const credentialPayload = buildCredentialPayloadForPrisma({
-      credentialId: data.credentialId,
-      delegationCredentialId: data.delegationCredentialId,
-    });
 
-    const newData = {
-      ...data,
-      ...credentialPayload,
-    };
-
-    const conflictingCalendar = await SelectedCalendarRepository.findConflicting(newData);
+    const conflictingCalendar = await SelectedCalendarRepository.findConflicting(data);
     if (conflictingCalendar) {
       return await prisma.selectedCalendar.update({
         where: {
           id: conflictingCalendar.id,
         },
-        data: newData,
+        data,
       });
     }
 
     return await prisma.selectedCalendar.create({
-      data: newData,
+      data,
     });
   }
 
@@ -246,20 +179,6 @@ export class SelectedCalendarRepository implements ISelectedCalendarRepository {
     const nextBatch = await prisma.selectedCalendar.findMany({
       take: limit,
       where: {
-        user: {
-          teams: {
-            some: {
-              team: {
-                features: {
-                  some: {
-                    featureId: "calendar-cache",
-                    enabled: true,
-                  },
-                },
-              },
-            },
-          },
-        },
         integration: "google_calendar",
         AND: [
           {
@@ -290,35 +209,15 @@ export class SelectedCalendarRepository implements ISelectedCalendarRepository {
     const where: Prisma.SelectedCalendarWhereInput = {
       integration: "google_calendar",
       googleChannelExpiration: { not: null },
-      AND: [
+      OR: [
+        { error: null },
         {
-          OR: [
-            { error: null },
-            {
-              error: { not: null },
-              unwatchAttempts: {
-                lt: {
-                  // @ts-expect-error - _ref is a Prisma extension field
-                  _ref: "maxAttempts",
-                  _container: "SelectedCalendar",
-                },
-              },
-            },
-          ],
-        },
-        {
-          user: {
-            teams: {
-              every: {
-                team: {
-                  features: {
-                    none: {
-                      featureId: "calendar-cache",
-                      enabled: true,
-                    },
-                  },
-                },
-              },
+          error: { not: null },
+          unwatchAttempts: {
+            lt: {
+              // @ts-expect-error - _ref is a Prisma extension field
+              _ref: "maxAttempts",
+              _container: "SelectedCalendar",
             },
           },
         },

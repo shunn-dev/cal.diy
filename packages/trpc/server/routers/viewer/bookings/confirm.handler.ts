@@ -1,21 +1,13 @@
-import { getUsersCredentialsIncludeServiceAccountKey } from "@calcom/app-store/delegationCredential";
 import type { LocationObject } from "@calcom/app-store/locations";
 import { getLocationValueForDB } from "@calcom/app-store/locations";
 import { sendDeclinedEmailsAndSMS } from "@calcom/emails/email-manager";
 import { getAllCredentialsIncludeServiceAccountKey } from "@calcom/features/bookings/lib/getAllCredentialsForUsersOnEvent/getAllCredentials";
-import { getAssignmentReasonCategory } from "@calcom/features/bookings/lib/getAssignmentReasonCategory";
 import { getCalEventResponses } from "@calcom/features/bookings/lib/getCalEventResponses";
 import { handleConfirmation } from "@calcom/features/bookings/lib/handleConfirmation";
 import { processPaymentRefund } from "@calcom/features/bookings/lib/payment/processPaymentRefund";
 import { BookingAccessService } from "@calcom/features/bookings/services/BookingAccessService";
-import {
-  type EventTypeBrandingData,
-  getEventTypeService,
-} from "@calcom/features/eventtypes/di/EventTypeService.container";
 import { getTranslation } from "@calcom/i18n/server";
 import { WEBAPP_URL } from "@calcom/lib/constants";
-import getOrgIdFromMemberOrTeamId from "@calcom/lib/getOrgIdFromMemberOrTeamId";
-import { getTeamIdFromEventType } from "@calcom/lib/getTeamIdFromEventType";
 import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
 import logger from "@calcom/lib/logger";
@@ -29,12 +21,13 @@ import type { CalendarEvent } from "@calcom/types/Calendar";
 import { TRPCError } from "@trpc/server";
 import type { TrpcSessionUser } from "../../../types";
 import type { TConfirmInputSchema } from "./confirm.schema";
+import { credentialForCalendarServiceSelect } from "@calcom/prisma/selects/credential";
 
 type ConfirmOptions = {
   ctx: {
     user: Pick<
       NonNullable<TrpcSessionUser>,
-      "id" | "uuid" | "email" | "username" | "role" | "destinationCalendar"
+      "id" | "uuid" | "email" | "username" | "destinationCalendar"
     >;
     traceContext: TraceContext;
   };
@@ -67,7 +60,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
         select: {
           id: true,
           owner: true,
-          teamId: true,
           recurringEvent: true,
           title: true,
           slug: true,
@@ -86,22 +78,7 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
           customReplyToEmail: true,
           metadata: true,
           locations: true,
-          team: {
-            select: {
-              id: true,
-              name: true,
-              parentId: true,
-              hideBranding: true,
-              parent: { select: { hideBranding: true } },
-            },
-          },
           customInputs: true,
-          parentId: true,
-          parent: {
-            select: {
-              teamId: true,
-            },
-          },
         },
       },
       location: true,
@@ -116,12 +93,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
           name: true,
           destinationCalendar: true,
           locale: true,
-          hideBranding: true,
-          profiles: {
-            select: {
-              organization: { select: { hideBranding: true } },
-            },
-          },
         },
       },
       id: true,
@@ -132,16 +103,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
       recurringEventId: true,
       status: true,
       smsReminderNumber: true,
-      assignmentReason: {
-        select: {
-          reasonEnum: true,
-          reasonString: true,
-        },
-        orderBy: {
-          createdAt: "desc" as const,
-        },
-        take: 1,
-      },
     },
   });
 
@@ -204,14 +165,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
     };
   });
 
-  const organizerOrganizationProfile = await prisma.profile.findFirst({
-    where: {
-      userId: user.id,
-    },
-  });
-
-  const organizerOrganizationId = organizerOrganizationProfile?.organizationId;
-
   const bookerUrl = WEBAPP_URL;
 
   const attendeesList = await Promise.all(attendeesListPromises);
@@ -235,7 +188,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
       email: booking?.userPrimaryEmail || booking.user?.email || "Email-less",
       name: booking.user?.name || "Nameless",
       username: booking.user?.username || undefined,
-      usernameInOrg: organizerOrganizationProfile?.username || undefined,
       timeZone: booking.user?.timeZone || "Europe/London",
       timeFormat: getTimeFormatStringFromUserTimeFormat(booking.user?.timeFormat),
       language: { translate: tOrganizer, locale: booking.user?.locale ?? "en" },
@@ -256,33 +208,7 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
     customReplyToEmail: booking.eventType?.customReplyToEmail,
     disableCancelling: booking.eventType?.disableCancelling ?? false,
     disableRescheduling: booking.eventType?.disableRescheduling ?? false,
-    team: booking.eventType?.team
-      ? {
-          name: booking.eventType.team.name,
-          id: booking.eventType.team.id,
-          members: [],
-        }
-      : undefined,
-    organizationId: organizerOrganizationId ?? booking.eventType?.team?.parentId ?? null,
     additionalNotes: booking.description,
-    assignmentReason: booking.assignmentReason?.[0]?.reasonEnum
-      ? {
-          category: getAssignmentReasonCategory(booking.assignmentReason[0].reasonEnum),
-          details: booking.assignmentReason[0].reasonString ?? null,
-        }
-      : null,
-    hideBranding: booking.eventType?.id
-      ? await getEventTypeService().shouldHideBrandingForEventType(booking.eventType.id, {
-          team: booking.eventType.team
-            ? { hideBranding: booking.eventType.team.hideBranding, parent: booking.eventType.team.parent }
-            : null,
-          owner: {
-            id: user.id,
-            hideBranding: user.hideBranding,
-            profiles: user.profiles ?? [],
-          },
-        } satisfies EventTypeBrandingData)
-      : false,
   };
 
   const recurringEvent = parseRecurringEvent(booking.eventType?.recurringEvent);
@@ -311,7 +237,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
     confirmed: String(confirmed),
     eventTypeId: booking.eventType?.id?.toString() || "null",
     userId: user.id.toString(),
-    teamId: booking.eventType?.teamId?.toString() || "null",
   };
 
   if (recurringEventId && recurringEvent) {
@@ -330,7 +255,12 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
   }
 
   if (confirmed) {
-    const credentials = await getUsersCredentialsIncludeServiceAccountKey(user);
+    const credentials = await prisma.credential.findMany({
+      where: {
+        userId: user.id,
+      },
+      select: credentialForCalendarServiceSelect
+    });
     const userWithCredentials = {
       ...user,
       credentials,
@@ -397,7 +327,6 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
       if (booking.payment.length) {
         await processPaymentRefund({
           booking: booking,
-          teamId: booking.eventType?.teamId,
         });
       }
       // end handle refunds.

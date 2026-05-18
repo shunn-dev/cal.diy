@@ -203,7 +203,6 @@ export type FilterSegmentOutput = {
   id: number;
   name: string;
   tableIdentifier: string;
-  scope: "USER" | "TEAM";
   activeFilters: ActiveFilters;
   sorting: SortingState;
   columnVisibility: Record<string, boolean>;
@@ -213,8 +212,6 @@ export type FilterSegmentOutput = {
   createdAt: Date;
   updatedAt: Date;
   userId: number;
-  teamId: number | null;
-  team: { id: number; name: string } | null;
 };
 
 export type SystemFilterSegment = {

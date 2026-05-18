@@ -2,8 +2,6 @@ import type { Prisma } from "@calcom/prisma/client";
 
 export const eventTypeSelect = {
   id: true,
-  teamId: true,
-  schedulingType: true,
   userId: true,
   metadata: true,
   description: true,
@@ -23,7 +21,6 @@ export const eventTypeSelect = {
       timeZone: true,
     },
   },
-  profileId: true,
   eventName: true,
   parentId: true,
   timeZone: true,
@@ -49,15 +46,10 @@ export const eventTypeSelect = {
   hideOrganizerEmail: true,
   showOptimizedSlots: true,
   scheduleId: true,
-  instantMeetingScheduleId: true,
   price: true,
   currency: true,
   slotInterval: true,
   successRedirectUrl: true,
-  isInstantEvent: true,
-  instantMeetingExpiryTimeOffsetInSeconds: true,
-  instantMeetingParameters: true,
-  assignAllTeamMembers: true,
   isRRWeightsEnabled: true,
   enablePerHostLocations: true,
   rescheduleWithSameRoundRobinHost: true,
@@ -71,18 +63,11 @@ export const eventTypeSelect = {
   eventTypeColor: true,
   hideCalendarEventDetails: true,
   rrSegmentQueryValue: true,
-  assignRRMembersUsingSegment: true,
   maxLeadThreshold: true,
   useEventLevelSelectedCalendars: true,
   customReplyToEmail: true,
   restrictionScheduleId: true,
   useBookerTimezone: true,
-  instantMeetingSchedule: {
-    select: {
-      id: true,
-      name: true,
-    },
-  },
 } satisfies Prisma.EventTypeSelect;
 
 // Create a separate select for schedule-related fields

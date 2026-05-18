@@ -16,7 +16,6 @@ export function getPiiFreeCalendarEvent(calEvent: CalendarEvent) {
     type: calEvent.type,
     startTime: calEvent.startTime,
     endTime: calEvent.endTime,
-    schedulingType: calEvent.schedulingType,
     appsStatus: calEvent.appsStatus,
     recurringEvent: calEvent.recurringEvent,
     recurrence: calEvent.recurrence,
@@ -91,11 +90,10 @@ export function getPiiFreeDestinationCalendar(destinationCalendar: Partial<Desti
   };
 }
 
-export function getPiiFreeEventType(eventType: Partial<Pick<EventType, "id" | "schedulingType">>) {
+export function getPiiFreeEventType(eventType: Partial<Pick<EventType, "id">>) {
   return {
-    id: eventType.id,
-    schedulingType: eventType.schedulingType,
-  };
+    id: eventType.id
+    };
 }
 
 export function getPiiFreeUser(user: {

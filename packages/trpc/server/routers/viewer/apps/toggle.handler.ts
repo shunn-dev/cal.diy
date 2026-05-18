@@ -107,7 +107,7 @@ export const toggleHandler = async ({ input, ctx }: ToggleOptions) => {
         select: {
           id: true,
           title: true,
-          users: {
+          owner: {
             select: {
               email: true,
               locale: true,
@@ -140,26 +140,22 @@ export const toggleHandler = async ({ input, ctx }: ToggleOptions) => {
             },
           });
 
-          return Promise.all(
-            eventType.users.map(async (user) => {
-              const locale = user.locale ?? "en";
-              let t = translations.get(locale);
+          const locale = eventType.owner.locale ?? "en";
+          let t = translations.get(locale);
 
-              if (!t) {
-                t = await getTranslation(locale, "common");
-                translations.set(locale, t);
-              }
+          if (!t) {
+            t = await getTranslation(locale, "common");
+            translations.set(locale, t);
+          }
 
-              await sendDisabledAppEmail({
-                email: user.email,
-                appName: appMetadata?.name || app.slug,
-                appType: app.categories,
-                t,
-                title: eventType.title,
-                eventTypeId: eventType.id,
-              });
-            })
-          );
+          await sendDisabledAppEmail({
+            email: eventType.owner.email,
+            appName: appMetadata?.name || app.slug,
+            appType: app.categories,
+            t,
+            title: eventType.title,
+            eventTypeId: eventType.id,
+          });
         })
       );
     }

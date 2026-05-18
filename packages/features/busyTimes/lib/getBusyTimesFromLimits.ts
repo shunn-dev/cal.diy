@@ -249,67 +249,9 @@ const getBusyTimesFromDurationLimits = withReporting(
   "getBusyTimesFromDurationLimits"
 );
 
-const _getBusyTimesFromTeamLimits = async (
-  user: { id: number; email: string },
-  bookingLimits: IntervalLimit,
-  dateFrom: Dayjs,
-  dateTo: Dayjs,
-  teamId: number,
-  includeManagedEvents: boolean,
-  timeZone: string,
-  rescheduleUid?: string
-) => {
-  const busyTimesService = getBusyTimesService();
-  const { limitDateFrom, limitDateTo } = busyTimesService.getStartEndDateforLimitCheck(
-    dateFrom.toISOString(),
-    dateTo.toISOString(),
-    bookingLimits
-  );
-
-  const bookingRepo = new BookingRepository(prisma);
-  const bookings = await bookingRepo.getAllAcceptedTeamBookingsOfUser({
-    user,
-    teamId,
-    startDate: limitDateFrom.toDate(),
-    endDate: limitDateTo.toDate(),
-    excludedUid: rescheduleUid,
-    includeManagedEvents,
-  });
-
-  const busyTimes = bookings.map(({ id, startTime, endTime, eventTypeId, title, userId }) => ({
-    start: dayjs(startTime).toDate(),
-    end: dayjs(endTime).toDate(),
-    title,
-    source: `eventType-${eventTypeId}-booking-${id}`,
-    userId,
-  }));
-
-  const limitManager = new LimitManager();
-
-  await getBusyTimesFromBookingLimits({
-    bookings: busyTimes,
-    bookingLimits,
-    dateFrom,
-    dateTo,
-    limitManager,
-    rescheduleUid,
-    teamId,
-    user,
-    includeManagedEvents,
-    timeZone,
-  });
-
-  return limitManager.getBusyTimes();
-};
-
 export const getBusyTimesFromLimits = withReporting(_getBusyTimesFromLimits, "getBusyTimesFromLimits");
 
 export const getBusyTimesFromBookingLimits = withReporting(
   _getBusyTimesFromBookingLimits,
   "getBusyTimesFromBookingLimits"
-);
-
-export const getBusyTimesFromTeamLimits = withReporting(
-  _getBusyTimesFromTeamLimits,
-  "getBusyTimesFromTeamLimits"
 );

@@ -25,17 +25,7 @@ export const isAuthed = middleware(async ({ ctx, next }) => {
 
 export const isAdminMiddleware = isAuthed.unstable_pipe(({ ctx, next }) => {
   const { user } = ctx;
-  if (user?.role !== "ADMIN") {
-    throw new TRPCError({ code: "UNAUTHORIZED" });
-  }
-  return next({ ctx: { user: user } });
-});
-
-// Org admins can be admins or owners
-export const isOrgAdminMiddleware = isAuthed.unstable_pipe(({ ctx, next }) => {
-  const { user } = ctx;
-  if (!user?.organization?.isOrgAdmin) {
-    throw new TRPCError({ code: "UNAUTHORIZED" });
-  }
+  // Always block admin access until we reimplement admin access
+  throw new TRPCError({ code: "UNAUTHORIZED" });
   return next({ ctx: { user: user } });
 });

@@ -1,18 +1,11 @@
 import { getCalendar } from "@calcom/app-store/_utils/getCalendar";
-import {
-  getDelegationCredentialOrRegularCredential,
-  getUsersCredentialsIncludeServiceAccountKey,
-} from "@calcom/app-store/delegationCredential";
-import dayjs from "@calcom/dayjs";
+import { CredentialRepository } from "@calcom/features/credentials/repositories/CredentialRepository";
 import { sendRequestRescheduleEmailAndSMS } from "@calcom/emails/email-manager";
-import { getCalEventResponses } from "@calcom/features/bookings/lib/getCalEventResponses";
 import { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
 import { deleteMeeting } from "@calcom/features/conferencing/lib/videoClient";
 import { getTranslation } from "@calcom/i18n/server";
 import { CalendarEventBuilder } from "@calcom/lib/builders/CalendarEvent/builder";
 import { CalendarEventDirector } from "@calcom/lib/builders/CalendarEvent/director";
-import getOrgIdFromMemberOrTeamId from "@calcom/lib/getOrgIdFromMemberOrTeamId";
-import { getTeamIdFromEventType } from "@calcom/lib/getTeamIdFromEventType";
 import logger from "@calcom/lib/logger";
 import { safeStringify } from "@calcom/lib/safeStringify";
 import { prisma } from "@calcom/prisma";
@@ -25,8 +18,6 @@ import type { TFunction } from "i18next";
 import type { TrpcSessionUser } from "../../../types";
 import type { TRequestRescheduleInputSchema } from "./requestReschedule.schema";
 import type { PersonAttendeeCommonFields } from "./types";
-
-type ActionSource = string;
 
 type RequestRescheduleOptions = {
   ctx: {
@@ -56,11 +47,10 @@ export const requestRescheduleHandler = async ({ ctx, input }: RequestReschedule
     throw new TRPCError({ code: "FORBIDDEN", message: "Booking to reschedule doesn't have an owner" });
   }
 
-  if (!bookingToReschedule.eventType && !bookingToReschedule.dynamicEventSlugRef) {
+  if (!bookingToReschedule.eventType) {
     throw new TRPCError({ code: "FORBIDDEN", message: "EventType not found for current booking." });
   }
 
-  const bookingBelongsToTeam = !!bookingToReschedule.eventType?.teamId;
   const isBookingOrganizer = bookingToReschedule.userId === user.id;
 
   if (!isBookingOrganizer) {
@@ -118,13 +108,6 @@ export const requestRescheduleHandler = async ({ ctx, input }: RequestReschedule
     iCalUID: bookingToReschedule.iCalUID,
     iCalSequence: (bookingToReschedule.iCalSequence ?? 0) + 1,
     customReplyToEmail: bookingToReschedule.eventType?.customReplyToEmail,
-    team: bookingToReschedule.eventType?.team
-      ? {
-          name: bookingToReschedule.eventType.team.name,
-          id: bookingToReschedule.eventType.team.id,
-          members: [],
-        }
-      : undefined,
   });
 
   const director = new CalendarEventDirector();
@@ -142,7 +125,7 @@ export const requestRescheduleHandler = async ({ ctx, input }: RequestReschedule
 
   // Handling calendar and videos cancellation
   // This can set previous time as available, until virtual calendar is done
-  const credentials = await getUsersCredentialsIncludeServiceAccountKey(bookingToReschedule.user);
+  const credentials = await CredentialRepository.findByUserId({ userId: bookingToReschedule.user.id });
   const credentialsMap = new Map();
   credentials.forEach((credential) => {
     credentialsMap.set(credential.type, credential);
@@ -155,29 +138,14 @@ export const requestRescheduleHandler = async ({ ctx, input }: RequestReschedule
   await Promise.allSettled(
     bookingRefsFiltered.map(async (bookingRef) => {
       if (!bookingRef.uid) return;
-
+      const credential = bookingRef.credentialId
+          ? await CredentialRepository.findCredentialForCalendarServiceById({ id: bookingRef.credentialId })
+          : null
       if (bookingRef.type.endsWith("_calendar")) {
-        const calendar = await getCalendar(
-          getDelegationCredentialOrRegularCredential({
-            credentials,
-            id: {
-              credentialId: bookingRef?.credentialId,
-              delegationCredentialId: bookingRef?.delegationCredentialId,
-            },
-          })
-        );
+        const calendar = await getCalendar(credential);
         return calendar?.deleteEvent(bookingRef.uid, builder.calendarEvent, bookingRef.externalCalendarId);
       } else if (bookingRef.type.endsWith("_video")) {
-        return deleteMeeting(
-          getDelegationCredentialOrRegularCredential({
-            credentials,
-            id: {
-              credentialId: bookingRef?.credentialId,
-              delegationCredentialId: bookingRef?.delegationCredentialId,
-            },
-          }),
-          bookingRef.uid
-        );
+        return deleteMeeting(credential, bookingRef.uid);
       }
     })
   );

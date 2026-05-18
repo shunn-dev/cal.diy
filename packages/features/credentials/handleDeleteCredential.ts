@@ -11,7 +11,6 @@ import { eventTypeMetaDataSchemaWithTypedApps } from "@calcom/app-store/zod-util
 import { sendCancelledEmailsAndSMS } from "@calcom/emails/email-manager";
 import { getCalEventResponses } from "@calcom/features/bookings/lib/getCalEventResponses";
 import { deletePayment } from "@calcom/features/bookings/lib/payment/deletePayment";
-import { buildNonDelegationCredential } from "@calcom/lib/delegationCredential";
 import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
 import { getTranslation } from "@calcom/i18n/server";
@@ -42,17 +41,15 @@ const handleDeleteCredential = async ({
   userId,
   userMetadata,
   credentialId,
-  teamId,
 }: {
   userId: number;
   userMetadata?: Prisma.JsonValue;
   credentialId: number;
-  teamId?: number;
 }) => {
   const credential = await prisma.credential.findFirst({
     where: {
       id: credentialId,
-      ...(teamId ? { teamId } : { userId }),
+      userId
     },
     select: {
       ...credentialForCalendarServiceSelect,
@@ -72,17 +69,7 @@ const handleDeleteCredential = async ({
 
   const eventTypes = await prisma.eventType.findMany({
     where: {
-      OR: [
-        {
-          ...(teamId ? { teamId } : { userId }),
-        },
-        // for managed events
-        {
-          parent: {
-            teamId,
-          },
-        },
-      ],
+      ownerUserId: userId,
     },
     select: {
       id: true,
@@ -241,11 +228,6 @@ const handleDeleteCredential = async ({
                   name: true,
                   destinationCalendar: true,
                   locale: true,
-                  profiles: {
-                    select: {
-                      organizationId: true,
-                    },
-                  },
                 },
               },
               location: true,
@@ -265,12 +247,6 @@ const handleDeleteCredential = async ({
                   bookingFields: true,
                   eventName: true,
                   hideOrganizerEmail: true,
-                  team: {
-                    select: {
-                      id: true,
-                      name: true,
-                    },
-                  },
                   metadata: true,
                 },
               },
@@ -364,14 +340,6 @@ const handleDeleteCredential = async ({
                     : [],
                 cancellationReason: "Payment method removed by organizer",
                 hideOrganizerEmail: booking.eventType?.hideOrganizerEmail,
-                team: booking.eventType?.team
-                  ? {
-                      name: booking.eventType.team.name,
-                      id: booking.eventType.team.id,
-                      members: [],
-                    }
-                  : undefined,
-                organizationId: booking.user?.profiles?.[0]?.organizationId ?? null,
               },
               {
                 eventName: booking?.eventType?.eventName,
@@ -427,7 +395,7 @@ const handleDeleteCredential = async ({
   // If it's a calendar remove it from the SelectedCalendars
   if (credential.app?.categories.includes(AppCategories.calendar)) {
     try {
-      const calendar = await getCalendar(buildNonDelegationCredential(credential), "slots");
+      const calendar = await getCalendar(credential, "slots");
 
       const calendars = await calendar?.listCalendars();
 

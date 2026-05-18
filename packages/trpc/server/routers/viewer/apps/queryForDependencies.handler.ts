@@ -1,4 +1,3 @@
-import { getAllDelegationCredentialsForUserByAppSlug } from "@calcom/app-store/delegationCredential";
 import { getAppFromSlug } from "@calcom/app-store/utils";
 import { prisma } from "@calcom/prisma";
 
@@ -27,11 +26,7 @@ export const queryForDependenciesHandler = async ({ ctx, input }: QueryForDepend
         },
       });
 
-      const delegationCredentials = await getAllDelegationCredentialsForUserByAppSlug({
-        user: ctx.user,
-        appSlug: appId,
-      });
-      const appInstalled = !!dbCredential || !!delegationCredentials.length;
+      const appInstalled = !!dbCredential;
 
       const app = getAppFromSlug(dependency);
 

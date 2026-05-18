@@ -382,7 +382,7 @@ const injectVTimezone = (
   return result;
 };
 
-const mapAttendees = (attendees: AttendeeInCalendarEvent[] | TeamMember[]): Attendee[] =>
+const mapAttendees = (attendees: AttendeeInCalendarEvent[]): Attendee[] =>
   attendees.map(({ email, name }) => ({ name, email, partstat: "NEEDS-ACTION" }));
 
 export default abstract class BaseCalendarService implements Calendar {
@@ -412,16 +412,7 @@ export default abstract class BaseCalendarService implements Calendar {
   }
 
   private getAttendees(event: CalendarEvent) {
-    const attendees = mapAttendees(event.attendees);
-
-    if (event.team?.members) {
-      const teamAttendeesWithoutCurrentUser = event.team.members.filter(
-        (member) => member.email !== this.credential.user?.email
-      );
-      attendees.push(...mapAttendees(teamAttendeesWithoutCurrentUser));
-    }
-
-    return attendees;
+    return mapAttendees(event.attendees);
   }
 
   async createEvent(event: CalendarServiceEvent, credentialId: number): Promise<NewCalendarEventType> {

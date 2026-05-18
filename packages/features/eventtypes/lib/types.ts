@@ -5,22 +5,15 @@ import type { ChildrenEventType } from "@calcom/features/eventtypes/lib/children
 import type { IntervalLimit } from "@calcom/lib/intervalLimits/intervalLimitSchema";
 import type { EventTypeTranslation } from "@calcom/prisma/client";
 import type {
-  CancellationReasonRequirement,
-  MembershipRole,
   PeriodType,
-  SchedulingType,
 } from "@calcom/prisma/enums";
 import type {
   BookerLayoutSettings,
-  CustomInputSchema,
   customInputSchema,
-  EventTypeLocation,
-  EventTypeMetadata,
   eventTypeBookingFields,
   eventTypeColor,
 } from "@calcom/prisma/zod-utils";
 import type { RecurringEvent } from "@calcom/types/Calendar";
-import type { UserProfile } from "@calcom/types/UserProfile";
 import type { z } from "zod";
 import type { EventType } from "./getEventTypeById";
 
@@ -93,9 +86,6 @@ export type FormValues = {
   eventName: string;
   slug: string;
   interfaceLanguage: string | null;
-  isInstantEvent: boolean;
-  instantMeetingParameters: string[];
-  instantMeetingExpiryTimeOffsetInSeconds: number;
   length: number;
   offsetStart: number;
   description: string;
@@ -107,7 +97,6 @@ export type FormValues = {
   requiresConfirmationForFreeEmail: boolean;
   requiresBookerEmailVerification: boolean;
   recurringEvent: RecurringEvent | null;
-  schedulingType: SchedulingType | null;
   hidden: boolean;
   hideCalendarNotes: boolean;
   multiplePrivateLinks: (string | PrivateLinkWithOptions)[] | undefined;
@@ -115,7 +104,6 @@ export type FormValues = {
   customReplyToEmail: string | null;
   locations: EventLocation[];
   customInputs: CustomInputParsed[];
-  schedule: number | null;
   useEventLevelSelectedCalendars: boolean;
   disabledCancelling: boolean;
   disabledRescheduling: boolean;
@@ -155,32 +143,19 @@ export type FormValues = {
   bookingLimits?: IntervalLimit;
   onlyShowFirstAvailableSlot: boolean;
   showOptimizedSlots: boolean;
-  children: ChildrenEventType[];
-  hosts: Host[];
-  hostGroups: {
-    id: string;
-    name: string;
-  }[];
   bookingFields: z.infer<typeof eventTypeBookingFields>;
-  availability?: AvailabilityOption;
   bookerLayouts: BookerLayoutSettings;
   multipleDurationEnabled: boolean;
-  users: EventTypeSetup["users"];
-  assignAllTeamMembers: boolean;
-  assignRRMembersUsingSegment: boolean;
-  rrSegmentQueryValue: Record<string, unknown> | null;
-  rescheduleWithSameRoundRobinHost: boolean;
+  owner: EventTypeSetup["owner"];
   useEventTypeDestinationCalendarEmail: boolean;
   forwardParamsSuccessRedirect: boolean | null;
   secondaryEmailId?: number;
-  isRRWeightsEnabled: boolean;
   maxLeadThreshold?: number;
   restrictionScheduleId: number | null;
   useBookerTimezone: boolean;
   restrictionScheduleName: string | null;
   calVideoSettings?: CalVideoSettings;
   maxActiveBookingPerBookerOfferReschedule: boolean;
-  enablePerHostLocations: boolean;
 };
 
 export type LocationFormValues = Pick<FormValues, "id" | "locations" | "bookingFields">;
@@ -191,11 +166,9 @@ export type EventTypeAssignedUsers = {
     email: string;
     name: string;
     username: string;
-    membership: MembershipRole;
     id: number;
     avatarUrl: string | null;
     nonProfileUsername: string | null;
-    profile: UserProfile;
   };
   created: boolean;
   hidden: boolean;
@@ -239,32 +212,6 @@ export type HostLocationInput = {
   phoneNumber?: string | null;
 };
 
-export type HostInput = {
-  userId: number;
-  profileId?: number | null;
-  isFixed?: boolean;
-  priority?: number | null;
-  weight?: number | null;
-  scheduleId?: number | null;
-  groupId?: string | null;
-  location?: HostLocationInput | null;
-};
-
-export type HostGroupInput = {
-  id: string;
-  name: string;
-};
-
-export type ChildInput = {
-  owner: {
-    id: number;
-    name: string;
-    email: string;
-    eventTypeSlugs: string[];
-  };
-  hidden: boolean;
-};
-
 export type DestinationCalendarInput = {
   integration: string;
   externalId: string;
@@ -294,123 +241,6 @@ export type BookingFieldInput = {
   hidden?: boolean;
   required?: boolean;
   type?: string;
-};
-
-/**
- * RR Segment query value - using index signature for complex RAQB structure.
- * The values need to be indexable (string keys) for downstream usage.
- */
-export type RRSegmentQueryValueInput = {
-  [key: string]: unknown;
-} | null;
-
-/**
- * Explicit type definition for event type update input.
- *
- * This type is defined explicitly rather than using z.infer<> on a complex
- * schema chain to significantly reduce TypeScript type-checking time.
- * The schema still validates all fields at runtime.
- *
- * All fields are optional (from .partial()) except `id` which is required.
- */
-export type EventTypeUpdateInput = {
-  // Required field
-  id: number;
-
-  // Fields from EventTypeSchema (all optional due to .partial())
-  periodType?: PeriodType;
-  schedulingType?: SchedulingType | null;
-  title?: string;
-  slug?: string;
-  description?: string | null;
-  interfaceLanguage?: string | null;
-  position?: number;
-  locations?: EventTypeLocation[] | null;
-  length?: number;
-  offsetStart?: number;
-  hidden?: boolean;
-  userId?: number | null;
-  profileId?: number | null;
-  teamId?: number | null;
-  useEventLevelSelectedCalendars?: boolean;
-  eventName?: string | null;
-  parentId?: number | null;
-  bookingFields?: BookingFieldInput[] | null;
-  timeZone?: string | null;
-  periodStartDate?: Date | null;
-  periodEndDate?: Date | null;
-  periodDays?: number | null;
-  periodCountCalendarDays?: boolean | null;
-  lockTimeZoneToggleOnBookingPage?: boolean;
-  lockedTimeZone?: string | null;
-  requiresConfirmation?: boolean;
-  requiresConfirmationWillBlockSlot?: boolean;
-  requiresConfirmationForFreeEmail?: boolean;
-  requiresBookerEmailVerification?: boolean;
-  canSendCalVideoTranscriptionEmails?: boolean;
-  autoTranslateDescriptionEnabled?: boolean;
-  autoTranslateInstantMeetingTitleEnabled?: boolean;
-  recurringEvent?: RecurringEventInput;
-  disableGuests?: boolean;
-  hideCalendarNotes?: boolean;
-  hideCalendarEventDetails?: boolean;
-  minimumBookingNotice?: number;
-  beforeEventBuffer?: number;
-  afterEventBuffer?: number;
-  onlyShowFirstAvailableSlot?: boolean;
-  showOptimizedSlots?: boolean | null;
-  disableCancelling?: boolean | null;
-  disableRescheduling?: boolean | null;
-  requiresCancellationReason?: CancellationReasonRequirement | null;
-  minimumRescheduleNotice?: number | null;
-  scheduleId?: number | null;
-  allowReschedulingCancelledBookings?: boolean | null;
-  price?: number;
-  currency?: string;
-  slotInterval?: number | null;
-  metadata?: EventTypeMetadata;
-  successRedirectUrl?: string | null;
-  forwardParamsSuccessRedirect?: boolean | null;
-  bookingLimits?: IntervalLimit | null;
-  durationLimits?: IntervalLimit | null;
-  isInstantEvent?: boolean;
-  instantMeetingExpiryTimeOffsetInSeconds?: number;
-  instantMeetingScheduleId?: number | null;
-  instantMeetingParameters?: string[];
-  assignAllTeamMembers?: boolean;
-  assignRRMembersUsingSegment?: boolean;
-  rrSegmentQueryValue?: RRSegmentQueryValueInput;
-  useEventTypeDestinationCalendarEmail?: boolean;
-  isRRWeightsEnabled?: boolean;
-  maxLeadThreshold?: number | null;
-  includeNoShowInRRCalculation?: boolean;
-  allowReschedulingPastBookings?: boolean;
-  hideOrganizerEmail?: boolean;
-  maxActiveBookingsPerBooker?: number | null;
-  maxActiveBookingPerBookerOfferReschedule?: boolean;
-  customReplyToEmail?: string | null;
-  eventTypeColor?: EventTypeColorInput;
-  rescheduleWithSameRoundRobinHost?: boolean;
-  secondaryEmailId?: number | null;
-  useBookerTimezone?: boolean;
-  restrictionScheduleId?: number | null;
-  bookingRequiresAuthentication?: boolean;
-  rrHostSubsetEnabled?: boolean;
-  createdAt?: Date | null;
-  updatedAt?: Date | null;
-
-  // Extended fields (all optional due to .partial())
-  calVideoSettings?: CalVideoSettings;
-  customInputs?: CustomInputSchema[];
-  destinationCalendar?: DestinationCalendarInput;
-  users?: number[];
-  children?: ChildInput[];
-  hosts?: HostInput[];
-  schedule?: number | null;
-  instantMeetingSchedule?: number | null;
-  multiplePrivateLinks?: (string | HashedLinkInput)[];
-  hostGroups?: HostGroupInput[];
-  enablePerHostLocations?: boolean;
 };
 
 export type TabMap = {

@@ -11,7 +11,7 @@ import type { CalendarEvent } from "@calcom/types/Calendar";
 import { CalendarEventClass } from "./class";
 
 const translator = short();
-const userSelect = {
+const ownerSelect = {
   id: true,
   email: true,
   name: true,
@@ -24,7 +24,7 @@ const userSelect = {
 } satisfies Prisma.UserSelect;
 
 // Single source of truth for user type
-type User = Prisma.UserGetPayload<{ select: typeof userSelect }>;
+type Owner = Prisma.UserGetPayload<{ select: typeof ownerSelect }>;
 
 // Base fields that are common between attendees and team members
 interface PersonAttendeeCommonFields {
@@ -44,15 +44,10 @@ interface TeamMember extends PersonAttendeeCommonFields {
   };
 }
 
-// Add type for event type users that matches Prisma schema
-type EventTypeUser = Prisma.UserGetPayload<{
-  select: typeof userSelect;
-}>;
-
 interface ICalendarEventBuilder {
   calendarEvent: CalendarEventClass;
   eventType: Awaited<ReturnType<CalendarEventBuilder["getEventFromEventId"]>>;
-  users: User[];
+  owner: Owner;
   attendeesList: PersonAttendeeCommonFields[];
   teamMembers: TeamMember[];
   rescheduleLink: string;
@@ -61,7 +56,7 @@ interface ICalendarEventBuilder {
 export class CalendarEventBuilder implements ICalendarEventBuilder {
   calendarEvent!: CalendarEventClass;
   eventType!: ICalendarEventBuilder["eventType"];
-  users!: ICalendarEventBuilder["users"];
+  owner!: ICalendarEventBuilder["owner"];
   attendeesList: ICalendarEventBuilder["attendeesList"] = [];
   teamMembers: ICalendarEventBuilder["teamMembers"] = [];
   rescheduleLink!: string;
@@ -89,21 +84,15 @@ export class CalendarEventBuilder implements ICalendarEventBuilder {
     }
   }
 
-  public async buildUsersFromInnerClass() {
+  public async buildOwnerFromInnerClass() {
     if (!this.eventType) {
       throw new Error("exec BuildEventObjectFromInnerClass before calling this function");
     }
-    const users = this.eventType.users;
-
-    /* If this event was pre-relationship migration */
-    if (!users.length && this.eventType.userId) {
-      const eventTypeUser = await this.getUserById(this.eventType.userId);
-      if (!eventTypeUser) {
+      const owner = await this.getUserById(this.eventType.ownerUserId);
+      if (!owner) {
         throw new Error("buildUsersFromInnerClass.eventTypeUser.notFound");
       }
-      users.push(eventTypeUser);
-    }
-    this.setUsers(users);
+    this.setOwner(owner);
   }
 
   public buildAttendeesList() {
@@ -114,11 +103,11 @@ export class CalendarEventBuilder implements ICalendarEventBuilder {
     ];
   }
 
-  private async getUserById(userId: number): Promise<User> {
+  private async getUserById(userId: number): Promise<Owner> {
     try {
       return await prisma.user.findUniqueOrThrow({
         where: { id: userId },
-        select: userSelect,
+        select: ownerSelect,
       });
     } catch (error) {
       throw new Error("getUsersById.users.notFound");
@@ -131,28 +120,18 @@ export class CalendarEventBuilder implements ICalendarEventBuilder {
         where: { id: eventTypeId },
         select: {
           id: true,
-          users: { select: userSelect },
-          team: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-            },
-          },
           description: true,
           slug: true,
-          teamId: true,
           title: true,
           length: true,
           eventName: true,
-          schedulingType: true,
           periodType: true,
           periodStartDate: true,
           periodEndDate: true,
           periodDays: true,
           periodCountCalendarDays: true,
           requiresConfirmation: true,
-          userId: true,
+          ownerUserId: true,
           price: true,
           currency: true,
           metadata: true,
@@ -168,40 +147,11 @@ export class CalendarEventBuilder implements ICalendarEventBuilder {
     }
   }
 
-  public async buildTeamMembers() {
-    this.teamMembers = await this.getTeamMembers();
-  }
-
-  private async getTeamMembers(): Promise<TeamMember[]> {
-    if (!this.users.length) {
-      return [];
-    }
-    // Users[0] its organizer so we are omitting with slice(1)
-    const teamMemberPromises = this.users.slice(1).map(async (user) => {
-      if (!user) return null;
-      const member: TeamMember = {
-        id: user.id,
-        username: user.username ?? null,
-        email: user.email ?? "",
-        name: user.name ?? "",
-        timeZone: user.timeZone,
-        locale: user.locale ?? "en",
-        language: {
-          translate: await getTranslation(user.locale ?? "en", "common"),
-          locale: user.locale ?? "en",
-        },
-      };
-      return member;
-    });
-    const members = await Promise.all(teamMemberPromises);
-    return members.filter((member): member is TeamMember => member !== null);
-  }
-
   public buildUIDCalendarEvent() {
-    if (!this.users?.length) {
-      throw new Error("call buildUsers before calling this function");
+    if (!this.owner) {
+      throw new Error("call buildOwner before calling this function");
     }
-    const [mainOrganizer] = this.users;
+    const mainOrganizer = this.owner;
     if (!mainOrganizer?.username) {
       throw new Error("Organizer username is required");
     }
@@ -246,16 +196,16 @@ export class CalendarEventBuilder implements ICalendarEventBuilder {
     this.calendarEvent.cancellationReason = cancellationReason;
   }
 
-  public setUsers(users: User[]) {
-    this.users = users;
+  public setOwner(owner: Owner) {
+    this.owner = owner;
   }
 
-  public async setUsersFromId(userId: User["id"]) {
+  public async setOwnerFromId(ownerId: Owner["id"]) {
     try {
-      const resultUser = await this.getUserById(userId);
-      this.setUsers([resultUser]);
+      const resultOwner = await this.getUserById(ownerId);
+      this.setOwner(resultOwner);
     } catch (error) {
-      throw new Error("getUsersById.users.notFound");
+      throw new Error("getOwnerById.owner.notFound");
     }
   }
 

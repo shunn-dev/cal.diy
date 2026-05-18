@@ -6,8 +6,6 @@ import { ZTextFilterValue } from "@calcom/features/data-table/lib/types";
 type BookingStatus = "upcoming" | "recurring" | "past" | "cancelled" | "unconfirmed";
 
 type TGetInputSchemaFilters = {
-  teamIds?: number[];
-  userIds?: number[];
   status?: BookingStatus;
   statuses?: BookingStatus[];
   eventTypeIds?: number[];
@@ -44,8 +42,6 @@ export type TGetInputSchema = {
 
 export const ZGetInputSchema: z.ZodType<TGetInputSchema, z.ZodTypeDef, TGetInputRawSchema> = z.object({
   filters: z.object({
-    teamIds: z.number().array().optional(),
-    userIds: z.number().array().optional(),
     statuses: z.enum(["upcoming", "recurring", "past", "cancelled", "unconfirmed"]).array().optional(),
     eventTypeIds: z.number().array().optional(),
     attendeeEmail: z.union([z.string(), ZTextFilterValue]).optional(),

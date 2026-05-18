@@ -12,7 +12,6 @@ import type {
   Prisma,
   SelectedCalendar as _SelectedCalendar,
 } from "@calcom/prisma/client";
-import type { SchedulingType } from "@calcom/prisma/enums";
 import type { CredentialForCalendarService } from "@calcom/types/Credential";
 
 import type { Ensure } from "./utils";
@@ -173,11 +172,6 @@ export interface CalendarEvent {
   additionalNotes?: string | null;
   customInputs?: Prisma.JsonObject | null;
   description?: string | null;
-  team?: {
-    name: string;
-    members: TeamMember[];
-    id: number;
-  };
   location?: string | null;
   conferenceCredentialId?: number;
   conferenceData?: ConferenceData;
@@ -197,7 +191,6 @@ export interface CalendarEvent {
   recurringEvent?: RecurringEvent | null;
   eventTypeId?: number | null;
   appsStatus?: AppsStatus[];
-  schedulingType?: SchedulingType | null;
   iCalUID?: string | null;
   iCalSequence?: number | null;
   hideOrganizerEmail?: boolean;
@@ -211,15 +204,8 @@ export interface CalendarEvent {
   userFieldsResponses?: CalEventResponses | null;
   hideBranding?: boolean;
   oneTimePassword?: string | null;
-  delegationCredentialId?: string | null;
   customReplyToEmail?: string | null;
   rescheduledBy?: string;
-  organizationId?: number | null;
-  hasOrganizerChanged?: boolean;
-  assignmentReason?: {
-    category: string; // Translated label like "Routed", "Reassigned", etc.
-    details?: string | null; // The detailed reason string
-  } | null;
 }
 
 export interface EntryPoint {

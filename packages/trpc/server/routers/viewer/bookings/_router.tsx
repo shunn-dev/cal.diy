@@ -1,6 +1,4 @@
-import { MembershipRole } from "@calcom/prisma/enums";
 import authedProcedure from "../../../procedures/authedProcedure";
-import { createTeamPbacProcedure } from "../../../procedures/pbacProcedures";
 import publicProcedure from "../../../procedures/publicProcedure";
 import { router } from "../../../trpc";
 import { ZConfirmInputSchema } from "./confirm.schema";
@@ -8,11 +6,7 @@ import { ZEditLocationInputSchema } from "./editLocation.schema";
 import { ZFindInputSchema } from "./find.schema";
 import { ZGetInputSchema } from "./get.schema";
 import { ZGetBookingDetailsInputSchema } from "./getBookingDetails.schema";
-import { ZGetWrongAssignmentReportsInputSchema } from "./getWrongAssignmentReports.schema";
-import { ZHasWrongAssignmentReportInputSchema } from "./hasWrongAssignmentReport.schema";
-import { ZReportWrongAssignmentInputSchema } from "./reportWrongAssignment.schema";
 import { ZRequestRescheduleInputSchema } from "./requestReschedule.schema";
-import { ZUpdateWrongAssignmentReportStatusInputSchema } from "./updateWrongAssignmentReportStatus.schema";
 import { bookingsProcedure } from "./util";
 
 export const bookingsRouter = router({
@@ -40,7 +34,6 @@ export const bookingsRouter = router({
     return editLocationHandler({
       ctx,
       input,
-      actionSource: "WEBAPP",
     });
   }),
 
@@ -70,51 +63,4 @@ export const bookingsRouter = router({
       input,
     });
   }),
-
-  reportWrongAssignment: authedProcedure
-    .input(ZReportWrongAssignmentInputSchema)
-    .mutation(async ({ input, ctx }) => {
-      const { reportWrongAssignmentHandler } = await import("./reportWrongAssignment.handler");
-
-      return reportWrongAssignmentHandler({
-        ctx,
-        input,
-      });
-    }),
-  hasWrongAssignmentReport: authedProcedure
-    .input(ZHasWrongAssignmentReportInputSchema)
-    .query(async ({ input, ctx }) => {
-      const { hasWrongAssignmentReportHandler } = await import("./hasWrongAssignmentReport.handler");
-
-      return hasWrongAssignmentReportHandler({
-        ctx,
-        input,
-      });
-    }),
-
-  getWrongAssignmentReports: createTeamPbacProcedure("booking.readTeamBookings", [
-    MembershipRole.ADMIN,
-    MembershipRole.OWNER,
-    MembershipRole.MEMBER,
-  ])
-    .input(ZGetWrongAssignmentReportsInputSchema)
-    .query(async ({ input }) => {
-      const { getWrongAssignmentReportsHandler } = await import("./getWrongAssignmentReports.handler");
-
-      return getWrongAssignmentReportsHandler({
-        input,
-      });
-    }),
-  updateWrongAssignmentReportStatus: authedProcedure
-    .input(ZUpdateWrongAssignmentReportStatusInputSchema)
-    .mutation(async ({ input, ctx }) => {
-      const { updateWrongAssignmentReportStatusHandler } = await import(
-        "./updateWrongAssignmentReportStatus.handler"
-      );
-
-      return updateWrongAssignmentReportStatusHandler({
-        ctx,
-        input,
-      });
-    }),
 });

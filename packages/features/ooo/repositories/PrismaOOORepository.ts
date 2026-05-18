@@ -6,17 +6,15 @@ export class PrismaOOORepository {
   async findManyOOO({
     startTimeDate,
     endTimeDate,
-    allUserIds,
+    userId,
   }: {
     startTimeDate: Date;
     endTimeDate: Date;
-    allUserIds: number[];
+    userId: number;
   }) {
     return this.prismaClient.outOfOfficeEntry.findMany({
       where: {
-        userId: {
-          in: allUserIds,
-        },
+        userId: userId,
         OR: [
           // outside of range
           // (start <= 'dateTo' AND end >= 'dateFrom')
@@ -61,13 +59,6 @@ export class PrismaOOORepository {
         user: {
           select: {
             id: true,
-            name: true,
-          },
-        },
-        toUser: {
-          select: {
-            id: true,
-            username: true,
             name: true,
           },
         },
@@ -130,13 +121,6 @@ export class PrismaOOORepository {
         user: {
           select: {
             id: true,
-            name: true,
-          },
-        },
-        toUser: {
-          select: {
-            id: true,
-            username: true,
             name: true,
           },
         },

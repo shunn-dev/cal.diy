@@ -1,8 +1,9 @@
 import { isWithinMinimumRescheduleNotice } from "@calcom/features/bookings/lib/reschedule/isWithinMinimumRescheduleNotice";
-import { BookingStatus, SchedulingType } from "@calcom/prisma/enums";
-import type { ActionType } from "@calcom/ui/components/table";
+import { BookingStatus } from "@calcom/prisma/enums";
+import type { ActionType as GenericActionType } from "@calcom/ui/components/table";
 import type { BookingItemProps } from "../types";
 
+type ActionType = GenericActionType & { id: "confirm" | "reject" | "cancel" | "reschedule" | "reschedule_request" | "change_location" | "add_members" | "view_recordings" | "meeting_session_details" | "charge_card" | "no_show" };
 export interface BookingActionContext {
   booking: BookingItemProps;
   isUpcoming: boolean;
@@ -93,11 +94,6 @@ export function getVideoOptionsActions(context: BookingActionContext): ActionTyp
 
 export function getEditEventActions(context: BookingActionContext): ActionType[] {
   const { booking, isBookingInPast, isDisabledRescheduling, t } = context;
-  const isReassignableRoundRobin =
-    booking.eventType.schedulingType === SchedulingType.ROUND_ROBIN &&
-    (!booking.eventType.hostGroups || booking.eventType.hostGroups.length <= 1);
-  const isManagedChildEvent = booking.eventType.parentId != null;
-  const isReassignable = isReassignableRoundRobin || isManagedChildEvent;
 
   const actions: (ActionType | null)[] = [
     {
@@ -138,14 +134,6 @@ export function getEditEventActions(context: BookingActionContext): ActionType[]
           icon: "user-plus",
           disabled: isActionDisabled("add_members", context),
         },
-    isReassignable
-      ? {
-          id: "reassign",
-          label: t("reassign"),
-          icon: "users",
-          disabled: isActionDisabled("reassign", context),
-        }
-      : null,
   ];
 
   return actions.filter(Boolean) as ActionType[];

@@ -19,7 +19,6 @@ import { Tooltip } from "@calcom/ui/components/tooltip";
 import { CancelBookingDialog } from "@components/dialog/CancelBookingDialog";
 import { ChargeCardDialog } from "@components/dialog/ChargeCardDialog";
 import { EditLocationDialog } from "@components/dialog/EditLocationDialog";
-import { ReassignDialog } from "@components/dialog/ReassignDialog";
 import { RejectionReasonDialog } from "@components/dialog/RejectionReasonDialog";
 import { RescheduleDialog } from "@components/dialog/RescheduleDialog";
 import { useState } from "react";
@@ -94,13 +93,9 @@ export function BookingActionsDropdown({
   const setIsNoShowDialogOpen = useBookingActionsStoreContext((state) => state.setIsNoShowDialogOpen);
   const isOpenRescheduleDialog = useBookingActionsStoreContext((state) => state.isOpenRescheduleDialog);
   const setIsOpenRescheduleDialog = useBookingActionsStoreContext((state) => state.setIsOpenRescheduleDialog);
-  const isOpenReassignDialog = useBookingActionsStoreContext((state) => state.isOpenReassignDialog);
-  const setIsOpenReassignDialog = useBookingActionsStoreContext((state) => state.setIsOpenReassignDialog);
   const isOpenSetLocationDialog = useBookingActionsStoreContext((state) => state.isOpenSetLocationDialog);
   const setIsOpenLocationDialog = useBookingActionsStoreContext((state) => state.setIsOpenLocationDialog);
   const setIsOpenAddGuestsDialog = useBookingActionsStoreContext((state) => state.setIsOpenAddGuestsDialog);
-  const isOpenReportDialog = useBookingActionsStoreContext((state) => state.isOpenReportDialog);
-  const setIsOpenReportDialog = useBookingActionsStoreContext((state) => state.setIsOpenReportDialog);
   const isCancelDialogOpen = useBookingActionsStoreContext((state) => state.isCancelDialogOpen);
   const setIsCancelDialogOpen = useBookingActionsStoreContext((state) => state.setIsCancelDialogOpen);
 
@@ -248,9 +243,7 @@ export function BookingActionsDropdown({
           ? () => setIsOpenLocationDialog(true)
           : action.id === "add_members"
             ? () => setIsOpenAddGuestsDialog(true)
-            : action.id === "reassign"
-              ? () => setIsOpenReassignDialog(true)
-              : undefined,
+            : undefined,
   })) as ActionType[];
 
   const baseAfterEventActions = getAfterEventActions(actionContext);
@@ -371,21 +364,11 @@ export function BookingActionsDropdown({
         setIsOpenDialog={setIsOpenRescheduleDialog}
         bookingUid={booking.uid}
       />
-      {isOpenReassignDialog && (
-        <ReassignDialog
-          isOpenDialog={isOpenReassignDialog}
-          setIsOpenDialog={setIsOpenReassignDialog}
-          bookingId={booking.id}
-          teamId={booking.eventType?.team?.id || 0}
-          isManagedEvent={booking.eventType?.parentId != null}
-        />
-      )}
       <EditLocationDialog
         booking={booking}
         saveLocation={saveLocation}
         isOpenDialog={isOpenSetLocationDialog}
         setShowLocationModal={setIsOpenLocationDialog}
-        teamId={booking.eventType?.team?.id}
       />
       {booking.paid && booking.payment[0] && (
         <ChargeCardDialog
@@ -420,8 +403,6 @@ export function BookingActionsDropdown({
           slug: booking.user?.username || null,
         }}
         recurringEvent={booking.eventType?.recurringEvent || null}
-        team={booking.eventType?.team?.name}
-        teamId={booking.eventType?.team?.id}
         allRemainingBookings={isTabRecurring && isRecurring}
         currentUserEmail={booking.loggedInUser.userEmail}
         bookingCancelledEventProps={{

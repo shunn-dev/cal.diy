@@ -17,30 +17,12 @@ type InputSchema = {
   variant?: string | undefined;
   exclude?: Array<string> | null;
   onlyInstalled?: boolean | undefined;
-  includeTeamInstalledApps?: boolean | null;
   extendsFeature?: "EventType" | null;
-  teamId?: number | null;
   sortByMostPopular?: boolean | null;
   sortByInstalledFirst?: boolean | null;
   categories?: Array<AppCategories> | null;
   appId?: string | null;
 };
-
-export type TeamQuery = Prisma.TeamGetPayload<{
-  select: {
-    id: true;
-    credentials: {
-      select: typeof import("@calcom/prisma/selects/credential").credentialForCalendarServiceSelect;
-    };
-    name: true;
-    logoUrl: true;
-    members: {
-      select: {
-        role: true;
-      };
-    };
-  };
-}>;
 
 export async function getConnectedApps({
   user,
@@ -55,92 +37,12 @@ export async function getConnectedApps({
     variant,
     exclude,
     onlyInstalled,
-    includeTeamInstalledApps,
     extendsFeature,
-    teamId,
     sortByMostPopular,
     sortByInstalledFirst,
     appId,
   } = input;
   let credentials = await getUsersCredentialsIncludeServiceAccountKey(user);
-  let userTeams: TeamQuery[] = [];
-
-  if (includeTeamInstalledApps || teamId) {
-    const teamsQuery = await prisma.team.findMany({
-      where: {
-        ...(teamId ? { id: teamId } : {}),
-        members: {
-          some: {
-            userId: user.id,
-            accepted: true,
-          },
-        },
-      },
-      select: {
-        id: true,
-        credentials: {
-          select: credentialForCalendarServiceSelect,
-        },
-        name: true,
-        logoUrl: true,
-        members: {
-          where: {
-            userId: user.id,
-          },
-          select: {
-            role: true,
-          },
-        },
-        parent: {
-          select: {
-            id: true,
-            credentials: {
-              select: credentialForCalendarServiceSelect,
-            },
-            name: true,
-            logoUrl: true,
-            members: {
-              where: {
-                userId: user.id,
-              },
-              select: {
-                role: true,
-              },
-            },
-          },
-        },
-      },
-    });
-    // If a team is a part of an org then include those apps
-    // Don't want to iterate over these parent teams
-    const filteredTeams: TeamQuery[] = [];
-    const parentTeams: TeamQuery[] = [];
-    // Only loop and grab parent teams if a teamId was given. If not then all teams will be queried
-    if (teamId) {
-      teamsQuery.forEach((team) => {
-        if (team?.parent) {
-          const { parent, ...filteredTeam } = team;
-          filteredTeams.push(filteredTeam);
-          // Only add parent team if it's not already in teamsQuery
-          if (!teamsQuery.some((t) => t.id === parent.id)) {
-            parentTeams.push(parent);
-          }
-        }
-      });
-    }
-
-    userTeams = [...teamsQuery, ...parentTeams];
-
-    const teamAppCredentials = userTeams.flatMap((teamApp) => {
-      return teamApp.credentials ? buildNonDelegationCredentials(teamApp.credentials.flat()) : [];
-    });
-
-    if (!includeTeamInstalledApps || teamId) {
-      credentials = teamAppCredentials;
-    } else {
-      credentials = credentials.concat(teamAppCredentials);
-    }
-  }
 
   const enabledApps = await getEnabledAppsFromCredentials(credentials, {
     filterOnCredentials: onlyInstalled,
@@ -153,23 +55,6 @@ export async function getConnectedApps({
       const invalidCredentialIds = credentials
         .filter((c) => c.appId === app.slug && c.invalid)
         .map((c) => c.id);
-      const teams = await Promise.all(
-        credentials
-          .filter((c) => c.appId === app.slug && c.teamId)
-          .map(async (c) => {
-            const team = userTeams.find((team) => team.id === c.teamId);
-            if (!team) {
-              return null;
-            }
-            return {
-              teamId: team.id,
-              name: team.name,
-              logoUrl: team.logoUrl,
-              credentialId: c.id,
-              isAdmin: checkAdminOrOwner(team.members[0].role),
-            };
-          })
-      );
       // type infer as CredentialOwner
       const credentialOwner: CredentialOwner = {
         name: user.name,
@@ -205,13 +90,9 @@ export async function getConnectedApps({
 
       return {
         ...app,
-        ...(teams.length && {
-          credentialOwner,
-        }),
         userCredentialIds,
         invalidCredentialIds,
-        teams,
-        isInstalled: !!userCredentialIds.length || !!teams.length || app.isGlobal,
+        isInstalled: !!userCredentialIds.length || app.isGlobal,
         isSetupAlready,
         ...(app.dependencies && { dependencyData }),
       };
@@ -232,7 +113,7 @@ export async function getConnectedApps({
 
   if (onlyInstalled) {
     apps = apps.flatMap((item) =>
-      item.userCredentialIds.length > 0 || item.teams.length || item.isGlobal ? [item] : []
+      item.userCredentialIds.length > 0 || item.isGlobal ? [item] : []
     );
   }
 
@@ -241,7 +122,7 @@ export async function getConnectedApps({
       .filter((app) => app.extendsFeature?.includes(extendsFeature))
       .map((app) => ({
         ...app,
-        isInstalled: !!app.userCredentialIds?.length || !!app.teams?.length || app.isGlobal,
+        isInstalled: !!app.userCredentialIds?.length || app.isGlobal,
       }));
   }
 

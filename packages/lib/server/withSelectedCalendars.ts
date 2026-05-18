@@ -2,7 +2,7 @@ export type UserWithLegacySelectedCalendars<TCalendar, TUser> = TUser & {
   selectedCalendars: TCalendar[];
 };
 
-type UserWithSelectedCalendars<TCalendar, TUser> = Omit<TUser, "selectedCalendars"> & {
+export type UserWithSelectedCalendars<TCalendar, TUser> = Omit<TUser, "selectedCalendars"> & {
   allSelectedCalendars: TCalendar[];
   userLevelSelectedCalendars: TCalendar[];
 };

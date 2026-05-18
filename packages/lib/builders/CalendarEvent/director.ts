@@ -24,8 +24,6 @@ export class CalendarEventDirector {
       | "endTime"
       | "eventTypeId"
       | "userId"
-      | "dynamicEventSlugRef"
-      | "dynamicGroupSlugRef"
       | "location"
     >
   ) {
@@ -46,7 +44,7 @@ export class CalendarEventDirector {
   } = {}): Promise<void> {
     if (this.existingBooking && this.existingBooking.eventTypeId && this.existingBooking.uid) {
       await this.builder.buildEventObjectFromInnerClass(this.existingBooking.eventTypeId);
-      await this.builder.buildUsersFromInnerClass();
+      await this.builder.buildOwnerFromInnerClass();
       this.builder.buildAttendeesList();
       this.builder.setLocation(this.existingBooking.location);
       this.builder.setUId(this.existingBooking.uid);
@@ -65,7 +63,7 @@ export class CalendarEventDirector {
 
   public async buildWithoutEventTypeForRescheduleEmail() {
     if (this.existingBooking && this.existingBooking.userId && this.existingBooking.uid) {
-      await this.builder.setUsersFromId(this.existingBooking.userId);
+      await this.builder.setOwnerFromId(this.existingBooking.userId);
       this.builder.buildAttendeesList();
       this.builder.setLocation(this.existingBooking.location);
       this.builder.setUId(this.existingBooking.uid);

@@ -35,7 +35,6 @@ export const getBulkUserEventTypes = async (userId: number) => {
   const eventTypes = await prisma.eventType.findMany({
     where: {
       userId: userId,
-      teamId: null,
     },
     select: {
       id: true,
@@ -57,25 +56,6 @@ export const getBulkUserEventTypes = async (userId: number) => {
       return { ...rest };
     })
   );
-};
-
-export const getBulkTeamEventTypes = async (teamId: number) => {
-  const eventTypes = await prisma.eventType.findMany({
-    where: {
-      userId: null,
-      teamId: teamId,
-    },
-    select: {
-      id: true,
-      title: true,
-      slug: true,
-      description: true,
-      length: true,
-      locations: true,
-    },
-  });
-
-  return processEventTypes(eventTypes);
 };
 
 export const filterEventTypesWhereLocationUpdateIsAllowed = <

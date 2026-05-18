@@ -1,4 +1,4 @@
-import { getUsersCredentialsIncludeServiceAccountKey } from "@calcom/app-store/delegationCredential";
+import { getUsersCredentialsIncludeServiceAccountKey } from "@calcom/app-store/credential";
 import {
   getCalendarCredentials,
   getConnectedCalendars,
@@ -36,14 +36,8 @@ export const getFirstConnectedCalendar = ({
 }) => {
   const calendars = connectedCalendars.flatMap((c) => c.calendars ?? []);
   const matchingCalendars = calendars.filter(matcher);
-  const delegationCredentialCalendar = matchingCalendars.find((cal) => !!cal.delegationCredentialId);
 
-  // Prefer Delegation credential calendar as there could be other one due to existing connections even after DelegationCredential is enabled.
-  if (delegationCredentialCalendar) {
-    return delegationCredentialCalendar;
-  } else {
-    return matchingCalendars[0];
-  }
+  return matchingCalendars[0];
 };
 
 /**
@@ -72,11 +66,11 @@ export const setDestinationCalendarHandler = async ({ ctx, input }: SetDestinati
       cal.externalId === externalId && cal.integration === integration && cal.readOnly === false,
   });
 
-  const { credentialId, delegationCredentialId } = firstConnectedCalendar || {};
+  const { credentialId } = firstConnectedCalendar || {};
 
   let where: { eventTypeId: number } | { userId: number };
 
-  if (!credentialId && !delegationCredentialId) {
+  if (!credentialId) {
     throw new TRPCError({ code: "BAD_REQUEST", message: `Could not find calendar ${input.externalId}` });
   }
 
@@ -84,8 +78,7 @@ export const setDestinationCalendarHandler = async ({ ctx, input }: SetDestinati
     allCals.find(
       (cal) =>
         cal.primary &&
-        (cal.credentialId === credentialId ||
-          (!!cal.delegationCredentialId && cal.delegationCredentialId === delegationCredentialId))
+        cal.credentialId === credentialId
     )?.email ?? null;
 
   if (eventTypeId) {
@@ -93,7 +86,7 @@ export const setDestinationCalendarHandler = async ({ ctx, input }: SetDestinati
       !(await prisma.eventType.findFirst({
         where: {
           id: eventTypeId,
-          userId: user.id,
+          ownerUserId: user.id,
         },
       }))
     ) {
@@ -113,7 +106,6 @@ export const setDestinationCalendarHandler = async ({ ctx, input }: SetDestinati
       externalId,
       primaryEmail,
       credentialId,
-      delegationCredentialId,
     },
     create: {
       ...where,
@@ -121,7 +113,6 @@ export const setDestinationCalendarHandler = async ({ ctx, input }: SetDestinati
       externalId,
       primaryEmail,
       credentialId,
-      delegationCredentialId,
     },
   });
 };

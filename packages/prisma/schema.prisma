@@ -39,75 +39,11 @@ generator enums {
   provider = "prisma-enum-generator"
 }
 
-enum SchedulingType {
-  ROUND_ROBIN @map("roundRobin")
-  COLLECTIVE  @map("collective")
-  MANAGED     @map("managed")
-}
-
 enum PeriodType {
   UNLIMITED      @map("unlimited")
   ROLLING        @map("rolling")
   ROLLING_WINDOW @map("rolling_window")
   RANGE          @map("range")
-}
-
-model Host {
-  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId           Int
-  eventType        EventType     @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
-  eventTypeId      Int
-  isFixed          Boolean       @default(false)
-  priority         Int?
-  weight           Int?
-  // weightAdjustment is deprecated. We not calculate the calibratino value on the spot. Plan to drop this column.
-  weightAdjustment Int?
-  schedule         Schedule?     @relation(fields: [scheduleId], references: [id])
-  scheduleId       Int?
-  createdAt        DateTime      @default(now())
-  group            HostGroup?    @relation(fields: [groupId], references: [id])
-  groupId          String?
-  memberId         Int?
-  member           Membership?   @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  location         HostLocation?
-
-  @@id([userId, eventTypeId])
-  @@index([memberId])
-  @@index([userId])
-  @@index([eventTypeId])
-  @@index([scheduleId])
-}
-
-model HostGroup {
-  id          String     @id @default(uuid())
-  name        String
-  hosts       Host[]
-  eventType   EventType? @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
-  eventTypeId Int?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-
-  @@index([name])
-  @@index([eventTypeId])
-}
-
-model HostLocation {
-  id           String      @id @default(uuid())
-  userId       Int
-  eventTypeId  Int
-  host         Host        @relation(fields: [userId, eventTypeId], references: [userId, eventTypeId], onDelete: Cascade)
-  type         String
-  credentialId Int?
-  credential   Credential? @relation(fields: [credentialId], references: [id], onDelete: SetNull)
-  link         String?
-  address      String?
-  phoneNumber  String?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-
-  @@unique([userId, eventTypeId])
-  @@index([credentialId])
-  @@index([eventTypeId])
 }
 
 model CalVideoSettings {
@@ -162,30 +98,18 @@ model EventType {
   length            Int
   offsetStart       Int     @default(0)
   hidden            Boolean @default(false)
-  hosts             Host[]
 
-  users  User[] @relation("user_eventtype")
-  owner  User?  @relation("owner", fields: [userId], references: [id], onDelete: Cascade)
-  userId Int?
+  owner       User @relation("owner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  ownerUserId Int
 
-  profileId Int?
-  profile   Profile? @relation(fields: [profileId], references: [id])
-
-  team                               Team?                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  teamId                             Int?
   hashedLink                         HashedLink[]
   bookings                           Booking[]
-  availability                       Availability[]
   destinationCalendar                DestinationCalendar?
   useEventLevelSelectedCalendars     Boolean                @default(false)
   eventName                          String?
   customInputs                       EventTypeCustomInput[]
-  parentId                           Int?
-  parent                             EventType?             @relation("managed_eventtype", fields: [parentId], references: [id], onDelete: Cascade)
-  children                           EventType[]            @relation("managed_eventtype")
   /// @zod.import(["import { eventTypeBookingFields } from '../../zod-utils'"]).custom.use(eventTypeBookingFields)
   bookingFields                      Json?
-  timeZone                           String?
   periodType                         PeriodType             @default(UNLIMITED)
   /// @zod.import(["import { coerceToDate } from '../../zod-utils'"]).custom.use(coerceToDate)
   periodStartDate                    DateTime?
@@ -201,7 +125,6 @@ model EventType {
   canSendCalVideoTranscriptionEmails Boolean                @default(true)
 
   autoTranslateDescriptionEnabled          Boolean                @default(false)
-  autoTranslateInstantMeetingTitleEnabled  Boolean                @default(true)
   /// @zod.import(["import { recurringEventType } from '../../zod-utils'"]).custom.use(recurringEventType)
   recurringEvent                           Json?
   disableGuests                            Boolean                @default(false)
@@ -217,9 +140,6 @@ model EventType {
   disableRescheduling                      Boolean?               @default(false)
   /// @zod.number.min(0)
   minimumRescheduleNotice                  Int?
-  schedulingType                           SchedulingType?
-  schedule                                 Schedule?              @relation(fields: [scheduleId], references: [id])
-  scheduleId                               Int?
   allowReschedulingCancelledBookings       Boolean?               @default(false)
   // price is deprecated. It has now moved to metadata.apps.stripe.price. Plan to drop this column.
   price                                    Int                    @default(0)
@@ -235,21 +155,10 @@ model EventType {
   bookingLimits                            Json?
   /// @zod.import(["import { intervalLimitsType } from '../../zod-utils'"]).custom.use(intervalLimitsType)
   durationLimits                           Json?
-  isInstantEvent                           Boolean                @default(false)
-  instantMeetingExpiryTimeOffsetInSeconds  Int                    @default(90)
-  instantMeetingScheduleId                 Int?
-  instantMeetingSchedule                   Schedule?              @relation("InstantMeetingSchedule", fields: [instantMeetingScheduleId], references: [id])
-  instantMeetingParameters                 String[]
-  assignAllTeamMembers                     Boolean                @default(false)
-  // It is applicable only when assignAllTeamMembers is true and it filters out all the team members using rrSegmentQueryValue
-  assignRRMembersUsingSegment              Boolean                @default(false)
   /// @zod.import(["import { rrSegmentQueryValueSchema } from '../../zod-utils'"]).custom.use(rrSegmentQueryValueSchema)
-  rrSegmentQueryValue                      Json?
   useEventTypeDestinationCalendarEmail     Boolean                @default(false)
-  isRRWeightsEnabled                       Boolean                @default(false)
   fieldTranslations                        EventTypeTranslation[]
   maxLeadThreshold                         Int?
-  includeNoShowInRRCalculation             Boolean                @default(false)
   selectedCalendars                        SelectedCalendar[]
   allowReschedulingPastBookings            Boolean                @default(false)
   hideOrganizerEmail                       Boolean                @default(false)
@@ -260,38 +169,22 @@ model EventType {
   calVideoSettings                         CalVideoSettings?
 
   /// @zod.import(["import { eventTypeColor } from '../../zod-utils'"]).custom.use(eventTypeColor)
-  eventTypeColor                   Json?
-  rescheduleWithSameRoundRobinHost Boolean @default(false)
+  eventTypeColor Json?
 
   secondaryEmailId Int?
   secondaryEmail   SecondaryEmail? @relation(fields: [secondaryEmailId], references: [id], onDelete: Cascade)
 
-  useBookerTimezone     Boolean     @default(false)
-  restrictionScheduleId Int?
-  restrictionSchedule   Schedule?   @relation("restrictionSchedule", fields: [restrictionScheduleId], references: [id])
-  hostGroups            HostGroup[]
+  useBookerTimezone Boolean @default(false)
 
   bookingRequiresAuthentication Boolean                        @default(false)
-  rrHostSubsetEnabled           Boolean                        @default(false)
   requiresCancellationReason    CancellationReasonRequirement? @default(MANDATORY_HOST_ONLY)
-  enablePerHostLocations        Boolean                        @default(false)
 
   createdAt DateTime? @default(now())
   updatedAt DateTime? @updatedAt
 
-  // @@partial_index([instantMeetingScheduleId])
-
-  @@unique([userId, slug])
-  @@unique([teamId, slug])
-  @@unique([userId, parentId])
-  @@index([userId])
-  @@index([teamId])
-  @@index([profileId])
-  @@index([scheduleId])
+  @@unique([ownerUserId, slug])
+  @@index([ownerUserId])
   @@index([secondaryEmailId])
-  @@index([parentId])
-  @@index([parentId, teamId])
-  @@index([restrictionScheduleId])
 }
 
 model Credential {
@@ -300,10 +193,8 @@ model Credential {
   type         String
   key          Json
   encryptedKey String?
-  user         User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId       Int?
-  team         Team?   @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  teamId       Int?
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       Int
   app          App?    @relation(fields: [appId], references: [slug], onDelete: Cascade)
   // How to make it a required column?
   appId        String?
@@ -313,57 +204,43 @@ model Credential {
   paymentStatus     String?
   billingCycleStart Int?
 
-  destinationCalendars      DestinationCalendar[]
-  selectedCalendars         SelectedCalendar[]
-  invalid                   Boolean?                   @default(false)
-  CalendarCache             CalendarCache[]
-  references                BookingReference[]
-  delegationCredentialId    String?
-  delegationCredential      DelegationCredential?      @relation(fields: [delegationCredentialId], references: [id], onDelete: Cascade)
-  integrationAttributeSyncs IntegrationAttributeSync[]
-  hostLocations             HostLocation[]
+  destinationCalendars DestinationCalendar[]
+  selectedCalendars    SelectedCalendar[]
+  invalid              Boolean?              @default(false)
+  CalendarCache        CalendarCache[]
+  references           BookingReference[]
 
   @@index([appId])
   @@index([subscriptionId])
   @@index([invalid])
-  @@index([userId, delegationCredentialId])
-  @@index([teamId])
+  @@index([userId])
 }
 
 enum IdentityProvider {
   CAL
   GOOGLE
-  SAML
-  AZUREAD
 }
 
 model DestinationCalendar {
-  id                     Int                   @id @default(autoincrement())
+  id                     Int         @id @default(autoincrement())
   integration            String
   externalId             String
   /// @zod.import(["import { emailSchema } from '../../zod-utils'"]).custom.use(emailSchema)
   primaryEmail           String?
-  user                   User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId                 Int?                  @unique
+  user                   User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                 Int?        @unique
   booking                Booking[]
-  eventType              EventType?            @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
-  eventTypeId            Int?                  @unique
+  eventType              EventType?  @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
+  eventTypeId            Int?        @unique
   credentialId           Int?
-  credential             Credential?           @relation(fields: [credentialId], references: [id], onDelete: Cascade)
-  createdAt              DateTime?             @default(now())
-  updatedAt              DateTime?             @updatedAt
-  delegationCredential   DelegationCredential? @relation(fields: [delegationCredentialId], references: [id], onDelete: Cascade)
-  delegationCredentialId String?
+  credential             Credential? @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  createdAt              DateTime?   @default(now())
+  updatedAt              DateTime?   @updatedAt
   customCalendarReminder Int?
 
   @@index([userId])
   @@index([eventTypeId])
   @@index([credentialId])
-}
-
-enum UserPermissionRole {
-  USER
-  ADMIN
 }
 
 // It holds the password of a User, separate from the User model to avoid leaking the password hash
@@ -402,19 +279,14 @@ model User {
   travelSchedules     TravelSchedule[]
   weekStart           String               @default("Sunday")
   bufferTime          Int                  @default(0)
-  hideBranding        Boolean              @default(false)
   // TODO: should be renamed since it only affects the booking page
   theme               String?
   appTheme            String?
   createdDate         DateTime             @default(now()) @map(name: "created")
-  trialEndsAt         DateTime?
   lastActiveAt        DateTime?
-  eventTypes          EventType[]          @relation("user_eventtype")
+  eventTypes          EventType[]          @relation("owner")
   credentials         Credential[]
-  teams               Membership[]
   bookings            Booking[]
-  schedules           Schedule[]
-  defaultScheduleId   Int?
   selectedCalendars   SelectedCalendar[]
   completedOnboarding Boolean              @default(false)
   locale              String?
@@ -430,69 +302,47 @@ model User {
   darkBrandColor      String?
   // the location where the events will end up
   destinationCalendar DestinationCalendar?
-  // participate in dynamic group booking or not
-  allowDynamicBooking Boolean?             @default(true)
 
   // participate in SEO indexing or not
   allowSEOIndexing Boolean? @default(true)
 
-  // receive monthly digest email for teams or not
-  receiveMonthlyDigestEmail       Boolean? @default(true)
   // require email verification when someone books using your email
   requiresBookerEmailVerification Boolean? @default(false)
 
   /// @zod.import(["import { userMetadata } from '../../zod-utils'"]).custom.use(userMetadata)
-  metadata           Json?
-  verified           Boolean?           @default(false)
-  role               UserPermissionRole @default(USER)
-  accounts           Account[]
-  sessions           Session[]
-  Feedback           Feedback[]
-  ownedEventTypes    EventType[]        @relation("owner")
-  verifiedNumbers    VerifiedNumber[]
-  verifiedEmails     VerifiedEmail[]
-  hosts              Host[]
-  // organizationId is deprecated. Instead, rely on the Profile to search profiles by organizationId and then get user from the profile.
-  organizationId     Int?
-  organization       Team?              @relation("scope", fields: [organizationId], references: [id], onDelete: SetNull)
-  accessCodes        AccessCode[]
-  bookingRedirects   OutOfOfficeEntry[]
-  bookingRedirectsTo OutOfOfficeEntry[] @relation(name: "toUser")
+  metadata         Json?
+  verified         Boolean?           @default(false)
+  accounts         Account[]
+  sessions         Session[]
+  Feedback         Feedback[]
+  verifiedNumbers  VerifiedNumber[]
+  verifiedEmails   VerifiedEmail[]
+  accessCodes      AccessCode[]
+  bookingRedirects OutOfOfficeEntry[]
 
   // Used to lock the user account
-  locked                         Boolean                       @default(false)
-  profiles                       Profile[]
-  movedToProfileId               Int?
-  movedToProfile                 Profile?                      @relation("moved_to_profile", fields: [movedToProfileId], references: [id], onDelete: SetNull)
-  secondaryEmails                SecondaryEmail[]
-  OutOfOfficeReasons             OutOfOfficeReason[]
-  smsLockState                   SMSLockState                  @default(UNLOCKED)
-  smsLockReviewedByAdmin         Boolean                       @default(false)
-  NotificationsSubscriptions     NotificationsSubscriptions[]
-  referralLinkId                 String?
-  features                       UserFeatures[]
-  reassignedBookings             Booking[]                     @relation("reassignByUser")
-  createdAttributeToUsers        AttributeToUser[]             @relation("createdBy")
-  updatedAttributeToUsers        AttributeToUser[]             @relation("updatedBy")
-  createdTranslations            EventTypeTranslation[]        @relation("CreatedEventTypeTranslations")
-  updatedTranslations            EventTypeTranslation[]        @relation("UpdatedEventTypeTranslations")
-  wrongAssignmentReports         WrongAssignmentReport[]       @relation("WrongAssignmentReportedBy")
-  reviewedWrongAssignmentReports WrongAssignmentReport[]       @relation("WrongAssignmentReviewedBy")
-  BookingInternalNote            BookingInternalNote[]
-  createdOrganizationOnboardings OrganizationOnboarding[]      @relation("CreatedOrganizationOnboardings")
-  filterSegments                 FilterSegment[]
-  filterSegmentPreferences       UserFilterSegmentPreference[]
-  creditBalance                  CreditBalance?
-  calAiPhoneNumbers              CalAiPhoneNumber[]
-  agents                         Agent[]
-  holidaySettings                UserHolidaySettings?
+  locked                     Boolean                       @default(false)
+  secondaryEmails            SecondaryEmail[]
+  OutOfOfficeReasons         OutOfOfficeReason[]
+  smsLockState               SMSLockState                  @default(UNLOCKED)
+  smsLockReviewedByAdmin     Boolean                       @default(false)
+  NotificationsSubscriptions NotificationsSubscriptions[]
+  referralLinkId             String?
+  features                   UserFeatures[]
+  reassignedBookings         Booking[]                     @relation("reassignByUser")
+  createdTranslations        EventTypeTranslation[]        @relation("CreatedEventTypeTranslations")
+  updatedTranslations        EventTypeTranslation[]        @relation("UpdatedEventTypeTranslations")
+  filterSegments             FilterSegment[]
+  filterSegmentPreferences   UserFilterSegmentPreference[]
+  creditBalance              CreditBalance?
+  calAiPhoneNumbers          CalAiPhoneNumber[]
+  agents                     Agent[]
+  holidaySettings            UserHolidaySettings?
 
   autoOptInFeatures Boolean @default(false)
 
   @@unique([email])
-  @@unique([email, username])
-  @@unique([username, organizationId])
-  @@unique([movedToProfileId])
+  @@unique([username])
   @@index([username])
   @@index([emailVerified])
   @@index([identityProvider])
@@ -509,119 +359,8 @@ model NotificationsSubscriptions {
   @@index([userId, subscription])
 }
 
-// It holds Organization Profiles as well as User Profiles for users that have been added to an organization
-model Profile {
-  id             Int         @id @default(autoincrement())
-  // uid allows us to set an identifier chosen by us which is helpful in migration when we create the Profile from User directly.
-  uid            String
-  userId         Int
-  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organizationId Int
-  organization   Team        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  username       String
-  eventTypes     EventType[]
-  movedFromUser  User?       @relation("moved_to_profile")
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
-
-  // A user can have multiple profiles in different organizations
-  @@unique([userId, organizationId])
-  // Allow username reuse only across different organizations
-  @@unique([username, organizationId])
-  @@index([uid])
-  @@index([userId])
-  @@index([organizationId])
-}
-
-model Team {
-  id                     Int                     @id @default(autoincrement())
-  /// @zod.string.min(1)
-  name                   String
-  // It is unique across teams and organizations. We don't have a strong reason for organization and team slug to be conflicting, could be fixed.
-  // Sub-teams could have same slug across different organizations but not within the same organization.
-  /// @zod.string.min(1)
-  slug                   String?
-  logoUrl                String?
-  calVideoLogo           String?
-  appLogo                String?
-  appIconLogo            String?
-  bio                    String?
-  hideBranding           Boolean                 @default(false)
-  hideTeamProfileLink    Boolean                 @default(false)
-  isPrivate              Boolean                 @default(false)
-  hideBookATeamMember    Boolean                 @default(false)
-  members                Membership[]
-  eventTypes             EventType[]
-  createdAt              DateTime                @default(now())
-  /// @zod.import(["import { teamMetadataSchema } from '../../zod-utils'"]).custom.use(teamMetadataSchema)
-  metadata               Json?
-  theme                  String?
-  rrResetInterval        RRResetInterval?        @default(MONTH)
-  rrTimestampBasis       RRTimestampBasis        @default(CREATED_AT)
-  brandColor             String?
-  darkBrandColor         String?
-  verifiedNumbers        VerifiedNumber[]
-  verifiedEmails         VerifiedEmail[]
-  bannerUrl              String?
-  parentId               Int?
-  parent                 Team?                   @relation("organization", fields: [parentId], references: [id], onDelete: Cascade)
-  children               Team[]                  @relation("organization")
-  orgUsers               User[]                  @relation("scope")
-  inviteTokens           VerificationToken[]
-  timeFormat             Int?
-  timeZone               String                  @default("Europe/London")
-  weekStart              String                  @default("Sunday")
-  credentials            Credential[]
-  accessCodes            AccessCode[]
-  isOrganization         Boolean                 @default(false)
-  organizationSettings   OrganizationSettings?
-  instantMeetingTokens   InstantMeetingToken[]
-  orgProfiles            Profile[]
-  pendingPayment         Boolean                 @default(false)
-  dsyncTeamGroupMapping  DSyncTeamGroupMapping[]
-  smsLockState           SMSLockState            @default(UNLOCKED)
-  attributes             Attribute[]
-  smsLockReviewedByAdmin Boolean                 @default(false)
-  // Available for Organization only
-  delegationCredentials  DelegationCredential[]
-  roles                  Role[] // Added for Role relation
-  calAiPhoneNumbers      CalAiPhoneNumber[]
-  agents                 Agent[]
-  wrongAssignmentReports WrongAssignmentReport[]
-
-  features TeamFeatures[]
-
-  /// @zod.import(["import { intervalLimitsType } from '../../zod-utils'"]).custom.use(intervalLimitsType)
-  bookingLimits                Json?
-  includeManagedEventsInLimits Boolean                 @default(false)
-  internalNotePresets          InternalNotePreset[]
-  creditBalance                CreditBalance?
-  organizationOnboarding       OrganizationOnboarding?
-
-  // note(Lauris): if a Team has parentId it is a team, if parentId is null it is an organization, but if parentId is null and managedOrganization is set,
-  // it means that it is an organization managed by another organization.
-  managedOrganization  ManagedOrganization?  @relation("ManagedOrganization")
-  managedOrganizations ManagedOrganization[] @relation("ManagerOrganization")
-  filterSegments       FilterSegment[]
-
-  teamBilling               TeamBilling?               @relation("TeamBilling")
-  organizationBilling       OrganizationBilling?       @relation("OrganizationBilling")
-  integrationAttributeSyncs IntegrationAttributeSync[]
-
-  autoOptInFeatures Boolean @default(false)
-
-  // Monthly proration tracking
-  seatChangeLogs    SeatChangeLog[]
-  monthlyProrations MonthlyProration[]
-
-  @@unique([slug, parentId])
-  @@index([parentId])
-}
-
 model CreditBalance {
   id                String              @id @default(uuid())
-  team              Team?               @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  teamId            Int?                @unique
   // user credit balances will be supported in the future
   user              User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId            Int?                @unique
@@ -670,69 +409,6 @@ enum CreditType {
   ADDITIONAL
 }
 
-model OrganizationSettings {
-  id                                  Int        @id @default(autoincrement())
-  organization                        Team       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  organizationId                      Int        @unique
-  isOrganizationConfigured            Boolean    @default(false)
-  // It decides if new organization members can be auto-accepted or not
-  isOrganizationVerified              Boolean    @default(false)
-  // It is a domain e.g "acme.com". Any email with this domain might be auto-accepted
-  // Also, it is the domain to which the organization profile is redirected.
-  orgAutoAcceptEmail                  String
-  lockEventTypeCreationForUsers       Boolean    @default(false)
-  adminGetsNoSlotsNotification        Boolean    @default(false)
-  // It decides if instance ADMIN has reviewed the organization or not.
-  // It is used to allow super sensitive operations like 'impersonation of Org members by Org admin'
-  isAdminReviewed                     Boolean    @default(false)
-  dSyncData                           DSyncData?
-  isAdminAPIEnabled                   Boolean    @default(false)
-  allowSEOIndexing                    Boolean    @default(false)
-  orgProfileRedirectsToVerifiedDomain Boolean    @default(false)
-  disablePhoneOnlySMSNotifications    Boolean    @default(false)
-  disableAutofillOnBookingPage        Boolean    @default(false)
-  orgAutoJoinOnSignup                 Boolean    @default(true)
-
-  disableAttendeeConfirmationEmail      Boolean @default(false)
-  disableAttendeeCancellationEmail      Boolean @default(false)
-  disableAttendeeRescheduledEmail       Boolean @default(false)
-  disableAttendeeRequestEmail           Boolean @default(false)
-  disableAttendeeReassignedEmail        Boolean @default(false)
-  disableAttendeeAwaitingPaymentEmail   Boolean @default(false)
-  disableAttendeeRescheduleRequestEmail Boolean @default(false)
-  disableAttendeeLocationChangeEmail    Boolean @default(false)
-  disableAttendeeNewEventEmail          Boolean @default(false)
-}
-
-enum MembershipRole {
-  MEMBER
-  ADMIN
-  OWNER
-}
-
-model Membership {
-  id              Int               @id @default(autoincrement())
-  teamId          Int
-  userId          Int
-  accepted        Boolean           @default(false)
-  role            MembershipRole
-  customRoleId    String?
-  customRole      Role?             @relation(fields: [customRoleId], references: [id])
-  team            Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  AttributeToUser AttributeToUser[]
-  createdAt       DateTime?         @default(now())
-  updatedAt       DateTime?         @updatedAt
-  Host            Host[]
-
-  @@unique([userId, teamId])
-  @@index([teamId])
-  @@index([userId])
-  @@index([accepted])
-  @@index([role])
-  @@index([customRoleId])
-}
-
 model VerificationToken {
   id               Int             @id @default(autoincrement())
   identifier       String
@@ -741,30 +417,12 @@ model VerificationToken {
   expiresInDays    Int?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
-  teamId           Int?
-  team             Team?           @relation(fields: [teamId], references: [id])
   secondaryEmailId Int?
   secondaryEmail   SecondaryEmail? @relation(fields: [secondaryEmailId], references: [id])
 
   @@unique([identifier, token])
   @@index([token])
-  @@index([teamId])
   @@index([secondaryEmailId])
-}
-
-model InstantMeetingToken {
-  id        Int      @id @default(autoincrement())
-  token     String   @unique
-  expires   DateTime
-  teamId    Int
-  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  bookingId Int?     @unique
-  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([token])
 }
 
 model BookingReference {
@@ -782,10 +440,8 @@ model BookingReference {
   externalCalendarId         String?
   deleted                    Boolean?
 
-  credential             Credential?           @relation(fields: [credentialId], references: [id], onDelete: SetNull)
-  credentialId           Int?
-  delegationCredential   DelegationCredential? @relation(fields: [delegationCredentialId], references: [id], onDelete: SetNull)
-  delegationCredentialId String?
+  credential   Credential? @relation(fields: [credentialId], references: [id], onDelete: SetNull)
+  credentialId Int?
 
   @@index([bookingId])
   @@index([type])
@@ -817,67 +473,59 @@ enum BookingStatus {
 }
 
 model Booking {
-  id                     Int                     @id @default(autoincrement())
-  uid                    String                  @unique
+  id                    Int                  @id @default(autoincrement())
+  uid                   String               @unique
   // (optional) UID based on slot start/end time & email against duplicates
-  idempotencyKey         String?                 @unique
-  user                   User?                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId                 Int?
+  idempotencyKey        String?              @unique
+  user                  User?                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                Int?
   // User's email at the time of booking
   /// @zod.import(["import { emailSchema } from '../../zod-utils'"]).custom.use(emailSchema)
-  userPrimaryEmail       String?
-  references             BookingReference[]
-  eventType              EventType?              @relation(fields: [eventTypeId], references: [id])
-  eventTypeId            Int?
-  title                  String
-  description            String?
-  customInputs           Json?
+  userPrimaryEmail      String?
+  references            BookingReference[]
+  eventType             EventType?           @relation(fields: [eventTypeId], references: [id])
+  eventTypeId           Int?
+  title                 String
+  description           String?
+  customInputs          Json?
   /// @zod.import(["import { bookingResponses } from '../../zod-utils'"]).custom.use(bookingResponses)
-  responses              Json?
-  startTime              DateTime
-  endTime                DateTime
-  attendees              Attendee[]
-  location               String?
-  createdAt              DateTime                @default(now())
-  updatedAt              DateTime?               @updatedAt
-  status                 BookingStatus           @default(ACCEPTED)
-  paid                   Boolean                 @default(false)
-  payment                Payment[]
-  destinationCalendar    DestinationCalendar?    @relation(fields: [destinationCalendarId], references: [id])
-  destinationCalendarId  Int?
-  cancellationReason     String?
-  rejectionReason        String?
-  reassignReason         String?
-  reassignBy             User?                   @relation("reassignByUser", fields: [reassignById], references: [id])
-  reassignById           Int?
-  dynamicEventSlugRef    String?
-  dynamicGroupSlugRef    String?
-  rescheduled            Boolean?
-  fromReschedule         String?
-  recurringEventId       String?
-  smsReminderNumber      String?
-  scheduledJobs          String[] // scheduledJobs is deprecated, please use scheduledTriggers instead
+  responses             Json?
+  startTime             DateTime
+  endTime               DateTime
+  attendees             Attendee[]
+  location              String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime?            @updatedAt
+  status                BookingStatus        @default(ACCEPTED)
+  paid                  Boolean              @default(false)
+  payment               Payment[]
+  destinationCalendar   DestinationCalendar? @relation(fields: [destinationCalendarId], references: [id])
+  destinationCalendarId Int?
+  cancellationReason    String?
+  rejectionReason       String?
+  reassignReason        String?
+  reassignBy            User?                @relation("reassignByUser", fields: [reassignById], references: [id])
+  reassignById          Int?
+  rescheduled           Boolean?
+  fromReschedule        String?
+  recurringEventId      String?
+  smsReminderNumber     String?
+  scheduledJobs         String[] // scheduledJobs is deprecated, please use scheduledTriggers instead
   /// @zod.import(["import { bookingMetadataSchema } from '../../zod-utils'"]).custom.use(bookingMetadataSchema)
-  metadata               Json?
-  isRecorded             Boolean                 @default(false)
-  iCalUID                String?                 @default("")
-  iCalSequence           Int                     @default(0)
-  instantMeetingToken    InstantMeetingToken?
-  rating                 Int?
-  ratingFeedback         String?
-  noShowHost             Boolean?                @default(false)
-  oneTimePassword        String?                 @unique @default(uuid())
+  metadata              Json?
+  isRecorded            Boolean              @default(false)
+  iCalUID               String?              @default("")
+  iCalSequence          Int                  @default(0)
+  rating                Int?
+  ratingFeedback        String?
+  noShowHost            Boolean?             @default(false)
+  oneTimePassword       String?              @unique @default(uuid())
   /// @zod.import(["import { emailSchema } from '../../zod-utils'"]).custom.use(emailSchema)
-  cancelledBy            String?
+  cancelledBy           String?
   /// @zod.import(["import { emailSchema } from '../../zod-utils'"]).custom.use(emailSchema)
-  rescheduledBy          String?
-  assignmentReason       AssignmentReason[]
-  internalNote           BookingInternalNote[]
-  tracking               Tracking?
-  expenseLogs            CreditExpenseLog[]
-  wrongAssignmentReports WrongAssignmentReport[]
-
-  // @@partial_index([reassignById])
+  rescheduledBy         String?
+  tracking              Tracking?
+  expenseLogs           CreditExpenseLog[]
 
   @@index([eventTypeId])
   @@index([userId])
@@ -906,49 +554,28 @@ model Tracking {
   @@unique([bookingId])
 }
 
-model Schedule {
-  id                   Int            @id @default(autoincrement())
-  user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId               Int
-  eventType            EventType[]
-  instantMeetingEvents EventType[]    @relation("InstantMeetingSchedule")
-  restrictionSchedule  EventType[]    @relation("restrictionSchedule")
-  name                 String
-  timeZone             String?
-  availability         Availability[]
-  Host                 Host[]
-
-  @@index([userId])
-}
-
 model Availability {
-  id          Int        @id @default(autoincrement())
-  user        User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId      Int?
-  eventType   EventType? @relation(fields: [eventTypeId], references: [id])
-  eventTypeId Int?
-  days        Int[]
-  startTime   DateTime   @db.Time
-  endTime     DateTime   @db.Time
-  date        DateTime?  @db.Date
-  Schedule    Schedule?  @relation(fields: [scheduleId], references: [id])
-  scheduleId  Int?
+  id        Int       @id @default(autoincrement())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  days      Int[]
+  startTime DateTime  @db.Time
+  endTime   DateTime  @db.Time
+  date      DateTime? @db.Date
 
   @@index([userId])
-  @@index([eventTypeId])
-  @@index([scheduleId])
 }
 
 model SelectedCalendar {
-  id              String      @id @default(uuid())
-  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String     @id @default(uuid())
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId          Int
   integration     String
   externalId      String
-  credential      Credential? @relation(fields: [credentialId], references: [id], onDelete: Cascade)
-  credentialId    Int?
-  createdAt       DateTime?   @default(now())
-  updatedAt       DateTime?   @updatedAt
+  credential      Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  credentialId    Int
+  createdAt       DateTime?  @default(now())
+  updatedAt       DateTime?  @updatedAt
   // Used to identify a watched calendar channel in Google Calendar
   // @deprecated use channelId instead
   googleChannelId String?
@@ -980,9 +607,6 @@ model SelectedCalendar {
   syncedAt                 DateTime?
   syncErrorAt              DateTime?
   syncErrorCount           Int?      @default(0)
-
-  delegationCredential   DelegationCredential? @relation(fields: [delegationCredentialId], references: [id], onDelete: Cascade)
-  delegationCredentialId String?
 
   error           String?
   lastErrorAt     DateTime?
@@ -1189,26 +813,20 @@ enum TimeUnit {
 
 model VerifiedNumber {
   id          Int    @id @default(autoincrement())
-  userId      Int?
-  user        User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  teamId      Int?
-  team        Team?  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId      Int
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   phoneNumber String
 
   @@index([userId])
-  @@index([teamId])
 }
 
 model VerifiedEmail {
   id     Int    @id @default(autoincrement())
-  userId Int?
-  user   User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  teamId Int?
-  team   Team?  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId Int
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   email  String
 
   @@index([userId])
-  @@index([teamId])
 }
 
 model Feature {
@@ -1227,7 +845,6 @@ model Feature {
   updatedAt   DateTime?      @default(now()) @updatedAt
   updatedBy   Int?
   users       UserFeatures[]
-  teams       TeamFeatures[]
 
   @@index([enabled])
   @@index([stale])
@@ -1247,36 +864,12 @@ model UserFeatures {
   @@index([userId, featureId])
 }
 
-model TeamFeatures {
-  team       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  teamId     Int
-  feature    Feature  @relation(fields: [featureId], references: [slug], onDelete: Cascade)
-  featureId  String
-  enabled    Boolean
-  assignedAt DateTime @default(now())
-  assignedBy String
-  updatedAt  DateTime @updatedAt
-
-  @@id([teamId, featureId])
-  @@index([teamId, featureId])
-}
-
 enum FeatureType {
   RELEASE
   EXPERIMENT
   OPERATIONAL
   KILL_SWITCH
   PERMISSION
-}
-
-enum RRResetInterval {
-  MONTH
-  DAY
-}
-
-enum RRTimestampBasis {
-  CREATED_AT
-  START_TIME
 }
 
 model SelectedSlots {
@@ -1299,8 +892,6 @@ model AccessCode {
   scopes              AccessScope[]
   userId              Int?
   user                User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  teamId              Int?
-  team                Team?         @relation(fields: [teamId], references: [id], onDelete: Cascade)
   codeChallenge       String?
   codeChallengeMethod String?       @default("S256")
 }
@@ -1324,7 +915,6 @@ view BookingTimeStatus {
   status         BookingStatus?
   rescheduled    Boolean?
   userId         Int?
-  teamId         Int?
   eventLength    Int?
   timeStatus     String?
   eventParentId  Int?
@@ -1333,7 +923,6 @@ view BookingTimeStatus {
   ratingFeedback String?
   rating         Int?
   noShowHost     Boolean?
-  isTeamBooking  Boolean
 }
 
 model BookingDenormalized {
@@ -1351,7 +940,6 @@ model BookingDenormalized {
   status         BookingStatus
   rescheduled    Boolean?
   userId         Int?
-  teamId         Int?
   eventLength    Int?
   eventParentId  Int?
   userEmail      String?
@@ -1360,18 +948,14 @@ model BookingDenormalized {
   ratingFeedback String?
   rating         Int?
   noShowHost     Boolean?
-  isTeamBooking  Boolean
 
   @@index([userId])
   @@index([createdAt])
   @@index([eventTypeId])
   @@index([eventParentId])
-  @@index([teamId])
   @@index([startTime])
   @@index([endTime])
   @@index([status])
-  @@index([teamId, isTeamBooking])
-  @@index([userId, isTeamBooking])
   @@index([startTime, endTime])
 }
 
@@ -1390,7 +974,6 @@ view BookingTimeStatusDenormalized {
   status         BookingStatus
   rescheduled    Boolean?
   userId         Int?
-  teamId         Int?
   eventLength    Int?
   eventParentId  Int?
   userEmail      String?
@@ -1399,7 +982,6 @@ view BookingTimeStatusDenormalized {
   ratingFeedback String?
   rating         Int?
   noShowHost     Boolean?
-  isTeamBooking  Boolean
   timeStatus     String? // this is the addition on top of BookingDenormalized
 }
 
@@ -1422,34 +1004,8 @@ model CalendarCache {
   @@index([userId, key])
 }
 
-enum RedirectType {
-  UserEventType @map("user-event-type")
-  TeamEventType @map("team-event-type")
-  User          @map("user")
-  Team          @map("team")
-}
-
-model TempOrgRedirect {
-  id        Int          @id @default(autoincrement())
-  // Better would be to have fromOrgId and toOrgId as well and then we should have just to instead toUrl
-  from      String
-  // 0 would mean it is non org
-  fromOrgId Int
-  type      RedirectType
-  // It doesn't have any query params
-  toUrl     String
-  enabled   Boolean      @default(true)
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
-
-  @@unique([from, type, fromOrgId])
-}
-
 model Avatar {
-  // e.g. NULL(0), organization ID or team logo
-  teamId    Int    @default(0)
-  // Avatar, NULL(0) if team logo
-  userId    Int    @default(0)
+  userId    Int
   // base64 string
   data      String
   // different every time to pop the cache.
@@ -1457,7 +1013,8 @@ model Avatar {
 
   isBanner Boolean @default(false)
 
-  @@unique([teamId, userId, isBanner])
+  @@unique([userId, isBanner])
+  @@index([userId])
   @@map(name: "avatars")
 }
 
@@ -1470,8 +1027,6 @@ model OutOfOfficeEntry {
   showNotePublicly Boolean            @default(false)
   userId           Int
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  toUserId         Int?
-  toUser           User?              @relation(name: "toUser", fields: [toUserId], references: [id], onDelete: Cascade)
   reasonId         Int?
   reason           OutOfOfficeReason? @relation(fields: [reasonId], references: [id], onDelete: SetNull)
 
@@ -1480,7 +1035,6 @@ model OutOfOfficeEntry {
 
   @@index([uuid])
   @@index([userId])
-  @@index([toUserId])
   @@index([start, end])
 }
 
@@ -1522,30 +1076,6 @@ model HolidayCache {
   @@unique([countryCode, eventId])
   @@index([countryCode, year])
   @@index([countryCode, date])
-}
-
-model DSyncData {
-  id               Int                     @id @default(autoincrement())
-  directoryId      String                  @unique
-  tenant           String
-  organizationId   Int?                    @unique
-  org              OrganizationSettings?   @relation(fields: [organizationId], references: [organizationId], onDelete: Cascade)
-  teamGroupMapping DSyncTeamGroupMapping[]
-
-  createdAttributeToUsers AttributeToUser[] @relation("createdByDSync")
-  updatedAttributeToUsers AttributeToUser[] @relation("updatedByDSync")
-}
-
-model DSyncTeamGroupMapping {
-  id             Int       @id @default(autoincrement())
-  organizationId Int
-  teamId         Int
-  team           Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  directoryId    String
-  directory      DSyncData @relation(fields: [directoryId], references: [directoryId], onDelete: Cascade)
-  groupName      String
-
-  @@unique([teamId, groupName])
 }
 
 model SecondaryEmail {
@@ -1598,166 +1128,9 @@ enum SMSLockState {
   REVIEW_NEEDED
 }
 
-model ManagedOrganization {
-  managedOrganizationId Int  @unique
-  managedOrganization   Team @relation("ManagedOrganization", fields: [managedOrganizationId], references: [id], onDelete: Cascade)
-
-  managerOrganizationId Int
-  managerOrganization   Team @relation("ManagerOrganization", fields: [managerOrganizationId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-
-  @@unique([managerOrganizationId, managedOrganizationId])
-  @@index([managerOrganizationId])
-}
-
-enum AttributeType {
-  TEXT
-  NUMBER
-  SINGLE_SELECT
-  MULTI_SELECT
-}
-
-model AttributeOption {
-  id            String            @id @default(uuid())
-  attribute     Attribute         @relation(fields: [attributeId], references: [id], onDelete: Cascade)
-  attributeId   String
-  value         String
-  slug          String
-  isGroup       Boolean           @default(false)
-  // It is a list of AttributeOptions ids that are contained in the group option
-  // You could think of a person having the group option to actually have all the options in the contains list.
-  // We are not using relation here because it would be a many to many relation because a group option can contain many non-group options and a non-group option can be contained in many group options
-  // Such a relation would require its own table to be managed and we don't need it for now.
-  contains      String[]
-  assignedUsers AttributeToUser[]
-}
-
-model Attribute {
-  id String @id @default(uuid())
-
-  // This is organization
-  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
-
-  // This is organizationId
-  teamId Int
-
-  type AttributeType
-
-  name    String
-  slug    String
-  enabled Boolean @default(true)
-
-  usersCanEditRelation Boolean @default(false)
-
-  createdAt                  DateTime                    @default(now())
-  updatedAt                  DateTime                    @updatedAt
-  options                    AttributeOption[]
-  isWeightsEnabled           Boolean                     @default(false)
-  isLocked                   Boolean                     @default(false)
-  attributeSyncFieldMappings AttributeSyncFieldMapping[]
-
-  @@unique([teamId, slug])
-  @@index([teamId])
-}
-
-model AttributeToUser {
-  id String @id @default(uuid())
-
-  // This is the membership of the organization
-  member Membership @relation(fields: [memberId], references: [id], onDelete: Cascade)
-
-  // This is the membership id of the organization
-  memberId Int
-
-  attributeOption   AttributeOption @relation(fields: [attributeOptionId], references: [id], onDelete: Cascade)
-  attributeOptionId String
-
-  weight Int?
-
-  // We don't intentionally delete assignments on deletion of a user/directory sync
-  createdAt        DateTime   @default(now())
-  createdById      Int?
-  createdBy        User?      @relation("createdBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdByDSyncId String?
-  createdByDSync   DSyncData? @relation("createdByDSync", fields: [createdByDSyncId], references: [directoryId], onDelete: SetNull)
-
-  updatedAt        DateTime?  @updatedAt
-  updatedBy        User?      @relation("updatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  updatedById      Int?
-  updatedByDSyncId String?
-  updatedByDSync   DSyncData? @relation("updatedByDSync", fields: [updatedByDSyncId], references: [directoryId], onDelete: SetNull)
-
-  @@unique([memberId, attributeOptionId])
-}
-
-enum AssignmentReasonEnum {
-  REASSIGNED
-  RR_REASSIGNED
-  REROUTED
-  SALESFORCE_ASSIGNMENT
-}
-
-model AssignmentReason {
-  id           Int                  @id @unique @default(autoincrement())
-  createdAt    DateTime             @default(now())
-  bookingId    Int
-  booking      Booking              @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  reasonEnum   AssignmentReasonEnum
-  reasonString String
-
-  @@index([bookingId])
-}
-
 enum EventTypeAutoTranslatedField {
   DESCRIPTION
   TITLE
-}
-
-model DelegationCredential {
-  id                  String                @id @default(uuid())
-  workspacePlatform   WorkspacePlatform     @relation(fields: [workspacePlatformId], references: [id], onDelete: Cascade)
-  workspacePlatformId Int
-  // Provides possibility to have different service accounts for different organizations if the need arises, but normally they should be the same
-  /// @zod.import(["import { serviceAccountKeySchema } from '../../zod-utils'"]).custom.use(serviceAccountKeySchema)
-  serviceAccountKey   Json
-  enabled             Boolean               @default(false)
-  // lastEnabledAt is set when the delegation credential is enabled
-  lastEnabledAt       DateTime?
-  // lastDisabledAt is set when the delegation credential is disabled. So, lastDisabledAt could be earlier then lastEnabledAt if the delegation credential was enabled -> then disabled -> then enabled again.
-  lastDisabledAt      DateTime?
-  organizationId      Int
-  organization        Team                  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  domain              String
-  selectedCalendars   SelectedCalendar[]
-  destinationCalendar DestinationCalendar[]
-  bookingReferences   BookingReference[]
-  createdAt           DateTime              @default(now())
-  updatedAt           DateTime              @updatedAt
-  credentials         Credential[]
-
-  // Should be fair to assume that one domain can be only on one workspace platform at a time. So, one can't have two different workspace platforms for the same domain
-  // Because we don't know which domain the organization might have, we couldn't make "domain" unique here as that would prevent an actual owner of the domain to be unable to use that domain if it is used by someone else.
-  @@unique([organizationId, domain])
-  @@index([enabled])
-}
-
-// It is for delegation credential
-model WorkspacePlatform {
-  id                       Int                    @id @default(autoincrement())
-  /// @zod.string.min(1)
-  slug                     String
-  /// @zod.string.min(1)
-  name                     String
-  description              String
-  /// @zod.import(["import { serviceAccountKeySchema } from '../../zod-utils'"]).custom.use(serviceAccountKeySchema)
-  defaultServiceAccountKey Json
-  createdAt                DateTime               @default(now())
-  updatedAt                DateTime               @updatedAt
-  enabled                  Boolean                @default(false)
-  delegationCredentials    DelegationCredential[]
-
-  @@unique([slug])
 }
 
 model EventTypeTranslation {
@@ -1779,126 +1152,11 @@ model EventTypeTranslation {
   @@index([eventTypeId, field, targetLocale])
 }
 
-enum WrongAssignmentReportStatus {
-  PENDING // Initial state - awaiting review
-  REVIEWED // Admin has seen it
-  RESOLVED // Corrective action taken
-  DISMISSED // Admin decided no action needed
-}
-
-model WrongAssignmentReport {
-  id              String                      @id @default(uuid()) @db.Uuid
-  bookingUid      String                      @unique
-  booking         Booking                     @relation(fields: [bookingUid], references: [uid], onDelete: Cascade)
-  reportedById    Int?
-  reportedBy      User?                       @relation("WrongAssignmentReportedBy", fields: [reportedById], references: [id], onDelete: SetNull)
-  correctAssignee String?
-  additionalNotes String
-  teamId          Int?
-  team            Team?                       @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  status          WrongAssignmentReportStatus @default(PENDING)
-  reviewedById    Int?
-  reviewedBy      User?                       @relation("WrongAssignmentReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
-  reviewedAt      DateTime?
-  createdAt       DateTime                    @default(now())
-  updatedAt       DateTime                    @updatedAt
-
-  @@index([reportedById])
-  @@index([teamId])
-  @@index([status])
-  @@index([reviewedById])
-  @@index([createdAt])
-  @@index([teamId, status, createdAt])
-}
-
-enum BillingPeriod {
-  MONTHLY
-  ANNUALLY
-}
-
-enum BillingMode {
-  SEATS
-  ACTIVE_USERS
-}
-
-model OrganizationOnboarding {
-  // TODO: Use uuid for id
-  id String @id @default(uuid())
-
-  // User who started the onboarding. It is different from orgOwnerEmail in case Cal.diy admin is doing the onboarding for someone else.
-  createdBy   User     @relation("CreatedOrganizationOnboardings", fields: [createdById], references: [id], onDelete: Cascade)
-  createdById Int
-  createdAt   DateTime @default(now())
-
-  // We keep the email only here and don't need to connect it with user because on User deletion, we don't delete the entry here.
-  // It is unique because an email can be the owner of only one organization at a time.
-  orgOwnerEmail String  @unique
-  error         String?
-
-  updatedAt DateTime @updatedAt
-
-  // Set after organization payment is done and the organization is created
-  organizationId Int?  @unique
-  organization   Team? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  billingPeriod BillingPeriod
-  pricePerSeat  Float
-  seats         Int
-
-  // Organization info
-  name               String
-  // We don't keep it unique because we don't want self-serve flows to block a slug if it isn't paid for yet.
-  slug               String
-  logo               String?
-  bio                String?
-  brandColor         String?
-  bannerUrl          String?
-  isDomainConfigured Boolean @default(false)
-
-  // Set when payment intent is there.
-  stripeCustomerId         String? @unique
-  // TODO: Can we make it required
-  stripeSubscriptionId     String?
-  stripeSubscriptionItemId String?
-
-  /// @zod.import(["import { orgOnboardingInvitedMembersSchema } from '../../zod-utils'"]).custom.use(orgOnboardingInvitedMembersSchema)
-  invitedMembers Json @default("[]")
-
-  /// @zod.import(["import { orgOnboardingTeamsSchema } from '../../zod-utils'"]).custom.use(orgOnboardingTeamsSchema)
-  teams Json @default("[]")
-
-  // Completion status
-  isComplete Boolean @default(false)
-
-  @@index([orgOwnerEmail])
-  @@index([stripeCustomerId])
-}
-
-model InternalNotePreset {
-  id                 Int     @id @default(autoincrement())
-  name               String
-  cancellationReason String?
-  team               Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  teamId             Int
-
-  createdAt           DateTime              @default(now())
-  BookingInternalNote BookingInternalNote[]
-
-  @@unique([teamId, name])
-  @@index([teamId])
-}
-
-enum FilterSegmentScope {
-  USER
-  TEAM
-}
-
 model FilterSegment {
   id               Int                           @id @default(autoincrement())
   name             String
-  // Identifies which data table this segment belongs to (e.g. "organization_members", "team_members", "bookings", etc.)
+  // Identifies which data table this segment belongs to (e.g. "bookings", etc.)
   tableIdentifier  String
-  scope            FilterSegmentScope
   // Filter configuration
   activeFilters    Json?
   sorting          Json?
@@ -1911,15 +1169,9 @@ model FilterSegment {
   // Creator of the segment
   user             User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId           Int
-  // Team scope - optional, only set when scope is TEAM
-  team             Team?                         @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  teamId           Int?
   userPreferences  UserFilterSegmentPreference[]
 
-  // For user-scoped segments: scope + userId + tableIdentifier
-  @@index([scope, userId, tableIdentifier])
-  // For team-scoped segments: scope + teamId + tableIdentifier
-  @@index([scope, teamId, tableIdentifier])
+  @@index([userId, tableIdentifier])
 }
 
 model UserFilterSegmentPreference {
@@ -1938,61 +1190,6 @@ model UserFilterSegmentPreference {
   @@index([segmentId])
 }
 
-model BookingInternalNote {
-  id Int @id @default(autoincrement())
-
-  notePreset   InternalNotePreset? @relation(fields: [notePresetId], references: [id], onDelete: Cascade)
-  notePresetId Int?
-  text         String?
-
-  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  bookingId Int
-
-  createdBy   User @relation(fields: [createdById], references: [id])
-  createdById Int
-
-  createdAt DateTime @default(now())
-
-  @@unique([bookingId, notePresetId])
-  @@index([bookingId])
-}
-
-enum RoleType {
-  SYSTEM
-  CUSTOM
-}
-
-model Role {
-  id          String           @id @default(cuid())
-  name        String
-  color       String?
-  description String?
-  teamId      Int? // null for global roles
-  team        Team?            @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  permissions RolePermission[]
-  memberships Membership[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  type        RoleType         @default(CUSTOM)
-
-  @@unique([name, teamId])
-  @@index([teamId])
-}
-
-model RolePermission {
-  id        String   @id @default(uuid())
-  roleId    String
-  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  resource  String
-  action    String
-  createdAt DateTime @default(now())
-
-  @@unique([roleId, resource, action])
-  @@index([roleId])
-  // TODO: come back to this with indexs.
-  @@index([action])
-}
-
 enum PhoneNumberSubscriptionStatus {
   ACTIVE
   PAST_DUE
@@ -2008,11 +1205,8 @@ model Agent {
   id   String @id @default(uuid())
   name String
 
-  // Either user-owned OR team-owned
-  userId Int?
-  user   User? @relation(fields: [userId], references: [id], onDelete: Cascade)
-  teamId Int?
-  team   Team? @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // Provider-specific agent ID (e.g., Retell AI agent ID)
   providerAgentId String @unique
@@ -2031,7 +1225,6 @@ model Agent {
   outboundPhoneNumbers CalAiPhoneNumber[] @relation("OutboundAgent")
 
   @@index([userId])
-  @@index([teamId])
   @@index([inboundEventTypeId])
   @@index([outboundEventTypeId])
 }
@@ -2042,8 +1235,6 @@ model CalAiPhoneNumber {
   // Either user-owned OR team-owned
   userId Int?
   user   User? @relation(fields: [userId], references: [id], onDelete: Cascade)
-  teamId Int?
-  team   Team? @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   phoneNumber String @unique
   provider    String
@@ -2065,166 +1256,8 @@ model CalAiPhoneNumber {
   outboundAgent   Agent?  @relation("OutboundAgent", fields: [outboundAgentId], references: [id], onDelete: SetNull)
 
   @@index([userId])
-  @@index([teamId])
   @@index([inboundAgentId])
   @@index([outboundAgentId])
-}
-
-model TeamBilling {
-  id     String @id @default(uuid())
-  teamId Int    @unique
-  team   Team?  @relation("TeamBilling", fields: [teamId], references: [id], onDelete: Cascade)
-
-  subscriptionId       String    @unique
-  subscriptionItemId   String
-  customerId           String
-  status               String
-  planName             String
-  subscriptionStart    DateTime?
-  subscriptionTrialEnd DateTime?
-  subscriptionEnd      DateTime?
-
-  billingPeriod     BillingPeriod?
-  billingMode       BillingMode        @default(SEATS)
-  pricePerSeat      Int?
-  paidSeats         Int?
-  monthlyProrations MonthlyProration[]
-  seatChangeLogs    SeatChangeLog[]
-
-  // High water mark tracking for monthly billing
-  highWaterMark            Int?
-  highWaterMarkPeriodStart DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model OrganizationBilling {
-  id     String @id @default(uuid())
-  teamId Int    @unique
-  team   Team   @relation("OrganizationBilling", fields: [teamId], references: [id], onDelete: Cascade)
-
-  subscriptionId       String    @unique
-  subscriptionItemId   String
-  customerId           String
-  status               String
-  planName             String
-  subscriptionStart    DateTime?
-  subscriptionTrialEnd DateTime?
-  subscriptionEnd      DateTime?
-
-  billingPeriod     BillingPeriod?
-  billingMode       BillingMode        @default(SEATS)
-  pricePerSeat      Int?
-  paidSeats         Int?
-  monthlyProrations MonthlyProration[]
-  seatChangeLogs    SeatChangeLog[]
-
-  // High water mark tracking for monthly billing
-  highWaterMark            Int?
-  highWaterMarkPeriodStart DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model SeatChangeLog {
-  id     String @id @default(uuid())
-  teamId Int
-  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
-
-  changeType  SeatChangeType
-  seatCount   Int
-  userId      Int?
-  triggeredBy Int?
-
-  changeDate DateTime @default(now())
-  monthKey   String
-
-  // Idempotency key to prevent duplicate seat change logs from race conditions
-  operationId String?
-
-  processedInProrationId String?
-  proration              MonthlyProration? @relation(fields: [processedInProrationId], references: [id])
-
-  metadata  Json?
-  createdAt DateTime @default(now())
-
-  teamBillingId         String?
-  teamBilling           TeamBilling?         @relation(fields: [teamBillingId], references: [id])
-  organizationBillingId String?
-  organizationBilling   OrganizationBilling? @relation(fields: [organizationBillingId], references: [id])
-
-  @@unique([teamId, operationId])
-  @@index([teamId, monthKey])
-  @@index([teamId, processedInProrationId])
-  @@index([monthKey])
-}
-
-enum SeatChangeType {
-  ADDITION
-  REMOVAL
-}
-
-model MonthlyProration {
-  id     String @id @default(uuid())
-  teamId Int
-  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
-
-  monthKey    String
-  periodStart DateTime
-  periodEnd   DateTime
-
-  seatsAtStart    Int
-  seatsAdded      Int
-  seatsRemoved    Int
-  netSeatIncrease Int
-  seatsAtEnd      Int
-
-  subscriptionId     String
-  subscriptionItemId String
-  customerId         String
-
-  subscriptionStart DateTime
-  subscriptionEnd   DateTime
-  remainingDays     Int
-  pricePerSeat      Int
-  proratedAmount    Int
-
-  invoiceItemId String?
-  invoiceId     String?
-  invoiceUrl    String?
-
-  status ProrationStatus @default(PENDING)
-
-  chargedAt     DateTime?
-  failedAt      DateTime?
-  failureReason String?
-  retryCount    Int       @default(0)
-
-  seatChanges SeatChangeLog[]
-
-  metadata  Json?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  teamBillingId         String?
-  teamBilling           TeamBilling?         @relation(fields: [teamBillingId], references: [id])
-  organizationBillingId String?
-  organizationBilling   OrganizationBilling? @relation(fields: [organizationBillingId], references: [id])
-
-  @@unique([teamId, monthKey])
-  @@index([monthKey, status])
-  @@index([status])
-  @@index([teamId])
-}
-
-enum ProrationStatus {
-  PENDING // Created, waiting to be processed
-  INVOICE_CREATED // Stripe invoice item created
-  CHARGED // Payment succeeded
-  FAILED // Payment failed
-  CANCELLED // Cancelled (e.g., subscription ended before charge)
 }
 
 enum CalendarCacheEventStatus {
@@ -2263,55 +1296,4 @@ model CalendarCacheEvent {
   @@unique([selectedCalendarId, externalId])
   @@index([start, end, status])
   @@index([selectedCalendarId, iCalUID])
-}
-
-model IntegrationAttributeSync {
-  id             String @id @default(uuid())
-  organizationId Int
-  organization   Team   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  name         String
-  integration  String
-  credentialId Int?
-  credential   Credential? @relation(fields: [credentialId], references: [id], onDelete: Cascade)
-
-  enabled Boolean
-
-  attributeSyncRule AttributeSyncRule?
-  syncFieldMappings AttributeSyncFieldMapping[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([organizationId])
-  @@index([credentialId])
-}
-
-model AttributeSyncRule {
-  id String @id @default(uuid())
-
-  integrationAttributeSyncId String                   @unique
-  integrationAttributeSync   IntegrationAttributeSync @relation(fields: [integrationAttributeSyncId], references: [id], onDelete: Cascade)
-
-  rule Json
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model AttributeSyncFieldMapping {
-  id                   String    @id @default(uuid())
-  integrationFieldName String
-  attributeId          String
-  attribute            Attribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
-
-  enabled                    Boolean
-  integrationAttributeSyncId String
-  integrationAttributeSync   IntegrationAttributeSync @relation(fields: [integrationAttributeSyncId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([integrationAttributeSyncId, attributeId])
-  @@index([integrationAttributeSyncId])
 }

@@ -3,9 +3,8 @@ import { describe, expect, test, vi, beforeEach } from "vitest";
 import { CredentialRepository } from "@calcom/features/credentials/repositories/CredentialRepository";
 import { UserRepository } from "@calcom/features/users/repositories/UserRepository";
 import { HttpError } from "@calcom/lib/http-error";
-import { prisma } from "@calcom/prisma";
 
-import { CredentialAccessService } from "./CredentialAccessService";
+import { ensureAccessible } from "./CredentialAccessService";
 
 vi.mock("@calcom/prisma", () => {
   return {
@@ -59,9 +58,8 @@ describe("CredentialAccessService", () => {
       delegationCredentialId: null,
     } as any);
 
-    const service = new CredentialAccessService();
     await expect(
-      service.ensureAccessible({
+      ensureAccessible({
         credentialId,
         loggedInUserId,
         bookingOwnerId,
@@ -88,9 +86,8 @@ describe("CredentialAccessService", () => {
       delegationCredentialId: null,
     } as any);
 
-    const service = new CredentialAccessService();
     await expect(
-      service.ensureAccessible({
+      ensureAccessible({
         credentialId,
         loggedInUserId,
         bookingOwnerId,
@@ -129,9 +126,8 @@ describe("CredentialAccessService", () => {
       return mockUserRepo as any;
     });
 
-    const service = new CredentialAccessService();
     await expect(
-      service.ensureAccessible({
+      ensureAccessible({
         credentialId,
         loggedInUserId,
         bookingOwnerId,
@@ -176,9 +172,8 @@ describe("CredentialAccessService", () => {
       return mockUserRepo as any;
     });
 
-    const service = new CredentialAccessService();
     await expect(
-      service.ensureAccessible({
+      ensureAccessible({
         credentialId,
         loggedInUserId,
         bookingOwnerId,
@@ -217,9 +212,8 @@ describe("CredentialAccessService", () => {
       return mockUserRepo as any;
     });
 
-    const service = new CredentialAccessService();
     await expect(
-      service.ensureAccessible({
+      ensureAccessible({
         credentialId,
         loggedInUserId,
         bookingOwnerId,
@@ -234,9 +228,7 @@ describe("CredentialAccessService", () => {
 
     vi.mocked(CredentialRepository.findFirstByIdWithKeyAndUser).mockResolvedValue(null);
 
-    const service = new CredentialAccessService();
-    const error = await service
-      .ensureAccessible({
+    const error = await ensureAccessible({
         credentialId,
         loggedInUserId,
         bookingOwnerId,
@@ -285,9 +277,7 @@ describe("CredentialAccessService", () => {
       return mockUserRepo as any;
     });
 
-    const service = new CredentialAccessService();
-    const error = await service
-      .ensureAccessible({
+    const error = await ensureAccessible({
         credentialId,
         loggedInUserId,
         bookingOwnerId,
@@ -318,9 +308,8 @@ describe("CredentialAccessService", () => {
       delegationCredentialId: null,
     } as any);
 
-    const service = new CredentialAccessService();
     await expect(
-      service.ensureAccessible({
+      ensureAccessible({
         credentialId,
         loggedInUserId,
         bookingOwnerId,

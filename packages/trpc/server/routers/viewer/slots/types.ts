@@ -12,13 +12,9 @@ export const getScheduleSchemaObject = z.object({
     message: "endTime must be a valid date string",
   }),
   // Event type ID
-  eventTypeId: z.coerce.number().int().optional(),
-  // Event type slug
-  eventTypeSlug: z.string().optional(),
+  eventTypeId: z.coerce.number().int(),
   // invitee timezone
   timeZone: timeZoneSchema.optional(),
-  // or list of users (for dynamic events)
-  usernameList: z.array(z.string()).min(1).optional(),
   debug: z.boolean().optional(),
   // to handle event types with multiple duration options
   duration: z
@@ -26,13 +22,7 @@ export const getScheduleSchemaObject = z.object({
     .optional()
     .transform((val) => val && parseInt(val)),
   rescheduleUid: z.string().nullish(),
-  // whether to do team event or user event
-  isTeamEvent: z.boolean().optional().default(false),
-  orgSlug: z.string().nullish(),
-  teamMemberEmail: z.string().nullish(),
-  routedTeamMemberIds: z.array(z.number()).nullish(),
   skipContactOwner: z.boolean().nullish(),
-  rrHostSubsetIds: z.array(z.number()).nullish(),
   _enableTroubleshooter: z.boolean().optional(),
   _bypassCalendarBusyTimes: z.boolean().optional(),
   _silentCalendarFailures: z.boolean().optional(),
@@ -41,20 +31,6 @@ export const getScheduleSchemaObject = z.object({
 });
 
 export const getScheduleSchema = getScheduleSchemaObject
-  .transform((val) => {
-    // Need this so we can pass a single username in the query string form public API
-    if (val.usernameList) {
-      val.usernameList = Array.isArray(val.usernameList) ? val.usernameList : [val.usernameList];
-    }
-    if (!val.orgSlug) {
-      val.orgSlug = null;
-    }
-    return val;
-  })
-  .refine(
-    (data) => !!data.eventTypeId || (!!data.usernameList && !!data.eventTypeSlug),
-    "You need to either pass an eventTypeId OR an usernameList/eventTypeSlug combination"
-  )
   .refine(({ startTime, endTime }) => new Date(endTime).getTime() > new Date(startTime).getTime(), {
     message: "endTime must be after startTime",
     path: ["endTime"],

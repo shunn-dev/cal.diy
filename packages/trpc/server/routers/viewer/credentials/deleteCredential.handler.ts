@@ -12,7 +12,7 @@ type DeleteCredentialOptions = {
 
 export const deleteCredentialHandler = async ({ ctx, input }: DeleteCredentialOptions) => {
   const { user } = ctx;
-  const { id, teamId } = input;
+  const { id } = input;
 
-  await handleDeleteCredential({ userId: user.id, userMetadata: user.metadata, credentialId: id, teamId });
+  await handleDeleteCredential({ userId: user.id, userMetadata: user.metadata, credentialId: id });
 };

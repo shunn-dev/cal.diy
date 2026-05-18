@@ -1,5 +1,3 @@
-import type { GetUserAvailabilityInitialData } from "./getUserAvailability";
-
 export type ScheduleWithoutTimeZone = {
   id: number;
   availability?: {
@@ -23,34 +21,21 @@ export const DEFAULT_SCHEDULE_DATA: ScheduleWithoutTimeZone = {
 };
 
 export type DetectEventTypeScheduleForUserInput = {
-  eventType?: {
-    hosts: {
-      user: {
-        id: number;
-      };
+  eventType: {
+    owner: {
+      id: number;
+      timeZone: string;
       schedule:
         | (ScheduleWithoutTimeZone & {
             timeZone: string | null;
           })
         | null;
-    }[];
+    };
     timeZone: string | null;
-    schedule:
-      | (ScheduleWithoutTimeZone & {
-          timeZone: string | null;
-        })
-      | null;
-  } | null;
-  user: {
-    schedules: NonNullable<GetUserAvailabilityInitialData["user"]>["schedules"];
-    defaultScheduleId: number | null;
-    timeZone: string;
-    id: number;
   };
 };
 
 export type DetectEventTypeScheduleForUserOutput = {
-  isDefaultSchedule: boolean;
   isTimezoneSet: boolean;
   schedule: ScheduleWithoutTimeZone & {
     timeZone: string;
@@ -59,39 +44,23 @@ export type DetectEventTypeScheduleForUserOutput = {
 
 export function detectEventTypeScheduleForUser({
   eventType,
-  user,
 }: DetectEventTypeScheduleForUserInput): DetectEventTypeScheduleForUserOutput {
-  const userSchedule = user.schedules.filter(
-    (schedule) => !user?.defaultScheduleId || schedule.id === user?.defaultScheduleId
-  )[0];
-  const hostSchedule = eventType?.hosts?.find((host) => host.user.id === user.id)?.schedule;
+  const hostSchedule = eventType.owner.schedule;
 
-  // TODO: It uses default timezone of user. Should we use timezone of team ?
-  const fallbackTimezoneIfScheduleIsMissing = eventType?.timeZone || user.timeZone;
+  const fallbackTimezoneIfScheduleIsMissing = eventType.timeZone || eventType.owner.timeZone;
 
   const fallbackSchedule = {
     ...DEFAULT_SCHEDULE_DATA,
     timeZone: fallbackTimezoneIfScheduleIsMissing,
   };
 
-  let potentialSchedule = null;
-
-  if (eventType?.schedule) {
-    potentialSchedule = eventType.schedule;
-  } else if (hostSchedule) {
-    potentialSchedule = hostSchedule;
-  } else if (userSchedule) {
-    potentialSchedule = userSchedule;
-  }
+  let potentialSchedule = hostSchedule;
 
   const schedule = potentialSchedule ?? fallbackSchedule;
-
-  const isDefaultSchedule = !!(userSchedule && userSchedule.id === schedule?.id);
 
   const isTimezoneSet = Boolean(potentialSchedule && potentialSchedule.timeZone !== null);
 
   return {
-    isDefaultSchedule,
     isTimezoneSet,
     schedule: {
       ...schedule,

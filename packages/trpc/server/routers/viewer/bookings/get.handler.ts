@@ -10,26 +10,13 @@ import { safeStringify } from "@calcom/lib/safeStringify";
 import type { PrismaClient } from "@calcom/prisma";
 import type { Booking } from "@calcom/prisma/client";
 import { Prisma } from "@calcom/prisma/client";
-import { BookingStatus, MembershipRole, SchedulingType } from "@calcom/prisma/enums";
+import { BookingStatus } from "@calcom/prisma/enums";
 import { EventTypeMetaDataSchema } from "@calcom/prisma/zod-utils";
 import { TRPCError } from "@trpc/server";
 import type { Kysely, SelectQueryBuilder } from "kysely";
 import { jsonArrayFrom, jsonObjectFrom } from "kysely/helpers/postgres";
 import type { TrpcSessionUser } from "../../../types";
 import type { TGetInputSchema } from "./get.schema";
-
-class PermissionCheckService {
-  constructor(_prisma?: unknown) {}
-  async checkPermission(..._args: unknown[]) {
-    return true;
-  }
-  async hasPermission(..._args: unknown[]) {
-    return true;
-  }
-  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> {
-    return [];
-  }
-}
 
 type GetOptions = {
   ctx: {
@@ -66,7 +53,7 @@ export const getHandler = async ({ ctx, input }: GetOptions) => {
 
   const { bookings, recurringInfo, totalCount } = await getAllUserBookings({
     ctx: {
-      user: { id: user.id, email: user.email, orgId: user?.profile?.organizationId },
+      user: { id: user.id, email: user.email },
       prisma: prisma,
       kysely: kysely,
     },
@@ -120,194 +107,46 @@ export async function getBookings({
   take: number;
   skip: number;
 }) {
-  const permissionCheckService = new PermissionCheckService();
-  const fallbackRoles: MembershipRole[] = [MembershipRole.ADMIN, MembershipRole.OWNER];
-
-  const teamIdsWithBookingPermission = await permissionCheckService.getTeamIdsWithPermission({
-    userId: user.id,
-    permission: "booking.read",
-    fallbackRoles,
-    orgId: user.orgId ?? undefined,
-  });
-
-  // Only fetch user IDs from teams if we need to validate userIds filter
-  // PERFORMANCE: We no longer need to fetch all emails/IDs for the main query since we use subqueries
-  const needsUserIdsValidation = !!filters?.userIds && filters.userIds.length > 0;
-
-  const [
-    eventTypeIdsFromTeamIdsFilter,
-    attendeeEmailsFromUserIdsFilter,
-    eventTypeIdsFromEventTypeIdsFilter,
-    allAccessibleUserIds,
-  ] = await Promise.all([
-    getEventTypeIdsFromTeamIdsFilter(prisma, filters?.teamIds),
-    getAttendeeEmailsFromUserIdsFilter(prisma, user.email, filters?.userIds),
-    getEventTypeIdsFromEventTypeIdsFilter(prisma, filters?.eventTypeIds),
-    // Only fetch accessible user IDs when we need to validate the userIds filter
-    needsUserIdsValidation
-      ? getUserIdsFromTeamIds(prisma, teamIdsWithBookingPermission)
-      : Promise.resolve([]),
-  ]);
+  const eventTypeIdsFromEventTypeIdsFilter = await getEventTypeIdsFromEventTypeIdsFilter(prisma, filters?.eventTypeIds);
 
   const bookingQueries: { query: BookingsUnionQuery; tables: (keyof DB)[] }[] = [];
 
-  // If userIds filter is provided
-  if (!!filters?.userIds && filters.userIds.length > 0) {
-    const areUserIdsWithinUserOrgOrTeam = filters.userIds.every((userId) =>
-      allAccessibleUserIds.includes(userId)
-    );
-
-    const isCurrentUser = filters.userIds.length === 1 && user.id === filters.userIds[0];
-
-    //  Scope depends on `user.orgId`:
-    // - Throw an error if trying to filter by usersIds that are not within your ORG
-    // - Throw an error if trying to filter by usersIds that are not within your TEAM
-    if (!areUserIdsWithinUserOrgOrTeam && !isCurrentUser) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "You do not have permissions to fetch bookings for specified userIds",
-      });
-    }
-
-    // 1. Booking created by one of the filtered users
-    bookingQueries.push({
-      query: kysely
-        .selectFrom("Booking")
-        .select("Booking.id")
-        .select("Booking.startTime")
-        .select("Booking.endTime")
-        .select("Booking.createdAt")
-        .select("Booking.updatedAt")
-        .where("userId", "in", filters.userIds),
-      tables: ["Booking"],
-    });
-
-    // 2. Attendee email matches one of the filtered users' emails
-    if (attendeeEmailsFromUserIdsFilter?.length) {
-      bookingQueries.push({
-        query: kysely
-          .selectFrom("Booking")
-          .select("Booking.id")
-          .select("Booking.startTime")
-          .select("Booking.endTime")
-          .select("Booking.createdAt")
-          .select("Booking.updatedAt")
-          .innerJoin("Attendee", "Attendee.bookingId", "Booking.id")
-          .where("Attendee.email", "in", attendeeEmailsFromUserIdsFilter),
-        tables: ["Booking", "Attendee"],
-      });
-    }
-  } else {
-    // 1. Current user created bookings
-    bookingQueries.push({
-      query: kysely
-        .selectFrom("Booking")
-        .select("Booking.id")
-        .select("Booking.startTime")
-        .select("Booking.endTime")
-        .select("Booking.createdAt")
-        .select("Booking.updatedAt")
-        .where("Booking.userId", "=", user.id),
-      tables: ["Booking"],
-    });
-    // 2. Current user is an attendee
-    bookingQueries.push({
-      query: kysely
-        .selectFrom("Booking")
-        .select("Booking.id")
-        .select("Booking.startTime")
-        .select("Booking.endTime")
-        .select("Booking.createdAt")
-        .select("Booking.updatedAt")
-        .innerJoin("Attendee", "Attendee.bookingId", "Booking.id")
-        .where("Attendee.email", "=", user.email),
-      tables: ["Booking", "Attendee"],
-    });
-    // 3. Scope depends on `user.orgId`:
-    // - If Current user is ORG_OWNER/ADMIN or has booking.read permission, get bookings where organization/team members are attendees
-    // PERFORMANCE: Use subquery with team membership instead of materializing all emails (can be 400+ for large orgs)
-    if (teamIdsWithBookingPermission?.length) {
-      bookingQueries.push({
-        query: kysely
-          .selectFrom("Booking")
-          .select("Booking.id")
-          .select("Booking.startTime")
-          .select("Booking.endTime")
-          .select("Booking.createdAt")
-          .select("Booking.updatedAt")
-          .innerJoin("Attendee", "Attendee.bookingId", "Booking.id")
-          .where("Attendee.email", "in", (eb) =>
-            eb
-              .selectFrom("users")
-              .select("users.email")
-              .innerJoin("Membership", "Membership.userId", "users.id")
-              .where("Membership.teamId", "in", teamIdsWithBookingPermission)
-          ),
-        tables: ["Booking", "Attendee"],
-      });
-    }
-
-    // 4. Scope depends on `user.orgId`:
-    // - If Current user is ORG_OWNER/ADMIN or has booking.read permission, get booking created for an event type within the organization/team
-    // PERFORMANCE: Use subquery to get event type IDs instead of materializing them
-    if (teamIdsWithBookingPermission?.length) {
-      bookingQueries.push({
-        query: kysely
-          .selectFrom("Booking")
-          .select("Booking.id")
-          .select("Booking.startTime")
-          .select("Booking.endTime")
-          .select("Booking.createdAt")
-          .select("Booking.updatedAt")
-          .where("Booking.eventTypeId", "in", (eb) =>
-            eb
-              .selectFrom("EventType")
-              .select("EventType.id")
-              .where("EventType.teamId", "in", teamIdsWithBookingPermission)
-          ),
-        tables: ["Booking"],
-      });
-    }
-
-    // 5. Scope depends on `user.orgId`:
-    // - If Current user is ORG_OWNER/ADMIN or has booking.read permission, get bookings created by users within the same organization/team
-    // PERFORMANCE: Use subquery with team membership instead of materializing all user IDs
-    if (teamIdsWithBookingPermission?.length) {
-      bookingQueries.push({
-        query: kysely
-          .selectFrom("Booking")
-          .select("Booking.id")
-          .select("Booking.startTime")
-          .select("Booking.endTime")
-          .select("Booking.createdAt")
-          .select("Booking.updatedAt")
-          .where("Booking.userId", "in", (eb) =>
-            eb
-              .selectFrom("Membership")
-              .select("Membership.userId")
-              .where("Membership.teamId", "in", teamIdsWithBookingPermission)
-          ),
-        tables: ["Booking"],
-      });
-    }
-  }
+  // 1. Current user created bookings
+  bookingQueries.push({
+    query: kysely
+      .selectFrom("Booking")
+      .select("Booking.id")
+      .select("Booking.startTime")
+      .select("Booking.endTime")
+      .select("Booking.createdAt")
+      .select("Booking.updatedAt")
+      .where("Booking.userId", "=", user.id),
+    tables: ["Booking"],
+  });
+  // 2. Current user is an attendee
+  bookingQueries.push({
+    query: kysely
+      .selectFrom("Booking")
+      .select("Booking.id")
+      .select("Booking.startTime")
+      .select("Booking.endTime")
+      .select("Booking.createdAt")
+      .select("Booking.updatedAt")
+      .innerJoin("Attendee", "Attendee.bookingId", "Booking.id")
+      .where("Attendee.email", "=", user.email),
+    tables: ["Booking", "Attendee"],
+  });
 
   const queriesWithFilters = bookingQueries.map(({ query, tables }) => {
     // 1. Apply mandatory status filter
     let fullQuery = addStatusesQueryFilters(query, bookingListingByStatus);
 
-    // 2. Filter by Event Type IDs derived from Team IDs (if provided)
-    if (eventTypeIdsFromTeamIdsFilter && eventTypeIdsFromTeamIdsFilter.length > 0) {
-      fullQuery = fullQuery.where("Booking.eventTypeId", "in", eventTypeIdsFromTeamIdsFilter);
-    }
-
-    // 3. Filter by specific Event Type IDs (if provided)
-    // If both teamIds filter and eventTypeIds filter are provided, filter 2. ensures the event-types are within the teams
+    // 2. Filter by specific Event Type IDs (if provided)
     if (eventTypeIdsFromEventTypeIdsFilter && eventTypeIdsFromEventTypeIdsFilter.length > 0) {
       fullQuery = fullQuery.where("Booking.eventTypeId", "in", eventTypeIdsFromEventTypeIdsFilter);
     }
 
-    // 4. Filter by Attendee Name (if provided)
+    // 3. Filter by Attendee Name (if provided)
     if (filters?.attendeeName) {
       if (typeof filters.attendeeName === "string") {
         // Simple string match (exact)
@@ -326,7 +165,7 @@ export async function getBookings({
       }
     }
 
-    // 5. Filter by Attendee Email (if provided)
+    // 4. Filter by Attendee Email (if provided)
     if (filters?.attendeeEmail) {
       if (typeof filters.attendeeEmail === "string") {
         // Simple string match (exact)
@@ -345,12 +184,12 @@ export async function getBookings({
       }
     }
 
-    // 6. Filter by Booking Uid (if provided)
+    // 5. Filter by Booking Uid (if provided)
     if (filters?.bookingUid) {
       fullQuery = fullQuery.where("Booking.uid", "=", filters.bookingUid.trim());
     }
 
-    // 7. Booking Start/End Time Range Filters
+    // 6. Booking Start/End Time Range Filters
     if (filters?.afterStartDate) {
       fullQuery = fullQuery.where("Booking.startTime", ">=", dayjs.utc(filters.afterStartDate).toDate());
     }
@@ -460,7 +299,7 @@ export async function getBookings({
           jsonObjectFrom(
             eb
               .selectFrom("EventType")
-              .select((eb) => [
+              .select([
                 "EventType.slug",
                 "EventType.id",
                 "EventType.title",
@@ -478,50 +317,7 @@ export async function getBookings({
                 "EventType.disableCancelling",
                 "EventType.disableRescheduling",
                 "EventType.minimumRescheduleNotice",
-                "EventType.teamId",
-                "EventType.parentId",
-                eb
-                  .cast<SchedulingType | null>(
-                    eb
-                      .case()
-                      .when("EventType.schedulingType", "=", "roundRobin")
-                      .then(SchedulingType.ROUND_ROBIN)
-                      .when("EventType.schedulingType", "=", "collective")
-                      .then(SchedulingType.COLLECTIVE)
-                      .when("EventType.schedulingType", "=", "managed")
-                      .then(SchedulingType.MANAGED)
-                      .else(null)
-                      .end(),
-                    "varchar" // Or 'text' - use the actual SQL data type
-                  )
-                  .as("schedulingType"),
-                jsonArrayFrom(
-                  eb
-                    .selectFrom("Host")
-                    .select((eb) => [
-                      "Host.userId",
-                      jsonObjectFrom(
-                        eb
-                          .selectFrom("users")
-                          .select(["users.id", "users.email"])
-                          .whereRef("Host.userId", "=", "users.id")
-                      ).as("user"),
-                    ])
-                    .whereRef("Host.eventTypeId", "=", "EventType.id")
-                ).as("hosts"),
                 "EventType.length",
-                jsonObjectFrom(
-                  eb
-                    .selectFrom("Team")
-                    .select(["Team.id", "Team.name", "Team.slug"])
-                    .whereRef("EventType.teamId", "=", "Team.id")
-                ).as("team"),
-                jsonArrayFrom(
-                  eb
-                    .selectFrom("HostGroup")
-                    .select(["HostGroup.id", "HostGroup.name"])
-                    .whereRef("HostGroup.eventTypeId", "=", "EventType.id")
-                ).as("hostGroups"),
               ])
               .whereRef("EventType.id", "=", "Booking.eventTypeId")
           ).as("eventType"),
@@ -560,13 +356,6 @@ export async function getBookings({
           jsonArrayFrom(
             eb.selectFrom("Attendee").selectAll().whereRef("Attendee.bookingId", "=", "Booking.id")
           ).as("attendees"),
-          jsonArrayFrom(
-            eb
-              .selectFrom("AssignmentReason")
-              .selectAll()
-              .whereRef("AssignmentReason.bookingId", "=", "Booking.id")
-              .orderBy("AssignmentReason.createdAt", "asc")
-          ).as("assignmentReasonSortedByCreatedAt"),
         ])
         .orderBy(orderBy.key, orderBy.order)
         .execute()
@@ -649,22 +438,6 @@ export async function getBookings({
       skip,
     })
   );
-
-  const checkIfUserIsHost = (userId: number, booking: (typeof plainBookings)[number]) => {
-    if (booking.user?.id === userId) {
-      return true;
-    }
-
-    if (!booking.eventType?.hosts || booking.eventType.hosts.length === 0) {
-      return false;
-    }
-
-    const attendeeEmails = new Set(booking.attendees.map((attendee) => attendee.email));
-
-    return booking.eventType.hosts.some(({ user: hostUser }) => {
-      return hostUser?.id === userId && attendeeEmails.has(hostUser.email);
-    });
-  };
 
   const bookings = await Promise.all(
     plainBookings.map(async (booking) => {
@@ -843,7 +616,7 @@ async function getEventTypeIdsFromEventTypeIdsFilter(prisma: PrismaClient, event
   if (!eventTypeIds || eventTypeIds.length === 0) {
     return undefined;
   }
-  const [directEventTypeIds, parentEventTypeIds] = await Promise.all([
+  const [directEventTypeIds] = await Promise.all([
     prisma.eventType
       .findMany({
         where: {
@@ -854,24 +627,9 @@ async function getEventTypeIdsFromEventTypeIdsFilter(prisma: PrismaClient, event
         },
       })
       .then((eventTypes) => eventTypes.map((eventType) => eventType.id)),
-
-    prisma.eventType
-      .findMany({
-        where: {
-          parent: {
-            id: {
-              in: eventTypeIds,
-            },
-          },
-        },
-        select: {
-          id: true,
-        },
-      })
-      .then((eventTypes) => eventTypes.map((eventType) => eventType.id)),
   ]);
 
-  const eventTypeIdsFromDb = Array.from(new Set([...directEventTypeIds, ...parentEventTypeIds]));
+  const eventTypeIdsFromDb = Array.from(new Set([...directEventTypeIds]));
 
   if (eventTypeIdsFromDb?.length === 0) {
     throw new TRPCError({
@@ -881,35 +639,6 @@ async function getEventTypeIdsFromEventTypeIdsFilter(prisma: PrismaClient, event
   }
 
   return eventTypeIdsFromDb;
-}
-
-/**
- * Gets user IDs of members from specified team IDs.
- * PERFORMANCE: This is a lighter version that only fetches IDs (not emails) for permission validation.
- * @param prisma The Prisma client.
- * @param teamIds Array of team IDs to get members from
- * @returns {Promise<number[]>} UserIDs for members in the specified teams.
- */
-async function getUserIdsFromTeamIds(prisma: PrismaClient, teamIds: number[]): Promise<number[]> {
-  if (teamIds.length === 0) {
-    return [];
-  }
-
-  const users = await prisma.user.findMany({
-    where: {
-      teams: {
-        some: {
-          teamId: {
-            in: teamIds,
-          },
-        },
-      },
-    },
-    select: {
-      id: true,
-    },
-  });
-  return Array.from(new Set(users.map((user) => user.id)));
 }
 
 function addStatusesQueryFilters(query: BookingsUnionQuery, statuses: InputByStatus[]) {

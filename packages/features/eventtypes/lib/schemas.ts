@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { eventTypeLocations, eventTypeSlug } from "@calcom/lib/zod/eventType";
-import { SchedulingType } from "@calcom/prisma/enums";
 import { EventTypeMetaDataSchema } from "@calcom/prisma/zod-utils";
 
 type CalVideoSettings =
@@ -72,7 +71,6 @@ export type TCreateEventTypeInput = {
   length: number;
   hidden?: boolean;
   teamId?: number | null;
-  schedulingType?: SchedulingType | null;
   locations?: EventTypeLocation[];
   metadata?: EventTypeMetadata;
   disableGuests?: boolean;
@@ -92,7 +90,6 @@ export const createEventTypeInput: z.ZodType<TCreateEventTypeInput> = z
     length: z.number().int(),
     hidden: z.boolean(),
     teamId: z.number().int().nullish(),
-    schedulingType: z.nativeEnum(SchedulingType).nullish(),
     locations: eventTypeLocations,
     metadata: EventTypeMetaDataSchema.optional(),
     disableGuests: z.boolean().optional(),
@@ -104,7 +101,3 @@ export const createEventTypeInput: z.ZodType<TCreateEventTypeInput> = z
     calVideoSettings: calVideoSettingsSchema,
   })
   .partial({ hidden: true, locations: true })
-  .refine((data) => (data.teamId ? data.teamId && data.schedulingType : true), {
-    path: ["schedulingType"],
-    message: "You must select a scheduling type for team events",
-  });

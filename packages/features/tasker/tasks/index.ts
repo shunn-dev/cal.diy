@@ -10,7 +10,6 @@ const tasks: Record<TaskTypes, () => Promise<TaskHandler>> = {
   sendSms: () => Promise.resolve(() => Promise.reject(new Error("Not implemented"))),
   translateEventTypeData: () =>
     import("./translateEventTypeData").then((module) => module.translateEventTypeData),
-  createCRMEvent: () => import("./crm/createCRMEvent").then((module) => module.createCRMEvent),
   sendAnalyticsEvent: () =>
     import("./analytics/sendAnalyticsEvent").then((module) => module.sendAnalyticsEvent),
   sendAwaitingPaymentEmail: () =>

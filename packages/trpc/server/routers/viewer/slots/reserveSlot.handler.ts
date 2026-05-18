@@ -29,7 +29,7 @@ export const reserveSlotHandler = async ({ ctx, input }: ReserveSlotOptions) => 
   const releaseAt = dayjs.utc().add(parseInt(MINUTES_TO_BOOK), "minutes").format();
   const eventType = await prisma.eventType.findUnique({
     where: { id: eventTypeId },
-    select: { users: { select: { id: true } } },
+    select: { ownerUserId: true },
   });
 
   if (!eventType) {
@@ -54,30 +54,23 @@ export const reserveSlotHandler = async ({ ctx, input }: ReserveSlotOptions) => 
 
   if (eventType && shouldReserveSlot && !reservedBySomeoneElse && !_isDryRun) {
     try {
-      await Promise.all(
-        // FIXME: In case of team event, users doesn't have assignees, those are in hosts. users just have the creator of the event which is wrong.
-        // Also, we must not block all the users' slots, we must use routedTeamMemberIds if set like we do in getSchedule.
-        // We could even improve it by identifying the next person being booked now that we have a queue of assignees.
-        eventType.users.map((user) =>
-          prisma.selectedSlots.upsert({
-            where: { selectedSlotUnique: { userId: user.id, slotUtcStartDate, slotUtcEndDate, uid } },
-            update: {
-              slotUtcStartDate,
-              slotUtcEndDate,
-              releaseAt,
-              eventTypeId,
-            },
-            create: {
-              userId: user.id,
-              eventTypeId,
-              slotUtcStartDate,
-              slotUtcEndDate,
-              uid,
-              releaseAt,
-            },
-          })
-        )
-      );
+      await prisma.selectedSlots.upsert({
+        where: { selectedSlotUnique: { userId: eventType.ownerUserId, slotUtcStartDate, slotUtcEndDate, uid } },
+        update: {
+          slotUtcStartDate,
+          slotUtcEndDate,
+          releaseAt,
+          eventTypeId,
+        },
+        create: {
+          userId: eventType.ownerUserId,
+          eventTypeId,
+          slotUtcStartDate,
+          slotUtcEndDate,
+          uid,
+          releaseAt,
+        },
+      });
     } catch {
       throw new TRPCError({
         message: "Event type not found",

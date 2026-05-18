@@ -12,7 +12,7 @@ import { safeStringify } from "@calcom/lib/safeStringify";
 import { prisma } from "@calcom/prisma";
 import type { GetRecordingsResponseSchema, GetAccessLinkResponseSchema } from "@calcom/prisma/zod-utils";
 import type { CalendarEvent, EventBusyDate } from "@calcom/types/Calendar";
-import type { CredentialPayload, CredentialForCalendarService } from "@calcom/types/Credential";
+import type { CredentialPayload } from "@calcom/types/Credential";
 import type { EventResult, PartialReference } from "@calcom/types/EventManager";
 import type { VideoCallData } from "@calcom/types/VideoApiAdapter";
 
@@ -26,7 +26,7 @@ const getBusyVideoTimes = async (withCredentials: CredentialPayload[]) =>
   );
 
 const createMeeting = async (
-  credential: CredentialPayload | CredentialForCalendarService,
+  credential: CredentialPayload,
   calEvent: CalendarEvent
 ) => {
   const uid: string = getUid(calEvent.uid);
@@ -101,7 +101,7 @@ const createMeeting = async (
 };
 
 const updateMeeting = async (
-  credential: CredentialPayload | CredentialForCalendarService,
+  credential: CredentialPayload,
   calEvent: CalendarEvent,
   bookingRef: PartialReference | null
 ): Promise<EventResult<VideoCallData>> => {
@@ -142,7 +142,7 @@ const updateMeeting = async (
 };
 
 const deleteMeeting = async (
-  credential: CredentialPayload | CredentialForCalendarService | null,
+  credential: CredentialPayload | null,
   uid: string
 ): Promise<unknown> => {
   if (credential) {
@@ -173,40 +173,14 @@ const createMeetingWithCalVideo = async (calEvent: CalendarEvent) => {
       id: 0,
       appId: CAL_VIDEO,
       type: CAL_VIDEO_TYPE,
-      userId: null,
+      userId: null!,
       user: { email: "" },
-      teamId: null,
       key: dailyAppKeys,
       encryptedKey: null,
       invalid: false,
-      delegationCredentialId: null,
     },
   ]);
   return videoAdapter?.createMeeting(calEvent);
-};
-
-export const createInstantMeetingWithCalVideo = async (endTime: string) => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch {
-    return;
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-  return videoAdapter?.createInstantCalVideoRoom?.(endTime);
 };
 
 const getRecordingsOfCalVideoByRoomName = async (
@@ -224,13 +198,11 @@ const getRecordingsOfCalVideoByRoomName = async (
       id: 0,
       appId: CAL_VIDEO,
       type: CAL_VIDEO_TYPE,
-      userId: null,
+      userId: null!,
       user: { email: "" },
-      teamId: null,
       key: dailyAppKeys,
       encryptedKey: null,
       invalid: false,
-      delegationCredentialId: null,
     },
   ]);
   return videoAdapter?.getRecordings?.(roomName);
@@ -251,13 +223,11 @@ const getDownloadLinkOfCalVideoByRecordingId = async (
       id: 0,
       appId: CAL_VIDEO,
       type: CAL_VIDEO_TYPE,
-      userId: null,
+      userId: null!,
       user: { email: "" },
-      teamId: null,
       key: dailyAppKeys,
       encryptedKey: null,
       invalid: false,
-      delegationCredentialId: null,
     },
   ]);
   return videoAdapter?.getRecordingDownloadLink?.(recordingId);
@@ -276,13 +246,11 @@ const getAllTranscriptsAccessLinkFromRoomName = async (roomName: string) => {
       id: 0,
       appId: CAL_VIDEO,
       type: CAL_VIDEO_TYPE,
-      userId: null,
+      userId: null!,
       user: { email: "" },
-      teamId: null,
       key: dailyAppKeys,
       encryptedKey: null,
       invalid: false,
-      delegationCredentialId: null,
     },
   ]);
   return videoAdapter?.getAllTranscriptsAccessLinkFromRoomName?.(roomName);
@@ -301,13 +269,11 @@ const getAllTranscriptsAccessLinkFromMeetingId = async (meetingId: string) => {
       id: 0,
       appId: CAL_VIDEO,
       type: CAL_VIDEO_TYPE,
-      userId: null,
+      userId: null!,
       user: { email: "" },
-      teamId: null,
       key: dailyAppKeys,
       encryptedKey: null,
       invalid: false,
-      delegationCredentialId: null,
     },
   ]);
   return videoAdapter?.getAllTranscriptsAccessLinkFromMeetingId?.(meetingId);
@@ -326,13 +292,11 @@ const submitBatchProcessorTranscriptionJob = async (recordingId: string) => {
       id: 0,
       appId: CAL_VIDEO,
       type: CAL_VIDEO_TYPE,
-      userId: null,
+      userId: null!,
       user: { email: "" },
-      teamId: null,
       key: dailyAppKeys,
       encryptedKey: null,
       invalid: false,
-      delegationCredentialId: null,
     },
   ]);
 
@@ -363,13 +327,11 @@ const getTranscriptsAccessLinkFromRecordingId = async (recordingId: string) => {
       id: 0,
       appId: CAL_VIDEO,
       type: CAL_VIDEO_TYPE,
-      userId: null,
+      userId: null!,
       user: { email: "" },
-      teamId: null,
       key: dailyAppKeys,
       encryptedKey: null,
       invalid: false,
-      delegationCredentialId: null,
     },
   ]);
 
@@ -389,13 +351,11 @@ const checkIfRoomNameMatchesInRecording = async (roomName: string, recordingId: 
       id: 0,
       appId: CAL_VIDEO,
       type: CAL_VIDEO_TYPE,
-      userId: null,
+      userId: null!,
       user: { email: "" },
-      teamId: null,
       key: dailyAppKeys,
       encryptedKey: null,
       invalid: false,
-      delegationCredentialId: null,
     },
   ]);
 
@@ -415,13 +375,11 @@ const getCalVideoMeetingSessionsByRoomName = async (roomName: string) => {
       id: 0,
       appId: CAL_VIDEO,
       type: CAL_VIDEO_TYPE,
-      userId: null,
+      userId: null!,
       user: { email: "" },
-      teamId: null,
       key: dailyAppKeys,
       encryptedKey: null,
       invalid: false,
-      delegationCredentialId: null,
     },
   ]);
 

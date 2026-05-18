@@ -1,4 +1,3 @@
-import { buildNonDelegationCredential } from "@calcom/lib/delegationCredential";
 import logger from "@calcom/lib/logger";
 import { prisma } from "@calcom/prisma";
 import type { Prisma, PrismaClient } from "@calcom/prisma/client";
@@ -12,7 +11,6 @@ type CredentialCreateInput = {
   key: object;
   userId: number;
   appId: string;
-  delegationCredentialId?: string | null;
   encryptedKey?: string | null;
 };
 
@@ -21,7 +19,6 @@ type CredentialUpdateInput = {
   key?: object;
   userId?: number;
   appId?: string;
-  delegationCredentialId?: string | null;
   invalid?: boolean;
 };
 
@@ -43,13 +40,10 @@ export class CredentialRepository {
     });
   }
 
-  async findByIdWithDelegationCredential(id: number) {
-    return this.prismaClient.credential.findUnique({
-      where: { id },
-      select: {
-        ...credentialForCalendarServiceSelect,
-        delegationCredential: true,
-      },
+  static async findByUserId({ userId }: { userId: number }) {
+    return prisma.credential.findMany({
+      where: { userId },
+      select: safeCredentialSelect,
     });
   }
 
@@ -57,7 +51,7 @@ export class CredentialRepository {
     const credential = await prisma.credential.create({
       data,
     });
-    return buildNonDelegationCredential(credential);
+    return credential;
   }
   static async findByAppIdAndUserId({ appId, userId }: { appId: string; userId: number }) {
     const credential = await prisma.credential.findFirst({
@@ -66,7 +60,7 @@ export class CredentialRepository {
         userId,
       },
     });
-    return buildNonDelegationCredential(credential);
+    return credential;
   }
 
   /**
@@ -77,7 +71,7 @@ export class CredentialRepository {
       where: { id },
       select: safeCredentialSelect,
     });
-    return buildNonDelegationCredential(credential);
+    return credential;
   }
 
   /**
@@ -88,7 +82,7 @@ export class CredentialRepository {
       where: { id },
       select: { ...safeCredentialSelect, key: true, encryptedKey: true },
     });
-    return buildNonDelegationCredential(credential);
+    return credential;
   }
 
   static async findFirstByAppIdAndUserId({ appId, userId }: { appId: string; userId: number }) {
@@ -104,7 +98,7 @@ export class CredentialRepository {
     const credential = await prisma.credential.findFirst({
       where: { userId, type },
     });
-    return buildNonDelegationCredential(credential);
+    return credential;
   }
 
   static async deleteById({ id }: { id: number }) {
@@ -118,14 +112,6 @@ export class CredentialRepository {
     });
   }
 
-  static async deleteAllByDelegationCredentialId({
-    delegationCredentialId,
-  }: {
-    delegationCredentialId: string;
-  }) {
-    return prisma.credential.deleteMany({ where: { delegationCredentialId } });
-  }
-
   static async findCredentialForCalendarServiceById({ id }: { id: number }) {
     const dbCredential = await prisma.credential.findUnique({
       where: { id },
@@ -136,156 +122,11 @@ export class CredentialRepository {
       return dbCredential;
     }
 
-    return buildNonDelegationCredential(dbCredential);
-  }
-
-  static async findByIdIncludeDelegationCredential({ id }: { id: number }) {
-    const dbCredential = await prisma.credential.findUnique({
-      where: { id },
-      select: {
-        ...credentialForCalendarServiceSelect,
-        delegationCredential: true,
-      },
-    });
-
     return dbCredential;
-  }
-
-  static async findAllDelegationByUserIdsListAndDelegationCredentialIdAndType({
-    userIds,
-    delegationCredentialId,
-    type,
-  }: {
-    userIds: number[];
-    delegationCredentialId: string;
-    type: string;
-  }) {
-    return prisma.credential.findMany({
-      where: {
-        userId: {
-          in: userIds,
-        },
-        delegationCredentialId,
-        type,
-      },
-      select: {
-        userId: true,
-      },
-    });
-  }
-
-  static async findAllDelegationByTypeIncludeUserAndTake({ type, take }: { type: string; take: number }) {
-    const delegationUserCredentials = await prisma.credential.findMany({
-      where: {
-        delegationCredentialId: { not: null },
-        type,
-      },
-      include: {
-        user: {
-          select: {
-            email: true,
-            id: true,
-          },
-        },
-      },
-      take,
-    });
-    return delegationUserCredentials.map(({ delegationCredentialId, ...rest }) => {
-      return {
-        ...rest,
-        // We queried only those where delegationCredentialId is not null
-
-        delegationCredentialId: delegationCredentialId!,
-      };
-    });
-  }
-
-  static async findUniqueByUserIdAndDelegationCredentialId({
-    userId,
-    delegationCredentialId,
-  }: {
-    userId: number;
-    delegationCredentialId: string;
-  }) {
-    const delegationUserCredentials = await prisma.credential.findMany({
-      where: {
-        userId,
-        delegationCredentialId,
-      },
-    });
-
-    if (delegationUserCredentials.length > 1) {
-      // Instead of crashing use the first one and log for observability
-      // TODO: Plan to add a unique constraint on userId and delegationCredentialId
-      log.error(`DelegationCredential: Multiple delegation user credentials found - this should not happen`, {
-        userId,
-        delegationCredentialId,
-      });
-    }
-
-    return delegationUserCredentials[0];
-  }
-
-  static async updateWhereUserIdAndDelegationCredentialId({
-    userId,
-    delegationCredentialId,
-    data,
-  }: {
-    userId: number;
-    delegationCredentialId: string;
-    data: {
-      key: Prisma.InputJsonValue;
-    };
-  }) {
-    return prisma.credential.updateMany({
-      where: {
-        userId,
-        delegationCredentialId,
-      },
-      data,
-    });
-  }
-
-  static async createDelegationCredential({
-    userId,
-    delegationCredentialId,
-    type,
-    key,
-    appId,
-    encryptedKey,
-  }: {
-    userId: number;
-    delegationCredentialId: string;
-    type: string;
-    key: Prisma.InputJsonValue;
-    appId: string;
-    encryptedKey?: string | null;
-  }) {
-    return prisma.credential.create({
-      data: { userId, delegationCredentialId, type, key, appId, ...(encryptedKey && { encryptedKey }) },
-    });
   }
 
   static async updateWhereId({ id, data }: { id: number; data: { key: Prisma.InputJsonValue } }) {
     return prisma.credential.update({ where: { id }, data });
-  }
-
-  static async findPaymentCredentialByAppIdAndTeamId({
-    appId,
-    teamId,
-  }: {
-    appId: string | null;
-    teamId: number;
-  }) {
-    return await prisma.credential.findFirst({
-      where: {
-        teamId,
-        appId,
-      },
-      include: {
-        app: true,
-      },
-    });
   }
 
   static async findPaymentCredentialByAppIdAndUserId({
@@ -305,57 +146,6 @@ export class CredentialRepository {
       },
     });
   }
-
-  static async findPaymentCredentialByAppIdAndUserIdOrTeamId({
-    appId,
-    userId,
-    teamId,
-  }: {
-    appId: string | null;
-    userId: number;
-    teamId?: number | null;
-  }) {
-    const idToSearchObject = teamId ? { teamId } : { userId };
-    return await prisma.credential.findFirst({
-      where: {
-        ...idToSearchObject,
-        appId,
-      },
-      include: {
-        app: true,
-      },
-    });
-  }
-
-  findByTeamIdAndSlugs({ teamId, slugs }: { teamId: number; slugs: string[] }) {
-    return this.prismaClient.credential.findMany({
-      where: {
-        teamId,
-        appId: {
-          in: slugs,
-        },
-      },
-      select: { ...safeCredentialSelect, team: { select: { name: true } } },
-    });
-  }
-
-  findByIdAndTeamId({ id, teamId }: { id: number; teamId: number }) {
-    return this.prismaClient.credential.findFirst({
-      where: {
-        id,
-        teamId,
-      },
-      select: {
-        ...safeCredentialSelect,
-        app: {
-          select: {
-            slug: true,
-          },
-        },
-      },
-    });
-  }
-
   async findByAppIdAndKeyValue({
     appId,
     keyPath,
@@ -377,25 +167,6 @@ export class CredentialRepository {
       },
       select: {
         ...safeCredentialSelect,
-        integrationAttributeSyncs: {
-          select: {
-            id: true,
-            attributeSyncRule: {
-              select: {
-                id: true,
-                rule: true,
-              },
-            },
-            syncFieldMappings: {
-              select: {
-                id: true,
-                integrationFieldName: true,
-                attributeId: true,
-                enabled: true,
-              },
-            },
-          },
-        },
         key: keyFields ? true : false,
       },
     });

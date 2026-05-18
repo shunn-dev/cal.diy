@@ -9,7 +9,7 @@ type GetOptions = {
   };
 };
 
-const getSMSLockStateTeamsUsers = async ({ ctx }: GetOptions) => {
+const getSMSLockState = async ({ ctx }: GetOptions) => {
   const userSelect = {
     id: true,
     smsLockState: true,
@@ -17,14 +17,6 @@ const getSMSLockStateTeamsUsers = async ({ ctx }: GetOptions) => {
     username: true,
     name: true,
     avatarUrl: true,
-  };
-
-  const teamSelect = {
-    id: true,
-    smsLockState: true,
-    slug: true,
-    name: true,
-    logoUrl: true,
   };
 
   const lockedUsers = await prisma.user.findMany({
@@ -40,32 +32,14 @@ const getSMSLockStateTeamsUsers = async ({ ctx }: GetOptions) => {
     select: userSelect,
   });
 
-  const lockedTeams = await prisma.team.findMany({
-    where: {
-      smsLockState: SMSLockState.LOCKED,
-    },
-    select: teamSelect,
-  });
-
-  const reviewNeededTeams = await prisma.team.findMany({
-    where: {
-      smsLockState: SMSLockState.REVIEW_NEEDED,
-    },
-    select: teamSelect,
-  });
-
   const resultObj = {
     users: {
       locked: lockedUsers,
       reviewNeeded: reviewNeededUsers,
-    },
-    teams: {
-      locked: lockedTeams,
-      reviewNeeded: reviewNeededTeams,
     },
   };
 
   return resultObj;
 };
 
-export default getSMSLockStateTeamsUsers;
+export default getSMSLockState;

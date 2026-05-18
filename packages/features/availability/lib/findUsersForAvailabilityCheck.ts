@@ -1,4 +1,3 @@
-import { enrichUserWithDelegationCredentialsIncludeServiceAccountKey } from "@calcom/app-store/delegationCredential";
 import { withSelectedCalendars } from "@calcom/lib/server/withSelectedCalendars";
 import { availabilityUserSelect } from "@calcom/prisma";
 import { prisma } from "@calcom/prisma";
@@ -21,7 +20,7 @@ export async function findUsersForAvailabilityCheck({ where }: { where: Prisma.U
     return null;
   }
 
-  return await enrichUserWithDelegationCredentialsIncludeServiceAccountKey({
-    user: withSelectedCalendars(user),
-  });
+  return withSelectedCalendars(user);
 }
+
+export type UserForAvailabilityCheck = Awaited<ReturnType<typeof findUsersForAvailabilityCheck>>

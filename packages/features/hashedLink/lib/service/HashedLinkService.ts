@@ -1,4 +1,3 @@
-import { MembershipService } from "@calcom/features/membership/services/membershipService";
 import { ErrorCode } from "@calcom/lib/errorCodes";
 import { validateHashedLinkData } from "@calcom/lib/hashedLinksUtils";
 import logger from "@calcom/lib/logger";
@@ -15,16 +14,13 @@ type NormalizedLink = {
 
 interface HashedLinkServiceDeps {
   hashedLinkRepository: HashedLinkRepository;
-  membershipService: MembershipService;
 }
 
 export class HashedLinkService {
   private readonly hashedLinkRepository: HashedLinkRepository;
-  private readonly membershipService: MembershipService;
 
   constructor(deps?: HashedLinkServiceDeps) {
     this.hashedLinkRepository = deps?.hashedLinkRepository ?? HashedLinkRepository.create();
-    this.membershipService = deps?.membershipService ?? new MembershipService();
   }
 
   /**
@@ -165,25 +161,10 @@ export class HashedLinkService {
    * @param userId - The user ID to check permissions for
    * @returns true if user has permission, false otherwise
    */
-  async checkUserPermissionForLink(
-    link: { eventType: { teamId?: number | null; userId?: number | null } },
+  checkUserPermissionForLink(
+    link: { eventType: {  ownerUserId?: number | null } },
     userId: number
-  ): Promise<boolean> {
-    if (!link?.eventType || !userId || userId <= 0) {
-      return false;
-    }
-
-    // If it's a user event type, check if user owns it
-    if (link.eventType.userId) {
-      return link.eventType.userId === userId;
-    }
-
-    //No user ownership and no team - deny access
-    if (!link.eventType.teamId) {
-      return false;
-    }
-
-    const membership = await this.membershipService.checkMembership(link.eventType.teamId, userId);
-    return membership.isMember;
+  ): boolean {
+    return link.eventType.ownerUserId === userId;
   }
 }

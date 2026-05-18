@@ -8,7 +8,6 @@ import type {
   DestinationCalendar,
   User,
 } from "@calcom/prisma/client";
-import { MembershipRole, SchedulingType } from "@calcom/prisma/enums";
 
 import { TRPCError } from "@trpc/server";
 
@@ -20,105 +19,45 @@ export const bookingsProcedure = authedProcedure
   .use(async ({ ctx, input, next }) => {
     // Endpoints that just read the logged in user's data - like 'list' don't necessary have any input
     const { bookingId } = input;
-    const loggedInUser = ctx.user;
     const bookingInclude = {
       attendees: true,
-      eventType: {
-        include: {
-          team: {
-            select: {
-              id: true,
-              name: true,
-              parentId: true,
-            },
-          },
-        },
-      },
+      eventType: true,
       destinationCalendar: true,
       references: true,
       user: {
         include: {
           destinationCalendar: true,
           credentials: true,
-          profiles: {
-            select: {
-              organizationId: true,
-            },
-          },
         },
       },
     };
 
-    const bookingByBeingAdmin = await prisma.booking.findFirst({
+    const bookingByBeingOrganizer = await prisma.booking.findFirst({
       where: {
         id: bookingId,
-        eventType: {
-          team: {
-            members: {
-              some: {
-                userId: loggedInUser.id,
-                role: {
-                  in: [MembershipRole.ADMIN, MembershipRole.OWNER],
-                },
-              },
-            },
-          },
-        },
+        userId: ctx.user.id,
       },
       include: bookingInclude,
-    });
+    }) ;
 
-    if (!!bookingByBeingAdmin) {
-      return next({ ctx: { booking: bookingByBeingAdmin } });
-    }
+    if (!bookingByBeingOrganizer) throw new TRPCError({ code: "UNAUTHORIZED" });
 
-    const bookingByBeingOrganizerOrCollectiveEventMember = await prisma.booking.findFirst({
-      where: {
-        id: bookingId,
-        AND: [
-          {
-            OR: [
-              /* If user is organizer */
-              { userId: ctx.user.id },
-              /* Or part of a collective booking */
-              {
-                eventType: {
-                  schedulingType: SchedulingType.COLLECTIVE,
-                  users: {
-                    some: {
-                      id: ctx.user.id,
-                    },
-                  },
-                },
-              },
-            ],
-          },
-        ],
-      },
-      include: bookingInclude,
-    });
-
-    if (!bookingByBeingOrganizerOrCollectiveEventMember) throw new TRPCError({ code: "UNAUTHORIZED" });
-
-    return next({ ctx: { booking: bookingByBeingOrganizerOrCollectiveEventMember } });
+    return next({ ctx: { booking: bookingByBeingOrganizer } satisfies BookingsProcedureContext });
   });
 
 export type BookingsProcedureContext = {
   booking: Booking & {
+    attendees: Attendee[];
     eventType:
-      | (EventType & {
-          team?: { id: number; name: string; parentId?: number | null } | null;
-        })
+      | EventType
       | null;
     destinationCalendar: DestinationCalendar | null;
+    references: BookingReference[];
     user:
       | (User & {
           destinationCalendar: DestinationCalendar | null;
           credentials: Credential[];
-          profiles: { organizationId: number }[];
         })
       | null;
-    references: BookingReference[];
-    attendees: Attendee[];
   };
 };

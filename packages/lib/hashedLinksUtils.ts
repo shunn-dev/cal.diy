@@ -2,23 +2,10 @@ import dayjs from "@calcom/dayjs";
 import { ErrorCode } from "@calcom/lib/errorCodes";
 
 export type EventTypeForTimezone = {
-  userId?: number | null;
-  teamId?: number | null;
-  hosts?: Array<{
-    user: {
-      timeZone: string | null;
-    } | null;
-  }> | null;
-  owner?: {
-    timeZone: string | null;
-  } | null;
-  team?: {
-    members?: Array<{
-      user?: {
-        timeZone: string | null;
-      } | null;
-    }> | null;
-  } | null;
+  ownerUserId: number;
+  owner: {
+    timeZone: string;
+  };
 };
 
 export type HashedLinkData = {
@@ -35,22 +22,8 @@ export type HashedLinkData = {
  * @returns Host timezone string or null if not found
  */
 export function extractHostTimezone(eventType: EventTypeForTimezone): string {
-  if (eventType?.userId && eventType?.owner?.timeZone) {
-    // Personal event type - use owner's timezone
-    return eventType.owner.timeZone;
-  } else if (eventType?.teamId) {
-    // Team event type - try hosts first, then team members
-    if (eventType.hosts && eventType.hosts.length > 0 && eventType.hosts[0]?.user?.timeZone) {
-      return eventType.hosts[0].user.timeZone;
-    } else if (
-      eventType.team?.members &&
-      eventType.team.members.length > 0 &&
-      eventType.team.members[0]?.user?.timeZone
-    ) {
-      return eventType.team.members[0]?.user?.timeZone;
-    }
-  }
-  return dayjs.tz.guess();
+  // Personal event type - use owner's timezone
+  return eventType.owner.timeZone;
 }
 
 /**

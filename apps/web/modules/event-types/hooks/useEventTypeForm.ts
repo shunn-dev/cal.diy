@@ -4,7 +4,6 @@ import { stripChildrenForPayload } from "@calcom/features/eventtypes/lib/childre
 import { validateCustomEventName } from "@calcom/features/eventtypes/lib/eventNaming";
 import type {
   EventTypeSetupProps,
-  EventTypeUpdateInput,
   FormValues,
 } from "@calcom/features/eventtypes/lib/types";
 import { sortHosts } from "@calcom/lib/bookings/hostGroupUtils";
@@ -12,6 +11,7 @@ import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { validateIntervalLimitOrder } from "@calcom/lib/intervalLimits/validateIntervalLimitOrder";
 import { validateBookerLayouts } from "@calcom/lib/validateBookerLayouts";
 import { eventTypeBookingFields as eventTypeBookingFieldsSchema } from "@calcom/prisma/zod-utils";
+import { TUpdateInputSchema } from "@calcom/trpc/server/routers/viewer/eventTypes/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -25,7 +25,7 @@ export const useEventTypeForm = ({
   onFormStateChange,
 }: {
   eventType: EventTypeSetupProps["eventType"];
-  onSubmit: (data: EventTypeUpdateInput) => void;
+  onSubmit: (data: TUpdateInputSchema) => void;
   onFormStateChange?: (formState: {
     isDirty: boolean;
     dirtyFields: Partial<FormValues>;
@@ -37,9 +37,8 @@ export const useEventTypeForm = ({
     startDate: new Date(eventType.periodStartDate || Date.now()),
     endDate: new Date(eventType.periodEndDate || Date.now()),
   });
-  // this is a nightmare to type, will do in follow up PR
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const defaultValues: any = useMemo(() => {
+
+  const defaultValues: TUpdateInputSchema = useMemo(() => {
     return {
       title: eventType.title,
       id: eventType.id,
@@ -370,7 +369,7 @@ export const useEventTypeForm = ({
       multiplePrivateLinks: values.multiplePrivateLinks,
       disableCancelling: disabledCancelling,
       disableRescheduling: disabledRescheduling,
-    } satisfies EventTypeUpdateInput;
+    } satisfies TUpdateInputSchema;
     // Filter out undefined values
     const filteredPayload = Object.entries(payload).reduce((acc, [key, value]) => {
       if (value !== undefined) {
@@ -378,7 +377,7 @@ export const useEventTypeForm = ({
         acc[key] = value;
       }
       return acc;
-    }, {}) as EventTypeUpdateInput;
+    }, {}) as TUpdateInputSchema;
 
     if (dirtyFieldExists) {
       onSubmit({ ...filteredPayload, id: eventType.id });

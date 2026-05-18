@@ -1,9 +1,11 @@
 import type { ConfigType } from "@calcom/dayjs";
 import dayjs from "@calcom/dayjs";
-import type { Availability } from "@calcom/prisma/client";
+import type { Availability as AvailabilityDBModel } from "@calcom/prisma/client";
 import type { Schedule, TimeRange, WorkingHours } from "@calcom/types/schedule";
 
 import { nameOfDay } from "./weekday";
+
+type AvaliabilityData = Pick<AvailabilityDBModel, "days" | "startTime" | "endTime">;
 
 // sets the desired time in current date, needs to be current date for proper DST translation
 export const defaultDayRange: TimeRange = {
@@ -11,7 +13,7 @@ export const defaultDayRange: TimeRange = {
   end: new Date(new Date().setUTCHours(17, 0, 0, 0)),
 };
 
-export const DEFAULT_SCHEDULE: Schedule = [
+export const DEFAULT_AVAILABILITY: Schedule = [
   [],
   [defaultDayRange],
   [defaultDayRange],
@@ -21,14 +23,14 @@ export const DEFAULT_SCHEDULE: Schedule = [
   [],
 ];
 
-export function getAvailabilityFromSchedule(schedule: Schedule): Availability[] {
-  return schedule.reduce((availability: Availability[], times: TimeRange[], day: number) => {
+export function getAvailabilityFromSchedule(schedule: Schedule): AvaliabilityData[] {
+  return schedule.reduce<AvaliabilityData[]>((availability: AvaliabilityData[], times: TimeRange[], day: number) => {
     const addNewTime = (time: TimeRange) =>
       ({
         days: [day],
         startTime: time.start,
         endTime: time.end,
-      }) as Availability;
+      }) satisfies AvaliabilityData;
 
     const filteredTimes = times.filter((time) => {
       let idx: number;
@@ -48,7 +50,7 @@ export function getAvailabilityFromSchedule(schedule: Schedule): Availability[] 
       availability.push(addNewTime(time));
     });
     return availability;
-  }, [] as Availability[]);
+  }, []);
 }
 
 export const MINUTES_IN_DAY = 60 * 24;
@@ -63,7 +65,7 @@ export function getWorkingHours(
     timeZone?: string;
     utcOffset?: number;
   },
-  availability: { userId?: number | null; days: number[]; startTime: ConfigType; endTime: ConfigType }[]
+  availability: { userId: number; days: number[]; startTime: ConfigType; endTime: ConfigType }[]
 ) {
   if (!availability.length) {
     return [];
@@ -127,11 +129,11 @@ export function getWorkingHours(
 }
 
 export function availabilityAsString(
-  availability: Pick<Availability, "days" | "startTime" | "endTime">,
+  availability: AvaliabilityData,
   { locale, hour12 }: { locale?: string; hour12?: boolean }
 ) {
-  const weekSpan = (availability: Pick<Availability, "days" | "startTime" | "endTime">) => {
-    const days = availability.days.slice(1).reduce(
+  const weekSpan = (availability: AvaliabilityData) => {
+    const days = availability.days.slice(1).reduce<number[][]>(
       (days, day) => {
         if (days[days.length - 1].length === 1 && days[days.length - 1][0] === day - 1) {
           // append if the range is not complete (but the next day needs adding)
@@ -145,14 +147,14 @@ export function availabilityAsString(
         }
         return days;
       },
-      [[availability.days[0]]] as number[][]
+      [[availability.days[0]]]
     );
     return days
       .map((dayRange) => dayRange.map((day) => nameOfDay(locale, day, "short")).join(" - "))
       .join(", ");
   };
 
-  const timeSpan = (availability: Pick<Availability, "days" | "startTime" | "endTime">) => {
+    const timeSpan = (availability: AvaliabilityData) => {
     return `${new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "numeric", hour12 }).format(
       new Date(availability.startTime.toISOString().slice(0, -1))
     )} - ${new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "numeric", hour12 }).format(

@@ -7,7 +7,6 @@ import { getServerSession } from "@calcom/features/auth/lib/getServerSession";
 import { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
 import { EventTypeRepository } from "@calcom/features/eventtypes/repositories/eventTypeRepository";
 import { getCalVideoReference } from "@calcom/features/get-cal-video-reference";
-import { UserRepository } from "@calcom/features/users/repositories/UserRepository";
 import { CAL_VIDEO_MEETING_LINK_FOR_TESTING } from "@calcom/lib/constants";
 import { isENVDev } from "@calcom/lib/env";
 import prisma from "@calcom/prisma";
@@ -27,15 +26,12 @@ type CalVideoSettings = {
 };
 
 const shouldEnableRecordButton = ({
-  hasTeamPlan,
   calVideoSettings,
   isOrganizer,
 }: {
-  hasTeamPlan: boolean;
   calVideoSettings?: CalVideoSettings | null;
   isOrganizer: boolean;
 }) => {
-  if (!hasTeamPlan) return false;
   if (!calVideoSettings) return true;
 
   if (isOrganizer) {
@@ -46,43 +42,35 @@ const shouldEnableRecordButton = ({
 };
 
 const shouldEnableAutomaticTranscription = ({
-  hasTeamPlan,
   calVideoSettings,
 }: {
-  hasTeamPlan: boolean;
   calVideoSettings?: CalVideoSettings | null;
 }) => {
-  if (!hasTeamPlan) return false;
   if (!calVideoSettings) return false;
 
   return !!calVideoSettings.enableAutomaticTranscription;
 };
 
 const shouldEnableAutomaticRecording = ({
-  hasTeamPlan,
   calVideoSettings,
   isOrganizer,
 }: {
-  hasTeamPlan: boolean;
   calVideoSettings?: CalVideoSettings | null;
   isOrganizer: boolean;
 }) => {
-  if (!hasTeamPlan || !isOrganizer) return false;
+  if (!isOrganizer) return false;
   if (!calVideoSettings) return false;
 
   return !!calVideoSettings.enableAutomaticRecordingForOrganizer;
 };
 
 const shouldEnableTranscriptionButton = ({
-  hasTeamPlan,
   calVideoSettings,
   isOrganizer,
 }: {
-  hasTeamPlan: boolean;
   calVideoSettings?: CalVideoSettings | null;
   isOrganizer: boolean;
 }) => {
-  if (!hasTeamPlan) return false;
   if (!calVideoSettings) return true;
 
   if (isOrganizer) {
@@ -109,7 +97,7 @@ const checkIfUserIsHost = async ({
   }
 
   const eventTypeRepo = new EventTypeRepository(prisma);
-  const eventType = await eventTypeRepo.findByIdWithUserAccess({
+  const eventType = await eventTypeRepo.findByIdAndOwner({
     id: booking.eventTypeId,
     userId: sessionUserId,
   });
@@ -142,36 +130,6 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
       },
     };
   }
-
-  const hasTeamPlan = booking.user?.id
-    ? await prisma.membership.findFirst({
-        where: {
-          userId: booking.user.id,
-          team: {
-            slug: {
-              not: null,
-            },
-          },
-        },
-      })
-    : false;
-
-  const userRepo = new UserRepository(prisma);
-  const profile = booking.user
-    ? (
-        await userRepo.enrichUserWithItsProfile({
-          user: booking.user,
-        })
-      ).profile
-    : null;
-
-  const organizationRepository = {
-    findCalVideoLogoByOrgId: async (_args: { id: number }) => null as string | null,
-  };
-
-  const calVideoLogo = profile?.organization
-    ? await organizationRepository.findCalVideoLogoByOrgId({ id: profile.organization.id })
-    : null;
 
   //daily.co calls have a 14 days exit buffer when a user enters a call when it's not available it will trigger the modals
   const now = new Date();
@@ -257,24 +215,20 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
   const videoReference = getCalVideoReference(bookingObj.references);
 
   const showRecordingButton = shouldEnableRecordButton({
-    hasTeamPlan: !!hasTeamPlan,
     calVideoSettings: bookingObj.eventType?.calVideoSettings,
     isOrganizer,
   });
 
   const enableAutomaticTranscription = shouldEnableAutomaticTranscription({
-    hasTeamPlan: !!hasTeamPlan,
     calVideoSettings: bookingObj.eventType?.calVideoSettings,
   });
 
   const enableAutomaticRecordingForOrganizer = shouldEnableAutomaticRecording({
-    hasTeamPlan: !!hasTeamPlan,
     calVideoSettings: bookingObj.eventType?.calVideoSettings,
     isOrganizer,
   });
 
   const showTranscriptionButton = shouldEnableTranscriptionButton({
-    hasTeamPlan: !!hasTeamPlan,
     calVideoSettings: bookingObj.eventType?.calVideoSettings,
     isOrganizer,
   });
@@ -288,15 +242,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
       booking: {
         ...bookingObj,
         ...(bookingObj.description && { description: md.render(bookingObj.description) }),
-        user: bookingObj.user
-          ? {
-              ...bookingObj.user,
-              organization: profile?.organization,
-            }
-          : bookingObj.user,
       },
-      hasTeamPlan: !!hasTeamPlan,
-      calVideoLogo,
       loggedInUserName: sessionUserId ? session?.user?.name : undefined,
       showRecordingButton,
       enableAutomaticTranscription,

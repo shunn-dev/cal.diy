@@ -4,7 +4,7 @@ import { yyyymmdd } from "@calcom/lib/dayjs";
 import type { Availability } from "@calcom/prisma/client";
 import type { Schedule, TimeRange } from "@calcom/types/schedule";
 
-type ScheduleAvailability = Pick<Availability, "days" | "startTime" | "endTime">[];
+type ScheduleAvailability = Pick<Availability, "userId" | "days" | "startTime" | "endTime">[];
 type ScheduleOverride = Pick<Availability, "date" | "startTime" | "endTime">[];
 
 export function transformWorkingHoursForClient(schedule: {

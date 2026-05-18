@@ -94,7 +94,7 @@ describe("getHandler", () => {
   });
 });
 
-describe("getBookings - stub PermissionCheckService behavior", () => {
+describe("getBookings", () => {
   const mockUser = {
     id: 1,
     email: "user@example.com",

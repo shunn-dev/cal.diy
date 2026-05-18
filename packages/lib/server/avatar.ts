@@ -10,8 +10,7 @@ export const uploadAvatar = async ({ userId, avatar: data }: { userId: number; a
   // Check if avatar already exists to preserve the objectKey
   const existing = await prisma.avatar.findUnique({
     where: {
-      teamId_userId_isBanner: {
-        teamId: 0,
+      userId_isBanner: {
         userId,
         isBanner: false,
       },
@@ -23,8 +22,7 @@ export const uploadAvatar = async ({ userId, avatar: data }: { userId: number; a
 
   await prisma.avatar.upsert({
     where: {
-      teamId_userId_isBanner: {
-        teamId: 0,
+      userId_isBanner: {
         userId,
         isBanner: false,
       },
@@ -38,41 +36,6 @@ export const uploadAvatar = async ({ userId, avatar: data }: { userId: number; a
     update: {
       data: processedData,
       // Don't update objectKey - keep existing to preserve URLs
-    },
-  });
-
-  return `/api/avatar/${objectKey}.png`;
-};
-
-export const uploadLogo = async ({
-  teamId,
-  logo: data,
-  isBanner = false,
-}: {
-  teamId: number;
-  logo: string;
-  isBanner?: boolean;
-}): Promise<string> => {
-  const objectKey = uuidv4();
-  const processedData = await convertSvgToPng(data);
-
-  await prisma.avatar.upsert({
-    where: {
-      teamId_userId_isBanner: {
-        teamId,
-        userId: 0,
-        isBanner,
-      },
-    },
-    create: {
-      teamId,
-      data: processedData,
-      objectKey,
-      isBanner,
-    },
-    update: {
-      data: processedData,
-      objectKey,
     },
   });
 

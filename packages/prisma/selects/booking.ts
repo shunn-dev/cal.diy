@@ -52,7 +52,6 @@ export const bookingWithUserAndEventDetailsSelect = {
       userId: true,
       eventTypeId: true,
       credentialId: true,
-      delegationCredentialId: true,
       createdAt: true,
       updatedAt: true,
       customCalendarReminder: true,
@@ -73,7 +72,6 @@ export const bookingWithUserAndEventDetailsSelect = {
       uid: true,
       deleted: true,
       credentialId: true,
-      delegationCredentialId: true,
       externalCalendarId: true,
     },
   },
@@ -87,7 +85,6 @@ export const bookingWithUserAndEventDetailsSelect = {
         select: {
           id: true,
           type: true,
-          delegationCredentialId: true,
         },
       },
       destinationCalendar: {
@@ -99,17 +96,11 @@ export const bookingWithUserAndEventDetailsSelect = {
           userId: true,
           eventTypeId: true,
           credentialId: true,
-          delegationCredentialId: true,
           createdAt: true,
           updatedAt: true,
           customCalendarReminder: true,
         },
-      },
-      profiles: {
-        select: {
-          organizationId: true,
-        },
-      },
+      }
     },
   },
   eventType: {

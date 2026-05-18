@@ -1,25 +1,11 @@
-import { ProfileRepository } from "@calcom/features/profile/repositories/ProfileRepository";
 import { UserRepository } from "@calcom/features/users/repositories/UserRepository";
 import { getUserAvatarUrl } from "@calcom/lib/getAvatarUrl";
 import prisma from "@calcom/prisma";
-import { IdentityProvider, MembershipRole } from "@calcom/prisma/enums";
+import { IdentityProvider } from "@calcom/prisma/enums";
 import { userMetadata } from "@calcom/prisma/zod-utils";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
 import type { Session } from "next-auth";
 import type { TGetInputSchema } from "./get.schema";
-
-class PermissionCheckService {
-  constructor(_prisma?: unknown) {}
-  async checkPermission(..._args: unknown[]) {
-    return true;
-  }
-  async hasPermission(..._args: unknown[]) {
-    return true;
-  }
-  async getTeamIdsWithPermission(..._args: unknown[]): Promise<number[]> {
-    return [];
-  }
-}
 
 type MeOptions = {
   ctx: {
@@ -32,15 +18,9 @@ type MeOptions = {
 export const getHandler = async ({ ctx, input }: MeOptions) => {
   const crypto = await import("node:crypto");
 
-  const { user: sessionUser, session } = ctx;
+  const { user, session } = ctx;
 
-  const allUserEnrichedProfiles =
-    await ProfileRepository.findAllProfilesForUserIncludingMovedUser(sessionUser);
 
-  const user = await new UserRepository(prisma).enrichUserWithTheProfile({
-    user: sessionUser,
-    upId: session.upId,
-  });
 
   const secondaryEmails = await prisma.secondaryEmail.findMany({
     where: {
@@ -73,10 +53,7 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
     const account = await prisma.account.findUnique({
       where: {
         provider_providerAccountId: {
-          provider:
-            user.identityProvider === IdentityProvider.AZUREAD
-              ? "azure-ad"
-              : user.identityProvider.toLowerCase(),
+          provider: user.identityProvider.toLowerCase(),
           providerAccountId: user.identityProviderId,
         },
       },
@@ -91,21 +68,8 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
   // pick only the part we want to expose in the API
 
   const profileData = {
-    organizationId: user.profile?.organizationId ?? null,
-    organization: user.organization,
-    username: user.profile?.username ?? user.username ?? null,
-    profile: user.profile ?? null,
-    profiles: allUserEnrichedProfiles,
-    organizationSettings: user?.profile?.organization?.organizationSettings,
+    username: user.username,
   };
-
-  const permissionCheckService = new PermissionCheckService();
-  const teamsWithWritePermission = await permissionCheckService.getTeamIdsWithPermission({
-    userId: user.id,
-    permission: "team.update",
-    fallbackRoles: [MembershipRole.ADMIN, MembershipRole.OWNER],
-  });
-  const canUpdateTeams = teamsWithWritePermission.length > 0;
 
   return {
     id: user.id,
@@ -120,8 +84,6 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
     avatar: getUserAvatarUrl(user),
     avatarUrl: user.avatarUrl,
     createdDate: user.createdDate,
-    trialEndsAt: user.trialEndsAt,
-    defaultScheduleId: user.defaultScheduleId,
     completedOnboarding: user.completedOnboarding,
     twoFactorEnabled: user.twoFactorEnabled,
     identityProvider: user.identityProvider,
@@ -132,17 +94,13 @@ export const getHandler = async ({ ctx, input }: MeOptions) => {
     weekStart: user.weekStart,
     theme: user.theme,
     appTheme: user.appTheme,
-    hideBranding: user.hideBranding,
     metadata: user.metadata,
     defaultBookerLayouts: user.defaultBookerLayouts,
-    allowDynamicBooking: user.allowDynamicBooking,
     allowSEOIndexing: user.allowSEOIndexing,
-    receiveMonthlyDigestEmail: user.receiveMonthlyDigestEmail,
     requiresBookerEmailVerification: user.requiresBookerEmailVerification,
     ...profileData,
     secondaryEmails,
     isPremium: userMetadataPrased?.isPremium,
     ...(passwordAdded ? { passwordAdded } : {}),
-    canUpdateTeams,
   };
 };
