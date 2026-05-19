@@ -67,7 +67,11 @@ export const getServerSideProps = async (context: GetServerSidePropsContext) => 
     currentOrgDomain,
   });
 
-  const team = null as { metadata: unknown; parent: { slug: string | null } | null; isOrganization: boolean } | null;
+  const team = null as {
+    metadata: unknown;
+    parent: { slug: string | null } | null;
+    isOrganization: boolean;
+  } | null;
 
   if (slug) {
     const redirect = await handleOrgRedirect({

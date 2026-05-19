@@ -100,6 +100,6 @@ function BookingsContent({ status, permissions, bookingsV3Enabled, bookingAuditE
           bookingsV3Enabled={bookingsV3Enabled}
         />
       )}
-          </div>
+    </div>
   );
 }
