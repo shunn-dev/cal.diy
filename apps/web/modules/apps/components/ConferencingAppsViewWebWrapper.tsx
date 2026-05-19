@@ -1,6 +1,5 @@
 "use client";
 
-import { AppList } from "@calcom/features/apps/components/AppList";
 import DisconnectIntegrationModal from "@calcom/features/apps/components/DisconnectIntegrationModal";
 import SettingsHeader from "@calcom/features/settings/appDir/SettingsHeader";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
@@ -127,23 +126,7 @@ export const InstalledConferencingApps = ({
     );
   }
 
-  return (
-    <AppList
-      listClassName="rounded-lg rounded-t-none border-t-0 max-w-full"
-      handleDisconnect={disconnectIntegrationModalCtrl.disconnect}
-      data={integrations}
-      variant="conferencing"
-      defaultConferencingApp={defaultConferencingApp}
-      handleUpdateUserDefaultConferencingApp={handleUpdateUserDefaultConferencingApp}
-      handleBulkUpdateDefaultLocation={handleBulkUpdateDefaultLocation}
-      isBulkUpdateDefaultLocationPending={updateDefaultAppMutation.isPending}
-      eventTypes={eventTypes}
-      isEventTypesFetching={false}
-      handleConnectDisconnectIntegrationMenuToggle={handleConnectDisconnectIntegrationMenuToggle}
-      handleBulkEditDialogToggle={handleBulkEditDialogToggle}
-      AppListCardComponent={AppListCardWebWrapper}
-    />
-  );
+  return <></>;
 };
 
 type ModalState = {

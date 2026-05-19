@@ -17,16 +17,8 @@ export const getCrm = async (credential: CredentialPayload, appOptions?: Record<
     return null;
   }
 
-  const createCrmService = crmServiceImportFn.default;
-
-  if (!createCrmService) {
-    log.warn(`crm of type ${crmType} is not implemented`);
-    return null;
-  }
-
-  // CRM services now export factory functions instead of classes
-  // to prevent SDK types from leaking into the type system
-  return createCrmService(credential, appOptions);
+  log.warn(`crm of type ${crmType} is not implemented`);
+  return null;
 };
 
 export default getCrm;

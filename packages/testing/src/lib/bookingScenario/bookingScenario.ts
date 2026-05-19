@@ -1369,14 +1369,6 @@ export const TestData = {
         redirect_uris: ["http://localhost:3000/auth/callback"],
       },
     },
-    "office365-calendar": {
-      ...appStoreMetadata.office365calendar,
-      keys: {
-        expiry_date: Infinity,
-        client_id: "client_id",
-        client_secret: "client_secret",
-      },
-    },
     "google-meet": {
       ...appStoreMetadata.googlevideo,
       keys: {

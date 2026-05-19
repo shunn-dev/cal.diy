@@ -25,12 +25,6 @@ export const getAnalyticsService = async ({
 
   const analyticsApp = await analyticsAppImportFn;
 
-  const createAnalyticsService = analyticsApp.default;
-
-  if (!createAnalyticsService || typeof createAnalyticsService !== "function") {
-    log.warn(`analytics of type ${analyticsType} is not implemented`);
-    return null;
-  }
-
-  return createAnalyticsService(credential);
+  log.warn(`analytics of type ${analyticsType} is not implemented`);
+  return null;
 };

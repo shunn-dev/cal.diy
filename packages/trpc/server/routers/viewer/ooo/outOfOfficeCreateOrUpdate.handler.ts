@@ -1,6 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
 
-import { selectOOOEntries } from "@calcom/app-store/zapier/api/subscriptions/listOOOEntries";
 import dayjs from "@calcom/dayjs";
 import { sendBookingRedirectNotification } from "@calcom/emails/workflow-email-service";
 import type { GetSubscriberOptions } from "@calcom/features/webhooks/lib/getWebhooks";
@@ -217,7 +216,39 @@ export const outOfOfficeCreateOrUpdate = async ({ ctx, input }: TBookingRedirect
       where: {
         uuid: createdOrUpdatedOutOfOffice.uuid,
       },
-      select: selectOOOEntries,
+      select: {
+        id: true,
+        start: true,
+        end: true,
+        createdAt: true,
+        updatedAt: true,
+        notes: true,
+        showNotePublicly: true,
+        reason: {
+          select: {
+            reason: true,
+            emoji: true,
+          },
+        },
+        reasonId: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            timeZone: true,
+          },
+        },
+        toUser: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            timeZone: true,
+          },
+        },
+        uuid: true,
+      },
     });
     if (findRedirect) {
       resultRedirect = findRedirect;

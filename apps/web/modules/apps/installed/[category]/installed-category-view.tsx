@@ -1,7 +1,6 @@
 "use client";
 
 import getAppCategoryTitle from "@calcom/app-store/_utils/getAppCategoryTitle";
-import { AppList, type HandleDisconnect } from "@calcom/features/apps/components/AppList";
 import type { UpdateUsersDefaultConferencingAppParams } from "@calcom/features/apps/components/AppSetDefaultLinkDialog";
 import type { RemoveAppParams } from "@calcom/features/apps/components/DisconnectIntegrationModal";
 import DisconnectIntegrationModal from "@calcom/features/apps/components/DisconnectIntegrationModal";
@@ -25,14 +24,9 @@ import { useReducer } from "react";
 interface IntegrationsContainerProps {
   variant?: AppCategories;
   exclude?: AppCategories[];
-  handleDisconnect: HandleDisconnect;
 }
 
-const IntegrationsContainer = ({
-  variant,
-  exclude,
-  handleDisconnect,
-}: IntegrationsContainerProps): JSX.Element => {
+const IntegrationsContainer = ({ variant, exclude }: IntegrationsContainerProps): JSX.Element => {
   const { t } = useLocale();
   const utils = trpc.useUtils();
   const query = trpc.viewer.apps.integrations.useQuery({
@@ -151,21 +145,6 @@ const IntegrationsContainer = ({
                 </Button>
               }
             />
-
-            <AppList
-              handleDisconnect={handleDisconnect}
-              data={data}
-              variant={variant}
-              defaultConferencingApp={defaultConferencingApp}
-              handleUpdateUserDefaultConferencingApp={handleUpdateUserDefaultConferencingApp}
-              handleBulkUpdateDefaultLocation={handleBulkUpdateDefaultLocation}
-              isBulkUpdateDefaultLocationPending={updateDefaultAppMutation.isPending}
-              eventTypes={eventTypesQueryData?.eventTypes}
-              isEventTypesFetching={isEventTypesFetching}
-              handleConnectDisconnectIntegrationMenuToggle={handleConnectDisconnectIntegrationMenuToggle}
-              handleBulkEditDialogToggle={handleBulkEditDialogToggle}
-              AppListCardComponent={AppListCardWebWrapper}
-            />
           </div>
         );
       }}
@@ -232,9 +211,7 @@ export default function InstalledApps({ category, connectedCalendars, installedC
   return (
     <>
       <InstalledAppsLayout heading={t("installed_apps")} subtitle={t("manage_your_connected_apps")}>
-        {categoryList.includes(category) && (
-          <IntegrationsContainer handleDisconnect={handleDisconnect} variant={category} />
-        )}
+        {categoryList.includes(category) && <IntegrationsContainer variant={category} />}
         {category === "calendar" && (
           <CalendarListContainer
             connectedCalendars={connectedCalendars}
@@ -242,11 +219,7 @@ export default function InstalledApps({ category, connectedCalendars, installedC
           />
         )}
         {category === "other" && (
-          <IntegrationsContainer
-            handleDisconnect={handleDisconnect}
-            variant={category}
-            exclude={[...categoryList, "calendar"]}
-          />
+          <IntegrationsContainer variant={category} exclude={[...categoryList, "calendar"]} />
         )}
       </InstalledAppsLayout>
       <DisconnectIntegrationModal
