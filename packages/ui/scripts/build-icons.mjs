@@ -10,7 +10,6 @@ import { createRequire } from "node:module";
 import { copyIcons, removeTempDir } from "./generate-icons.mjs";
 
 const require = createRequire(import.meta.url);
-const biomeBin = require.resolve("@biomejs/biome/bin/biome");
 
 const cwd = process.cwd();
 const inputDir = path.join(cwd, "svg-icons");
@@ -135,7 +134,6 @@ async function writeIfChanged(filepath, newContent) {
     .catch(() => "");
   if (currentContent === newContent) return false;
   await fsExtra.writeFile(filepath, newContent, "utf8");
-  await $`node ${biomeBin} format --write ${filepath}`;
   return true;
 }
 
